@@ -122,7 +122,7 @@ public class InsuranceConfirmationPdfService {
 
             // --- Statement ---
             Paragraph statement = new Paragraph(
-                    "Potvrzujeme, že za níže uvedené dítě byla uhrazena úhrada za pravidelný sportovní kroužek / program.",
+                    "Potvrzujeme, že za níže uvedené dítě byla uhrazena úhrada za všestranné pohybové cvičení.",
                     normal);
             statement.setSpacingBefore(18);
             doc.add(statement);
