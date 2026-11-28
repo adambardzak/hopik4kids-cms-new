@@ -3,6 +3,7 @@ package cz.hopik4kids.cms.billing.web;
 import cz.hopik4kids.cms.billing.service.InsuranceConfirmationService;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -30,6 +31,12 @@ public class InsuranceConfirmationController {
     @PostMapping("/test")
     public Result test(@RequestParam String to) {
         boolean ok = service.sendTest(to);
+        return new Result(ok ? 1 : 0, ok ? 0 : 1, service.pendingRegistrationIds().size());
+    }
+
+    @PostMapping("/{registrationId}/resend")
+    public Result resend(@PathVariable String registrationId, @RequestParam(required = false) String to) {
+        boolean ok = service.resend(registrationId, to);
         return new Result(ok ? 1 : 0, ok ? 0 : 1, service.pendingRegistrationIds().size());
     }
 

@@ -51,7 +51,7 @@ public class InsuranceConfirmationService {
      */
     @Transactional
     public void sendIfRequested(String registrationId) {
-        deliver(registrationId, null);
+        deliver(registrationId, null, false);
     }
 
     /** Paid registrations whose confirmation has not been sent yet. */
@@ -70,7 +70,16 @@ public class InsuranceConfirmationService {
     @Transactional
     public boolean sendTest(String to) {
         var ids = pendingRegistrationIds();
-        return !ids.isEmpty() && deliver(ids.get(0), to);
+        return !ids.isEmpty() && deliver(ids.get(0), to, false);
+    }
+
+    /**
+     * Re-sends the confirmation of one registration (e.g. after a wording fix), even if it was sent before.
+     * @param testTo when non-null: send there as a TEST instead of the payer.
+     */
+    @Transactional
+    public boolean resend(String registrationId, String testTo) {
+        return deliver(registrationId, testTo, true);
     }
 
     /** Sends all pending confirmations to their real recipients. Returns {sent, failed}. */
@@ -78,17 +87,17 @@ public class InsuranceConfirmationService {
     public int[] sendAllPending() {
         int ok = 0, fail = 0;
         for (String id : pendingRegistrationIds()) {
-            if (deliver(id, null)) ok++; else fail++;
+            if (deliver(id, null, false)) ok++; else fail++;
         }
         return new int[]{ok, fail};
     }
 
     /** @param testTo when non-null: send there instead of the payer and leave the sent flag untouched. */
-    private boolean deliver(String registrationId, String testTo) {
+    private boolean deliver(String registrationId, String testTo, boolean force) {
         try {
             Registration reg = registrations.findById(registrationId).orElse(null);
             // Sent to every payer automatically on payment; idempotent via insuranceConfirmationSent.
-            if (reg == null || (testTo == null && reg.isInsuranceConfirmationSent())) {
+            if (reg == null || (testTo == null && !force && reg.isInsuranceConfirmationSent())) {
                 return false;
             }
             Invoice inv = invoices.findByRegistrationId(registrationId).orElse(null);
