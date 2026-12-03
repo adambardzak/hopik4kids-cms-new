@@ -38,6 +38,9 @@ const START_HOUR = 7;
 const END_HOUR = 21;
 const TOTAL_MIN = (END_HOUR - START_HOUR) * 60;
 
+/** Hidden from the website but running (e.g. a kindergarten booked it directly) — not the same as archived. */
+const HIDDEN_STYLE = { bar: "bg-teal-500", bg: "bg-teal-50 hover:bg-teal-100", text: "text-teal-950" };
+
 const TYPE_STYLE: Record<
   string,
   { bar: string; bg: string; text: string; label: string }
@@ -329,7 +332,7 @@ export function ScheduleView({
                         key={e.programId + idx}
                         onClick={() => setDetail(e)}
                         className={`group absolute flex overflow-hidden rounded-lg border text-left shadow-sm transition-all hover:z-10 hover:scale-[1.02] hover:shadow-md ${
-                          hidden ? "border-dashed border-[var(--border)] bg-[var(--muted)]/60 opacity-70" : `border-black/5 ${style.bg}`
+                          hidden ? `border-teal-300 ${HIDDEN_STYLE.bg}` : `border-black/5 ${style.bg}`
                         }`}
                         style={{
                           left: `${left}%`,
@@ -337,12 +340,12 @@ export function ScheduleView({
                           top: `calc(${top}% + 4px)`,
                           height: `calc(${laneHeight}% - 8px)`,
                         }}
-                        title={`${e.programName}${hidden ? " (skrytý)" : ""} · ${e.startTime}${e.endTime ? "–" + e.endTime : ""}${
+                        title={`${e.programName}${hidden ? " (skrytý z webu)" : ""} · ${e.startTime}${e.endTime ? "–" + e.endTime : ""}${
                           e.locationName ? " · " + e.locationName : ""
                         }${e.capacity != null ? ` · ${e.spotsTaken}/${e.capacity}` : ""}`}
                       >
-                        <span className={`w-1.5 shrink-0 ${full ? "bg-red-500" : hidden ? "bg-[var(--muted-foreground)]/40" : style.bar}`} aria-hidden />
-                        <span className={`flex min-w-0 flex-col justify-center gap-0.5 px-2 py-1 ${hidden ? "text-[var(--muted-foreground)]" : style.text}`}>
+                        <span className={`w-1.5 shrink-0 ${full ? "bg-red-500" : hidden ? HIDDEN_STYLE.bar : style.bar}`} aria-hidden />
+                        <span className={`flex min-w-0 flex-col justify-center gap-0.5 px-2 py-1 ${hidden ? HIDDEN_STYLE.text : style.text}`}>
                           <span className="flex items-center gap-1 truncate text-xs font-semibold leading-tight">
                             {hidden && <EyeOff className="h-2.5 w-2.5 shrink-0" />}
                             <span className="truncate">{e.programName}</span>
@@ -389,7 +392,7 @@ export function ScheduleView({
                   <Badge variant="info">{(TYPE_STYLE[detail.type] ?? TYPE_STYLE.club).label}</Badge>
                   {detail.overrideType === "one_off" && <Badge variant="warning">Jednorázová</Badge>}
                   {detail.overrideType === "moved" && <Badge variant="warning">Přesunuto</Badge>}
-                  {detail.status === "hidden" && <Badge variant="default">Skrytý</Badge>}
+                  {detail.status === "hidden" && <Badge variant="info">Skrytý z webu</Badge>}
                 </DialogTitle>
               </DialogHeader>
 
@@ -523,6 +526,9 @@ function Legend() {
       </span>
       <span className="flex items-center gap-1">
         <span className="h-2.5 w-2.5 rounded-sm bg-violet-500" /> Škola
+      </span>
+      <span className="flex items-center gap-1" title="Probíhá, ale na webu není (např. školka se přihlásila sama)">
+        <span className="h-2.5 w-2.5 rounded-sm bg-teal-500" /> Skrytý z webu
       </span>
       <span className="flex items-center gap-1">
         <span className="h-2.5 w-2.5 rounded-sm bg-red-500" /> Plno
