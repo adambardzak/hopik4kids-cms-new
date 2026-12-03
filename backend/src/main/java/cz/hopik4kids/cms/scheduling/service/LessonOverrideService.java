@@ -4,7 +4,10 @@ import cz.hopik4kids.cms.core.repository.ProgramRepository;
 import cz.hopik4kids.cms.kernel.web.ApiException;
 import cz.hopik4kids.cms.scheduling.domain.LessonOverride;
 import cz.hopik4kids.cms.scheduling.domain.LessonOverrideType;
+import cz.hopik4kids.cms.scheduling.domain.ShiftSignup;
+import cz.hopik4kids.cms.scheduling.domain.ShiftStatus;
 import cz.hopik4kids.cms.scheduling.repository.LessonOverrideRepository;
+import cz.hopik4kids.cms.scheduling.repository.ShiftSignupRepository;
 import cz.hopik4kids.cms.usersrbac.service.AuditService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,11 +21,16 @@ public class LessonOverrideService {
     private final LessonOverrideRepository overrides;
     private final ProgramRepository programs;
     private final AuditService audit;
+    private final ShiftSignupRepository signups;
+    private final WorkLogService workLogs;
 
-    public LessonOverrideService(LessonOverrideRepository overrides, ProgramRepository programs, AuditService audit) {
+    public LessonOverrideService(LessonOverrideRepository overrides, ProgramRepository programs, AuditService audit,
+                                 ShiftSignupRepository signups, WorkLogService workLogs) {
         this.overrides = overrides;
         this.programs = programs;
         this.audit = audit;
+        this.signups = signups;
+        this.workLogs = workLogs;
     }
 
     /** Cancel a single recurring occurrence (holiday/closure). */
@@ -38,8 +46,21 @@ public class LessonOverrideService {
         o.setOriginalDate(originalDate);
         o.setNote(note);
         o = overrides.save(o);
+        dropShifts(programId, originalDate);
         audit.record("shift.cancelLesson", "LessonOverride", o.getId());
         return o.getId();
+    }
+
+    /** The lesson does not happen: cancel trainers' signups for it and remove the work-log rows they created. */
+    private void dropShifts(String programId, LocalDate date) {
+        for (ShiftSignup s : signups.findByProgramIdAndLessonDate(programId, date)) {
+            if (s.getStatus() == ShiftStatus.CANCELLED || s.getStatus() == ShiftStatus.REJECTED) {
+                continue;
+            }
+            s.setStatus(ShiftStatus.CANCELLED);
+            signups.save(s);
+            workLogs.removeForShift(s);
+        }
     }
 
     /** Move a recurring occurrence to a new date/time (and optionally venue). */

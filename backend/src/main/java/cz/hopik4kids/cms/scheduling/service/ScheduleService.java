@@ -289,6 +289,23 @@ public class ScheduleService {
             }
             dates.add(date);
         }
+        // Honour overrides: a cancelled / moved-away occurrence is gone, a moved-in one appears on its new date.
+        for (LessonOverride o : overrides.findInRange(from, to)) {
+            if (!p.getId().equals(o.getProgramId())) {
+                continue;
+            }
+            boolean cancelledOrMoved = o.getType() == LessonOverrideType.CANCELLED
+                    || o.getType() == LessonOverrideType.MOVED;
+            if (cancelledOrMoved && o.getOriginalDate() != null) {
+                dates.remove(o.getOriginalDate());
+            }
+            if (o.getType() == LessonOverrideType.MOVED && o.getDate() != null
+                    && !o.getDate().isBefore(from) && !o.getDate().isAfter(to)
+                    && !dates.contains(o.getDate())) {
+                dates.add(o.getDate());
+            }
+        }
+        dates.sort(Comparator.naturalOrder());
         return dates;
     }
 }

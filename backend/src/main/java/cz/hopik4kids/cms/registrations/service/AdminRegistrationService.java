@@ -93,6 +93,49 @@ public class AdminRegistrationService {
         return AdminRegistrationDto.from(r);
     }
 
+    /**
+     * Moves an active registration to another program/term (e.g. Tuesday -> Thursday).
+     * Capacity is checked and both {@code spotsTaken} counters are updated in the same transaction.
+     * The price snapshot and the invoice stay as they were (already issued/paid); past attendance
+     * stays with the original program.
+     */
+    @Transactional
+    public AdminRegistrationDto moveToProgram(String id, String targetProgramId) {
+        Registration r = find(id);
+        if (r.getStatus() == RegistrationStatus.CANCELLED) {
+            throw ApiException.badRequest("REGISTRATION_CANCELLED", "Zrušenou registraci nelze přesunout");
+        }
+        String fromId = r.getProgram().getId();
+        if (fromId.equals(targetProgramId)) {
+            throw ApiException.badRequest("SAME_PROGRAM", "Dítě už v tomto termínu je");
+        }
+        // Lock in a stable order so two concurrent moves can't deadlock.
+        boolean fromFirst = fromId.compareTo(targetProgramId) < 0;
+        Program first = programs.findByIdForUpdate(fromFirst ? fromId : targetProgramId)
+                .orElseThrow(() -> ApiException.badRequest("INVALID_PROGRAM", "Program nenalezen"));
+        Program second = programs.findByIdForUpdate(fromFirst ? targetProgramId : fromId)
+                .orElseThrow(() -> ApiException.badRequest("INVALID_PROGRAM", "Program nenalezen"));
+        Program from = fromFirst ? first : second;
+        Program target = fromFirst ? second : first;
+
+        if (target.getStatus() == cz.hopik4kids.cms.core.domain.ProgramStatus.ARCHIVED) {
+            throw ApiException.badRequest("PROGRAM_INACTIVE", "Do archivovaného programu přesunout nelze");
+        }
+        if (target.getCapacity() != null && target.getSpotsTaken() >= target.getCapacity()) {
+            throw ApiException.badRequest("PROGRAM_FULL", "Vybraný termín je plně obsazený");
+        }
+
+        from.setSpotsTaken(Math.max(0, from.getSpotsTaken() - 1));
+        target.setSpotsTaken(target.getSpotsTaken() + 1);
+        programs.save(from);
+        programs.save(target);
+        r.setProgram(target);
+        registrations.save(r);
+
+        audit.record("move", "Registration", id, from.getName() + " -> " + target.getName());
+        return toDto(r, invoices.findByRegistrationId(id).orElse(null));
+    }
+
     @Transactional
     public AdminRegistrationDto setPaymentStatus(String id, String status) {
         Registration r = find(id);

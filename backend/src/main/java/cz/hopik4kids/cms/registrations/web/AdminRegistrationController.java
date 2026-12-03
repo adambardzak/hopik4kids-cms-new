@@ -45,6 +45,11 @@ public class AdminRegistrationController {
         return service.cancel(id);
     }
 
+    @PostMapping("/{id}/move")
+    public AdminRegistrationDto move(@PathVariable String id, @RequestParam String program) {
+        return service.moveToProgram(id, program);
+    }
+
     @PostMapping("/{id}/payment-status")
     public AdminRegistrationDto setPaymentStatus(@PathVariable String id,
                                                  @RequestParam String status) {

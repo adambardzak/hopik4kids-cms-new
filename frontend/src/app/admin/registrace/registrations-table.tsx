@@ -20,7 +20,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { cancelRegistration, setPaymentStatus, updateParentName } from "@/lib/actions";
+import { cancelRegistration, moveRegistration, setPaymentStatus, updateParentName } from "@/lib/actions";
 import { createInvoiceReturningId } from "@/lib/actions";
 import { BulkEmailDialog } from "@/components/bulk-email-dialog";
 import { WaitlistDialog } from "@/components/waitlist-dialog";
@@ -41,6 +41,13 @@ function programMeta(r: Registration): string {
   if (dayTime) parts.push(dayTime);
   if (r.programSchoolPart) parts.push(r.programSchoolPart === "morning" ? "dopolední" : "odpolední");
   return parts.join(" · ");
+}
+
+/** "Út 16:00 · Název · volno 4/16" — to pick the right term when moving a child. */
+function programLabel(p: Program): string {
+  const dayTime = [p.weekday ? WEEKDAYS[p.weekday] : "", p.time].filter(Boolean).join(" ");
+  const free = p.capacity != null ? `volno ${Math.max(0, p.capacity - p.spotsTaken)}/${p.capacity}` : "";
+  return [dayTime, p.name, free].filter(Boolean).join(" · ");
 }
 
 const PAYMENT_LABELS: Record<string, { label: string; variant: "success" | "warning" | "danger" | "info" | "default" }> = {
@@ -244,6 +251,7 @@ export function RegistrationsTable({
 
       <DetailDialog
         detail={detail}
+        programs={programs}
         onClose={() => setDetail(null)}
         isPending={isPending}
         onPayment={(id, s) =>
@@ -450,12 +458,14 @@ function ConsentIcon({
 
 function DetailDialog({
   detail,
+  programs,
   onClose,
   isPending,
   onPayment,
   onCancel,
 }: {
   detail: Registration | null;
+  programs: Program[];
   onClose: () => void;
   isPending: boolean;
   onPayment: (id: string, status: string) => void;
@@ -467,10 +477,40 @@ function DetailDialog({
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
   const [savingName, startSaveName] = useTransition();
+  const [moveTarget, setMoveTarget] = useState("");
+  const [moving, startMove] = useTransition();
 
   useEffect(() => {
     setEditingName(false);
+    setMoveTarget("");
   }, [detail?.id]);
+
+  // Other terms of the same kind (club/school/camp) the child can be moved to.
+  const currentProgram = detail ? programs.find((p) => p.id === detail.programId) : undefined;
+  const moveOptions = detail
+    ? programs.filter(
+        (p) => p.id !== detail.programId && p.status !== "archived" && (!currentProgram || p.type === currentProgram.type),
+      )
+    : [];
+
+  function doMove() {
+    if (!detail || !moveTarget) return;
+    const target = programs.find((p) => p.id === moveTarget);
+    startMove(async () => {
+      if (!(await confirm({
+        message: `Přesunout ${detail.childName} do termínu „${target ? programLabel(target) : ""}"? Platba a faktura zůstávají beze změny.`,
+        confirmLabel: "Přesunout",
+      }))) return;
+      const res = await moveRegistration(detail.id, moveTarget);
+      if (res.ok) {
+        toast.success("Dítě bylo přesunuto do nového termínu.");
+        onClose();
+        router.refresh();
+      } else {
+        toast.error(res.error ?? "Přesun selhal");
+      }
+    });
+  }
 
   function saveName() {
     if (!detail || !nameDraft.trim()) return;
@@ -610,6 +650,29 @@ function DetailDialog({
                     {detail.overdue && detail.paymentStatus !== "paid" && (
                       <Badge variant="danger">Po splatnosti</Badge>
                     )}
+                  </div>
+                </div>
+              )}
+
+              {/* Přesun do jiného termínu */}
+              {detail.status !== "cancelled" && moveOptions.length > 0 && (
+                <div className="mt-4 flex flex-col gap-1.5 border-t border-[var(--border)] pt-4">
+                  <span className="text-xs font-medium text-[var(--muted-foreground)]">Přesunout do jiného termínu</span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Select value={moveTarget} onChange={(e) => setMoveTarget(e.target.value)} className="min-w-[220px] flex-1">
+                      <option value="">Vyber termín…</option>
+                      {moveOptions.map((p) => {
+                        const full = p.capacity != null && p.spotsTaken >= p.capacity;
+                        return (
+                          <option key={p.id} value={p.id} disabled={full}>
+                            {programLabel(p)}{full ? " — plno" : ""}
+                          </option>
+                        );
+                      })}
+                    </Select>
+                    <Button size="sm" disabled={!moveTarget || moving || isPending} onClick={doMove}>
+                      Přesunout
+                    </Button>
                   </div>
                 </div>
               )}

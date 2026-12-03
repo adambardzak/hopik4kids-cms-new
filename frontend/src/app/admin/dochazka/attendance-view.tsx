@@ -70,6 +70,8 @@ export function AttendanceView({ programs }: { programs: Program[] }) {
   const [programId, setProgramId] = useState(programs[0]?.id ?? "");
   const program = programs.find((p) => p.id === programId);
   const [date, setDate] = useState(() => nextLessonDate(programs[0]?.weekday));
+  // Until the user picks a date themselves, follow the schedule (skips cancelled / moved lessons).
+  const [autoDate, setAutoDate] = useState(true);
   const [rows, setRows] = useState<AttendanceRow[]>([]);
   const [draft, setDraft] = useState<Draft>({});
   const [loading, setLoading] = useState(false);
@@ -107,7 +109,11 @@ export function AttendanceView({ programs }: { programs: Program[] }) {
   // behind the "Statistiky" button) and refreshed after each save.
   function loadStats() {
     if (!programId) return;
-    fetchAttendanceStats(programId).then((res) => setStats(res.stats));
+    fetchAttendanceStats(programId).then((res) => {
+      setStats(res.stats);
+      const next = res.stats?.plan?.nextDate;
+      if (autoDate && next) setDate(next);
+    });
   }
   useEffect(() => {
     setStats(null);
@@ -124,6 +130,7 @@ export function AttendanceView({ programs }: { programs: Program[] }) {
   async function onProgramChange(id: string) {
     if (!(await confirmDiscard())) return;
     setProgramId(id);
+    setAutoDate(true);
     const p = programs.find((x) => x.id === id);
     setDate(nextLessonDate(p?.weekday));
     setShowStats(false);
@@ -131,6 +138,7 @@ export function AttendanceView({ programs }: { programs: Program[] }) {
 
   async function onDateChange(newDate: string) {
     if (!(await confirmDiscard())) return;
+    setAutoDate(false);
     setDate(newDate);
   }
 

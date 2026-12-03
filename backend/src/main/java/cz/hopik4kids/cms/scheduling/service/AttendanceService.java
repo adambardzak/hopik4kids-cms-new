@@ -118,6 +118,13 @@ public class AttendanceService {
     @Transactional
     public void save(String programId, LocalDate date, AttendanceSaveRequest req) {
         requireProgramAccess(programId, date);
+        boolean lessonGone = overrides.findByProgramId(programId).stream()
+                .anyMatch(o -> (o.getType() == LessonOverrideType.CANCELLED || o.getType() == LessonOverrideType.MOVED)
+                        && date.equals(o.getOriginalDate()));
+        if (lessonGone) {
+            throw cz.hopik4kids.cms.kernel.web.ApiException.badRequest("LESSON_CANCELLED",
+                    "Tato lekce je zrušená nebo přesunutá, docházku k ní zapsat nelze");
+        }
         if (req.entries() == null) {
             return;
         }
