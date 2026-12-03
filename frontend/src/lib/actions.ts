@@ -391,6 +391,17 @@ export async function createWorkLog(body: {
   return run(() => api(`/admin/api/work-logs`, { method: "POST", body }), "/admin/vykazy");
 }
 
+/** Spreadsheet-style entry: replaces the caller's manual rows of the month with these lines. */
+export async function saveWorkLogMonth(
+  period: string,
+  lines: { workDate: string; hours: number; note?: string; programId?: string }[],
+): Promise<ActionResult> {
+  return run(
+    () => api(`/admin/api/work-logs/month?period=${encodeURIComponent(period)}`, { method: "PUT", body: lines }),
+    "/admin/vykazy",
+  );
+}
+
 export async function updateWorkLog(
   id: string,
   body: { workDate: string; hours: number; note?: string; programId?: string },

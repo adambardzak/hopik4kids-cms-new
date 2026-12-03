@@ -78,6 +78,14 @@ public class WorkLogController {
         return service.create(req);
     }
 
+    /** Spreadsheet-style entry: replaces the caller's manual rows of a month with the posted lines. */
+    @PutMapping("/month")
+    @PreAuthorize("hasAnyRole('OWNER','ADMIN')")
+    public PageResponse<WorkLogDto> saveMonth(@RequestParam String period,
+                                              @RequestBody java.util.List<@Valid WorkLogRequest> lines) {
+        return PageResponse.ofAll(service.saveMonth(period, lines));
+    }
+
     @PutMapping("/{id}")
     @PreAuthorize("hasAnyRole('OWNER','ADMIN')")
     public WorkLogDto update(@PathVariable String id, @Valid @RequestBody WorkLogRequest req) {

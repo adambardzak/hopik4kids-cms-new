@@ -135,6 +135,58 @@ public class WorkLogService {
         return toDto(w);
     }
 
+    /**
+     * Saves the caller's whole month at once (spreadsheet-style entry for owners who bill on a DPP):
+     * the caller's manually entered rows of that month are replaced by {@code lines}. Rows that come
+     * from confirmed shifts are left alone. Empty / zero-hour lines are ignored.
+     */
+    @Transactional
+    public List<WorkLogDto> saveMonth(String period, List<WorkLogRequest> lines) {
+        YearMonth ym;
+        try {
+            ym = YearMonth.parse(period);
+        } catch (Exception e) {
+            throw ApiException.badRequest("INVALID_PERIOD", "Neplatné období, očekávám RRRR-MM");
+        }
+        String me = SecurityUtils.currentUserId();
+        requireEditable(me, ym.atDay(1));
+
+        List<WorkLogRequest> keep = new ArrayList<>();
+        for (WorkLogRequest l : lines) {
+            if (l.hours() == null || l.hours().signum() <= 0) {
+                continue;
+            }
+            if (l.workDate() == null || !YearMonth.from(l.workDate()).equals(ym)) {
+                throw ApiException.badRequest("DATE_OUT_OF_MONTH", "Datum řádku není v měsíci " + period);
+            }
+            if (l.hours().compareTo(BigDecimal.valueOf(24)) > 0) {
+                throw ApiException.badRequest("TOO_MANY_HOURS", "Za jeden řádek nelze zapsat víc než 24 hodin");
+            }
+            keep.add(l);
+        }
+
+        for (WorkLog old : logs.findByTrainerIdAndWorkDateBetweenOrderByWorkDateDesc(me, ym.atDay(1), ym.atEndOfMonth())) {
+            if (old.getSource() == WorkLogSource.MANUAL) {
+                logs.delete(old);
+            }
+        }
+        logs.flush();
+        List<WorkLogDto> saved = new ArrayList<>();
+        for (WorkLogRequest l : keep) {
+            WorkLog w = new WorkLog();
+            w.setTrainerId(me);
+            w.setWorkDate(l.workDate());
+            w.setHours(l.hours());
+            w.setNote(l.note());
+            w.setProgramId(blankToNull(l.programId()));
+            w.setSource(WorkLogSource.MANUAL);
+            w.setStatus(WorkLogStatus.APPROVED);
+            saved.add(toDto(logs.save(w)));
+        }
+        audit.record("worklog.saveMonth", "WorkLog", me, period + " " + keep.size() + " řádků");
+        return saved;
+    }
+
     @Transactional
     public WorkLogDto update(String id, WorkLogRequest req) {
         WorkLog w = mustAccess(id);

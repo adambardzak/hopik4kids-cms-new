@@ -61,6 +61,7 @@ export default async function VykazyPage({
         myReport={myReport}
         reports={reportsRes.items}
         privileged={privileged}
+        isOwner={role === "owner"}
         team={usersRes.items.filter((u) => u.status !== "disabled")}
         accountant={accountant}
         currentUserId={session?.userId ?? ""}

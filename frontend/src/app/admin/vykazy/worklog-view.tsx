@@ -25,6 +25,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/select";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { MonthGridDialog } from "./month-grid";
 import {
   Table,
   TableBody,
@@ -111,6 +112,7 @@ export function WorkLogView({
   myReport,
   reports,
   privileged,
+  isOwner,
   team,
   accountant,
   currentUserId,
@@ -121,6 +123,8 @@ export function WorkLogView({
   myReport: WorkReport | null;
   reports: WorkReport[];
   privileged: boolean;
+  /** Owners bill on a DPP through their own company and fill their month as a table. */
+  isOwner: boolean;
   /** Active team members an admin can add a row for. */
   team: User[];
   accountant: boolean;
@@ -138,6 +142,7 @@ export function WorkLogView({
   const [fNote, setFNote] = useState("");
   const [fProgram, setFProgram] = useState("");
   const [fTrainer, setFTrainer] = useState("");
+  const [gridOpen, setGridOpen] = useState(false);
 
   const [returnFor, setReturnFor] = useState<WorkReport | null>(null);
   const [returnNote, setReturnNote] = useState("");
@@ -284,6 +289,11 @@ export function WorkLogView({
               <a href={`/api/work-logs/export?${exportQuery}`}>
                 <Download className="h-4 w-4" /> Export XLSX
               </a>
+            </Button>
+          )}
+          {isOwner && (
+            <Button size="sm" variant="outline" onClick={() => setGridOpen(true)}>
+              <CalendarClock className="h-4 w-4" /> Vyplnit měsíc
             </Button>
           )}
           {privileged && (
@@ -561,6 +571,16 @@ export function WorkLogView({
           </div>
         </DialogContent>
       </Dialog>
+
+      {isOwner && gridOpen && (
+        <MonthGridDialog
+          open
+          onClose={() => setGridOpen(false)}
+          month={month}
+          monthTitle={monthLabel(month)}
+          myLogs={logs.filter((w) => w.trainerId === currentUserId)}
+        />
+      )}
 
       {/* Return report dialog */}
       <Dialog open={returnFor !== null} onOpenChange={(o) => !o && setReturnFor(null)}>
