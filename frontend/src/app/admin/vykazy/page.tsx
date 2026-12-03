@@ -1,8 +1,8 @@
 import { getSession } from "@/lib/session";
-import { listWorkLogs, listWorkLogPrograms, getMyWorkReport, listWorkReports } from "@/lib/admin-data";
+import { listWorkLogs, listWorkLogPrograms, getMyWorkReport, listWorkReports, listUsers } from "@/lib/admin-data";
 import { PageHeader } from "@/components/page-header";
 import { WorkLogView } from "./worklog-view";
-import type { Program, WorkLog, WorkReport } from "@/lib/types";
+import type { Program, User, WorkLog, WorkReport } from "@/lib/types";
 
 /** Current month as YYYY-MM. */
 function currentMonth(): string {
@@ -33,11 +33,13 @@ export default async function VykazyPage({
   const accountant = role === "accountant";
   const worksShifts = !accountant;
 
-  const [logsRes, programsRes, myReport, reportsRes] = await Promise.all([
+  const [logsRes, programsRes, myReport, reportsRes, usersRes] = await Promise.all([
     worksShifts ? listWorkLogs(from, to) : Promise.resolve({ items: [] as WorkLog[] }),
     worksShifts ? listWorkLogPrograms() : Promise.resolve({ items: [] as Program[] }),
     worksShifts ? getMyWorkReport(month) : Promise.resolve(null),
     privileged || accountant ? listWorkReports(month) : Promise.resolve({ items: [] as WorkReport[] }),
+    // Admins add rows to anybody's report, so they need the team list.
+    privileged ? listUsers() : Promise.resolve({ items: [] as User[] }),
   ]);
 
   return (
@@ -47,7 +49,9 @@ export default async function VykazyPage({
         description={
           accountant
             ? "Schválené měsíční výkazy brigádníků. Stáhni je jednotlivě, nebo všechny najednou."
-            : "Hodiny se zapisují samy z potvrzených směn. Na konci měsíce je zkontroluj, případně oprav, a odešli výkaz ke schválení."
+            : privileged
+              ? "Hodiny se zapisují samy z potvrzených směn a zaokrouhlují se nahoru na celé hodiny. Řádky můžeš upravit, smazat nebo přidat (třeba provizi za novou školku)."
+              : "Hodiny se zapisují samy z potvrzených směn. Na konci měsíce je zkontroluj a odešli výkaz ke schválení. Opravy dělá admin."
         }
       />
       <WorkLogView
@@ -57,6 +61,7 @@ export default async function VykazyPage({
         myReport={myReport}
         reports={reportsRes.items}
         privileged={privileged}
+        team={usersRes.items.filter((u) => u.status !== "disabled")}
         accountant={accountant}
         currentUserId={session?.userId ?? ""}
       />

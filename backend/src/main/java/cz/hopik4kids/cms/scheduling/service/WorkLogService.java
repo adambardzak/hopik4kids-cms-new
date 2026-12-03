@@ -112,22 +112,26 @@ public class WorkLogService {
         return out;
     }
 
-    // --- trainer actions ---
+    // --- admin edits (trainers cannot change their own hours) ---
 
+    /** Adds a row to a person's report (defaults to the caller) — e.g. a commission for a new kindergarten. */
     @Transactional
     public WorkLogDto create(WorkLogRequest req) {
-        String me = SecurityUtils.currentUserId();
-        requireEditable(me, req.workDate());
+        String owner = blankToNull(req.trainerId()) != null ? req.trainerId() : SecurityUtils.currentUserId();
+        if (users.findById(owner).isEmpty()) {
+            throw ApiException.badRequest("INVALID_USER", "Člen týmu nenalezen");
+        }
+        requireEditable(owner, req.workDate());
         WorkLog w = new WorkLog();
-        w.setTrainerId(me);
+        w.setTrainerId(owner);
         w.setWorkDate(req.workDate());
         w.setHours(req.hours());
         w.setNote(req.note());
         w.setProgramId(blankToNull(req.programId()));
         w.setSource(WorkLogSource.MANUAL);
-        w.setStatus(WorkLogStatus.PENDING);
+        w.setStatus(WorkLogStatus.APPROVED); // entered by an admin, nothing left to approve
         w = logs.save(w);
-        audit.record("worklog.create", "WorkLog", w.getId(), req.workDate() + " " + req.hours() + "h");
+        audit.record("worklog.create", "WorkLog", w.getId(), owner + " " + req.workDate() + " " + req.hours() + "h");
         return toDto(w);
     }
 
@@ -246,8 +250,7 @@ public class WorkLogService {
         }
         Integer minutes = durationOverride != null && durationOverride > 0 ? durationOverride
                 : (p != null ? p.getDurationMin() : null);
-        BigDecimal hours = BigDecimal.valueOf(minutes != null && minutes > 0 ? minutes : 60)
-                .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
+        BigDecimal hours = roundedHours(minutes != null && minutes > 0 ? minutes : 60);
         WorkLog w = new WorkLog();
         w.setTrainerId(s.getTrainerId());
         w.setWorkDate(s.getLessonDate());
@@ -323,8 +326,12 @@ public class WorkLogService {
     private static BigDecimal hoursOf(Program p) {
         int minutes = (p != null && p.getDurationMin() != null && p.getDurationMin() > 0)
                 ? p.getDurationMin() : 60;
-        return BigDecimal.valueOf(minutes)
-                .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
+        return roundedHours(minutes);
+    }
+
+    /** Lesson length in whole hours, always rounded up (45 min -> 1 h, 90 min -> 2 h) — the basis for pay. */
+    static BigDecimal roundedHours(int minutes) {
+        return BigDecimal.valueOf((minutes + 59) / 60).setScale(2, RoundingMode.UNNECESSARY);
     }
 
     private WorkLogDto toDto(WorkLog w) {

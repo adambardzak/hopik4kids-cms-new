@@ -11,6 +11,8 @@ public record WorkLogRequest(
         @NotNull LocalDate workDate,
         @NotNull @PositiveOrZero BigDecimal hours,
         String note,
-        String programId
+        String programId,
+        /** Admin only: whose report the row goes to (e.g. a commission line). Defaults to the caller. */
+        String trainerId
 ) {
 }

@@ -385,6 +385,8 @@ export async function createWorkLog(body: {
   hours: number;
   note?: string;
   programId?: string;
+  /** Whose report the row goes to (admin only). */
+  trainerId?: string;
 }): Promise<ActionResult> {
   return run(() => api(`/admin/api/work-logs`, { method: "POST", body }), "/admin/vykazy");
 }

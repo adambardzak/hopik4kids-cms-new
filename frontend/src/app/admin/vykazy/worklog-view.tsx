@@ -17,7 +17,7 @@ import {
   FileText,
   Archive,
 } from "lucide-react";
-import type { Program, WorkLog, WorkReport, WorkReportStatus } from "@/lib/types";
+import type { Program, User, WorkLog, WorkReport, WorkReportStatus } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -111,6 +111,7 @@ export function WorkLogView({
   myReport,
   reports,
   privileged,
+  team,
   accountant,
   currentUserId,
 }: {
@@ -120,6 +121,8 @@ export function WorkLogView({
   myReport: WorkReport | null;
   reports: WorkReport[];
   privileged: boolean;
+  /** Active team members an admin can add a row for. */
+  team: User[];
   accountant: boolean;
   currentUserId: string;
 }) {
@@ -134,6 +137,7 @@ export function WorkLogView({
   const [fHours, setFHours] = useState("");
   const [fNote, setFNote] = useState("");
   const [fProgram, setFProgram] = useState("");
+  const [fTrainer, setFTrainer] = useState("");
 
   const [returnFor, setReturnFor] = useState<WorkReport | null>(null);
   const [returnNote, setReturnNote] = useState("");
@@ -141,7 +145,6 @@ export function WorkLogView({
   const reportByUser = new Map(reports.map((r) => [r.userId, r]));
   const statusOf = (userId: string): WorkReportStatus | undefined =>
     userId === currentUserId && myReport ? myReport.status : reportByUser.get(userId)?.status;
-  const myLocked = !editable(myReport?.status, privileged);
 
   function goMonth(m: string) {
     router.push(`/admin/vykazy?month=${m}`);
@@ -154,6 +157,7 @@ export function WorkLogView({
     setFHours("");
     setFNote("");
     setFProgram("");
+    setFTrainer(team.some((u) => u.id === currentUserId) ? currentUserId : (team[0]?.id ?? ""));
     setDialogOpen(true);
   }
 
@@ -185,9 +189,13 @@ export function WorkLogView({
       toast.error("Vyplň datum a kladný počet hodin.");
       return;
     }
+    if (!editing && !fTrainer) {
+      toast.error("Vyber, komu řádek přidat.");
+      return;
+    }
     const body = { workDate: fDate, hours, note: fNote || undefined, programId: fProgram || undefined };
     run(
-      () => (editing ? updateWorkLog(editing.id, body) : createWorkLog(body)),
+      () => (editing ? updateWorkLog(editing.id, body) : createWorkLog({ ...body, trainerId: fTrainer })),
       undefined,
       () => setDialogOpen(false),
     );
@@ -278,10 +286,9 @@ export function WorkLogView({
               </a>
             </Button>
           )}
-          {!accountant && (
-            <Button size="sm" onClick={openCreate} disabled={myLocked}
-              title={myLocked ? "Výkaz za tento měsíc je odeslaný nebo schválený" : undefined}>
-              <Plus className="h-4 w-4" /> Přidat hodiny
+          {privileged && (
+            <Button size="sm" onClick={openCreate}>
+              <Plus className="h-4 w-4" /> Přidat řádek do výkazu
             </Button>
           )}
         </div>
@@ -450,7 +457,8 @@ export function WorkLogView({
               <TableBody>
                 {logs.map((w) => {
                   const st = STATUS[w.status];
-                  const canEdit = editable(statusOf(w.trainerId), privileged);
+                  // Only admins change hours; trainers just see them.
+                  const canEdit = privileged && editable(statusOf(w.trainerId), privileged);
                   return (
                     <TableRow key={w.id}>
                       <TableCell className="whitespace-nowrap font-medium">{fmtDate(w.workDate)}</TableCell>
@@ -505,9 +513,19 @@ export function WorkLogView({
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{editing ? "Opravit záznam" : "Přidat hodiny"}</DialogTitle>
+            <DialogTitle>{editing ? "Opravit záznam" : "Přidat řádek do výkazu"}</DialogTitle>
           </DialogHeader>
           <div className="grid gap-4">
+            {!editing && (
+              <div>
+                <Label>Komu</Label>
+                <Select value={fTrainer} onChange={(e) => setFTrainer(e.target.value)}>
+                  {team.map((u) => (
+                    <option key={u.id} value={u.id}>{u.name}</option>
+                  ))}
+                </Select>
+              </div>
+            )}
             <div>
               <Label>Datum</Label>
               <Input type="date" value={fDate} onChange={(e) => setFDate(e.target.value)} />
@@ -534,7 +552,7 @@ export function WorkLogView({
             </div>
             <div>
               <Label>Poznámka (nepovinné)</Label>
-              <Input value={fNote} onChange={(e) => setFNote(e.target.value)} placeholder="co jsi dělal/a, proč oprava" />
+              <Input value={fNote} onChange={(e) => setFNote(e.target.value)} placeholder="např. provize – nová školka, oprava hodin" />
             </div>
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => setDialogOpen(false)} disabled={pending}>Zrušit</Button>

@@ -73,19 +73,19 @@ public class WorkLogController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('OWNER','ADMIN','TRAINER','PR')")
+    @PreAuthorize("hasAnyRole('OWNER','ADMIN')")
     public WorkLogDto create(@Valid @RequestBody WorkLogRequest req) {
         return service.create(req);
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('OWNER','ADMIN','TRAINER','PR')")
+    @PreAuthorize("hasAnyRole('OWNER','ADMIN')")
     public WorkLogDto update(@PathVariable String id, @Valid @RequestBody WorkLogRequest req) {
         return service.update(id, req);
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAnyRole('OWNER','ADMIN','TRAINER','PR')")
+    @PreAuthorize("hasAnyRole('OWNER','ADMIN')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable String id) {
         service.delete(id);
