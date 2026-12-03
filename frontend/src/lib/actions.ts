@@ -59,13 +59,36 @@ export async function setPaymentStatus(id: string, status: string): Promise<Acti
 }
 
 // --- programs ---
-export async function saveProgram(id: string | null, body: unknown): Promise<ActionResult> {
+export async function saveProgram(id: string | null, body: unknown): Promise<ActionResult & { id?: string }> {
+  let savedId: string | undefined = id ?? undefined;
+  const res = await run(async () => {
+    const saved = await (id
+      ? api<{ id: string }>(`/admin/api/programs/${id}`, { method: "PUT", body })
+      : api<{ id: string }>(`/admin/api/programs`, { method: "POST", body }));
+    savedId = saved?.id ?? savedId;
+  }, "/admin/programy");
+  return { ...res, id: savedId };
+}
+
+/** Dates of a program's lessons that are cancelled (e.g. a kindergarten cannot that day). */
+export async function fetchSkippedDates(program: string): Promise<{ ok: boolean; dates: string[] }> {
+  try {
+    const dates = await api<string[]>(`/admin/api/schedule/overrides/skipped-dates?program=${encodeURIComponent(program)}`);
+    return { ok: true, dates };
+  } catch {
+    return { ok: false, dates: [] };
+  }
+}
+
+/** Makes the cancelled lessons of a program exactly these dates (restores the rest). */
+export async function saveSkippedDates(program: string, dates: string[]): Promise<ActionResult> {
   return run(
     () =>
-      id
-        ? api(`/admin/api/programs/${id}`, { method: "PUT", body })
-        : api(`/admin/api/programs`, { method: "POST", body }),
-    "/admin/programy",
+      api(`/admin/api/schedule/overrides/skipped-dates?program=${encodeURIComponent(program)}`, {
+        method: "PUT",
+        body: dates,
+      }),
+    "/admin/rozvrh",
   );
 }
 

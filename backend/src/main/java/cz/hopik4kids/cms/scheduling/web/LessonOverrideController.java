@@ -56,6 +56,18 @@ public class LessonOverrideController {
                 req.trainersNeeded(), req.adminOnly() != null && req.adminOnly()));
     }
 
+    @org.springframework.web.bind.annotation.GetMapping("/skipped-dates")
+    public java.util.List<LocalDate> skippedDates(@org.springframework.web.bind.annotation.RequestParam String program) {
+        return service.skippedDates(program);
+    }
+
+    @org.springframework.web.bind.annotation.PutMapping("/skipped-dates")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void setSkippedDates(@org.springframework.web.bind.annotation.RequestParam String program,
+                                @RequestBody java.util.List<LocalDate> dates) {
+        service.setSkippedDates(program, dates);
+    }
+
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable String id) {

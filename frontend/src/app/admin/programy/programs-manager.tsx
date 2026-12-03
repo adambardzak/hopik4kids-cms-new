@@ -19,7 +19,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { deleteProgram, saveProgram } from "@/lib/actions";
+import { deleteProgram, fetchSkippedDates, saveProgram, saveSkippedDates } from "@/lib/actions";
+import { TermPlanner, lessonDates } from "./term-planner";
 import { useToast } from "@/components/ui/toast";
 import { useConfirm } from "@/components/ui/confirm";
 
@@ -51,6 +52,9 @@ export function ProgramsManager({
   const [form, setForm] = useState<FormState>({});
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  // Lessons of the period that will not take place; only saved once the planner was used.
+  const [skipped, setSkipped] = useState<string[]>([]);
+  const [planTouched, setPlanTouched] = useState(false);
 
   const locationName = useMemo(() => {
     const m = new Map(locations.map((l) => [l.id, l.name]));
@@ -60,13 +64,18 @@ export function ProgramsManager({
   function openCreate() {
     setForm({ type: "club", status: "active", shirtPolicy: "optional", accessMode: "public", price: 0 });
     setError(null);
+    setSkipped([]);
+    setPlanTouched(false);
     setOpen(true);
   }
 
   function openEdit(p: Program) {
     setForm({ ...p });
     setError(null);
+    setSkipped([]);
+    setPlanTouched(false);
     setOpen(true);
+    fetchSkippedDates(p.id).then((r) => r.ok && setSkipped(r.dates));
   }
 
   function set<K extends keyof FormState>(key: K, value: FormState[K]) {
@@ -103,6 +112,19 @@ export function ProgramsManager({
       if (!res.ok) {
         setError(res.error ?? "Uložení selhalo");
         return;
+      }
+      if (planTouched && res.id) {
+        const valid = new Set(
+          form.weekday && form.validFrom && form.validTo
+            ? lessonDates(Number(form.weekday), form.validFrom, form.validTo)
+            : [],
+        );
+        const skip = await saveSkippedDates(res.id, skipped.filter((d) => valid.has(d)));
+        if (!skip.ok) {
+          setError(`Program je uložený, ale termíny se nepodařilo upravit: ${skip.error ?? "chyba"}`);
+          router.refresh();
+          return;
+        }
       }
       setOpen(false);
       router.refresh();
@@ -308,6 +330,16 @@ export function ProgramsManager({
                 <p className="-mt-2 text-xs text-[var(--muted-foreground)]">
                   Kroužek se v rozvrhu zobrazuje jen v tomto období. Prázdné = bez omezení.
                 </p>
+                <TermPlanner
+                  weekday={form.weekday}
+                  from={form.validFrom}
+                  to={form.validTo}
+                  skipped={skipped}
+                  onChange={(next) => {
+                    setSkipped(next);
+                    setPlanTouched(true);
+                  }}
+                />
               </>
             ) : (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

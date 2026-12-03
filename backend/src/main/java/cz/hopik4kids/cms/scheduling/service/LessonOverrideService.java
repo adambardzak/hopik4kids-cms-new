@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.List;
 
 /** CRUD for schedule overrides: cancel/move a recurring lesson, add a one-off (prd §7.4). */
 @Service
@@ -122,6 +123,48 @@ public class LessonOverrideService {
                 .orElseThrow(() -> ApiException.notFound("Úprava termínu nenalezena"));
         overrides.delete(o);
         audit.record("shift.deleteOverride", "LessonOverride", id);
+    }
+
+    /** Dates of this program's lessons that are cancelled (e.g. a kindergarten cannot that day), ascending. */
+    @Transactional(readOnly = true)
+    public List<LocalDate> skippedDates(String programId) {
+        requireProgram(programId);
+        return overrides.findByProgramId(programId).stream()
+                .filter(o -> o.getType() == LessonOverrideType.CANCELLED && o.getOriginalDate() != null)
+                .map(LessonOverride::getOriginalDate)
+                .distinct()
+                .sorted()
+                .toList();
+    }
+
+    /**
+     * Makes the program's cancelled lessons exactly {@code dates}: cancels the missing ones (which also drops
+     * trainers' signups for them) and restores the ones no longer listed. Used by "plan the terms" in the
+     * program form.
+     */
+    @Transactional
+    public void setSkippedDates(String programId, List<LocalDate> dates) {
+        requireProgram(programId);
+        java.util.Set<LocalDate> wanted = new java.util.HashSet<>(dates == null ? List.of() : dates);
+        if (wanted.size() > 400) {
+            throw ApiException.badRequest("TOO_MANY_DATES", "Příliš mnoho termínů");
+        }
+        java.util.Set<LocalDate> existing = new java.util.HashSet<>();
+        for (LessonOverride o : overrides.findByProgramId(programId)) {
+            if (o.getType() != LessonOverrideType.CANCELLED || o.getOriginalDate() == null) {
+                continue;
+            }
+            if (wanted.contains(o.getOriginalDate()) && existing.add(o.getOriginalDate())) {
+                continue; // already cancelled
+            }
+            overrides.delete(o); // no longer wanted (or a duplicate)
+            audit.record("shift.deleteOverride", "LessonOverride", o.getId());
+        }
+        for (LocalDate d : wanted) {
+            if (!existing.contains(d)) {
+                cancel(programId, d, null);
+            }
+        }
     }
 
     private void requireProgram(String programId) {
