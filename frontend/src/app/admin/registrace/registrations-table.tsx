@@ -493,15 +493,17 @@ function DetailDialog({
       )
     : [];
 
-  function doMove() {
+  async function doMove() {
     if (!detail || !moveTarget) return;
     const target = programs.find((p) => p.id === moveTarget);
+    // Ask first, outside the transition — a dialog opened inside one never gets to render.
+    if (!(await confirm({
+      message: `Přesunout ${detail.childName} do termínu „${target ? programLabel(target) : ""}"? Platba a faktura zůstávají beze změny.`,
+      confirmLabel: "Přesunout",
+    }))) return;
+    const id = detail.id;
     startMove(async () => {
-      if (!(await confirm({
-        message: `Přesunout ${detail.childName} do termínu „${target ? programLabel(target) : ""}"? Platba a faktura zůstávají beze změny.`,
-        confirmLabel: "Přesunout",
-      }))) return;
-      const res = await moveRegistration(detail.id, moveTarget);
+      const res = await moveRegistration(id, moveTarget);
       if (res.ok) {
         toast.success("Dítě bylo přesunuto do nového termínu.");
         onClose();
