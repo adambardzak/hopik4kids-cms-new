@@ -142,7 +142,7 @@ export function aresLookup(ico: string) {
 
 // --- bulk email ---
 export function getBulkRecipients(program: string) {
-  return api<PageResponse<string>>(`/admin/api/bulk-email/recipients?program=${program}`);
+  return api<PageResponse<string>>(`/admin/api/bulk-email/recipients?program=${encodeURIComponent(program)}`);
 }
 
 // --- waitlist ---

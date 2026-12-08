@@ -93,16 +93,19 @@ function ProgramPicker({
   programs,
   value,
   onChange,
+  allOption,
 }: {
   programs: Program[];
   value: string;
   onChange: (id: string) => void;
+  allOption?: boolean;
 }) {
   return (
     <div className="mb-4 flex flex-col gap-1.5 sm:max-w-xs">
       <Label className="text-xs">Program</Label>
       <Select value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">— vyber program —</option>
+        {allOption && <option value="all">Všichni rodiče (všechny programy)</option>}
         {programs.map((p) => (
           <option key={p.id} value={p.id}>
             {p.name}
@@ -283,7 +286,9 @@ function BulkEmailPanel({ programs }: { programs: Program[] }) {
   const [loadedFor, setLoadedFor] = useState("");
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
+  const [testTo, setTestTo] = useState("");
   const [pending, start] = useTransition();
+  const target = program === "all" ? "" : program;
 
   function pick(id: string) {
     setProgram(id);
@@ -291,9 +296,25 @@ function BulkEmailPanel({ programs }: { programs: Program[] }) {
     setLoadedFor("");
     if (!id) return;
     start(async () => {
-      const res = await fetchBulkRecipients(id);
+      const res = await fetchBulkRecipients(id === "all" ? "" : id);
       setRecipients(res.emails);
       setLoadedFor(id);
+    });
+  }
+
+  async function sendTest() {
+    if (!subject.trim() || !body.trim()) {
+      toast.error("Vyplň předmět i text zprávy.");
+      return;
+    }
+    if (!testTo.trim()) {
+      toast.error("Zadej e-mail, kam poslat zkoušku.");
+      return;
+    }
+    start(async () => {
+      const res = await sendBulkEmail(target, subject, body, testTo.trim());
+      if (res.ok && res.result?.sent) toast.success(`Zkouška odeslána na ${testTo.trim()}`);
+      else toast.error(res.error ?? "Zkoušku se nepodařilo odeslat");
     });
   }
 
@@ -302,13 +323,13 @@ function BulkEmailPanel({ programs }: { programs: Program[] }) {
       toast.error("Vyplň předmět i text zprávy.");
       return;
     }
-    if (!(await confirm({ message: `Odeslat e-mail ${recipients.length} příjemcům?`, confirmLabel: "Odeslat" }))) return;
+    const who = program === "all" ? "VŠEM rodičům" : "rodičům tohoto programu";
+    if (!(await confirm({ message: `Odeslat e-mail ${recipients.length} příjemcům (${who})? Nejde vzít zpět.`, confirmLabel: "Odeslat" }))) return;
     start(async () => {
-      const res = await sendBulkEmail(program, subject, body);
+      const res = await sendBulkEmail(target, subject, body);
       if (res.ok && res.result) {
         toast.success(
-          `Odesláno: ${res.result.sent} z ${res.result.total}` +
-            (res.result.failed > 0 ? ` (${res.result.failed} selhalo)` : ""),
+          `Odesílání ${res.result.total} e-mailů spuštěno. Průběh uvidíš v Odeslané e-maily.`,
         );
         setSubject("");
         setBody("");
@@ -320,11 +341,11 @@ function BulkEmailPanel({ programs }: { programs: Program[] }) {
 
   return (
     <div className="max-w-2xl">
-      <ProgramPicker programs={programs} value={program} onChange={pick} />
+      <ProgramPicker programs={programs} value={program} onChange={pick} allOption />
 
       {!program ? (
         <p className="text-sm text-[var(--muted-foreground)]">
-          Vyber program — e-mail se odešle rodičům jeho aktivních účastníků.
+          Vyber program, nebo „Všichni rodiče“ — e-mail se odešle rodičům aktivních účastníků (každý adresát dostane e-mail zvlášť a jen jednou).
         </p>
       ) : (
         <Card>
@@ -353,6 +374,21 @@ function BulkEmailPanel({ programs }: { programs: Program[] }) {
                 placeholder="Dobrý den, …"
                 className="w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm"
               />
+            </div>
+
+            <div className="flex flex-wrap items-end gap-2 rounded-md border border-dashed border-[var(--border)] p-3">
+              <div className="min-w-[14rem] flex-1">
+                <Label className="text-xs">Nejdřív zkouška na tvůj e-mail</Label>
+                <Input
+                  type="email"
+                  value={testTo}
+                  onChange={(e) => setTestTo(e.target.value)}
+                  placeholder="tvuj@email.cz"
+                />
+              </div>
+              <Button variant="outline" onClick={sendTest} disabled={pending}>
+                Poslat zkoušku
+              </Button>
             </div>
 
             <Button onClick={send} disabled={pending || recipients.length === 0}>

@@ -5,22 +5,37 @@ import cz.hopik4kids.cms.kernel.email.EmailService;
 import cz.hopik4kids.cms.kernel.web.ApiException;
 import cz.hopik4kids.cms.registrations.repository.RegistrationRepository;
 import cz.hopik4kids.cms.usersrbac.service.AuditService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
- * Bulk email to parents of a program's active participants (prd §6A.3): info before start,
- * schedule change, etc. Segmented — no manual address copying.
+ * Bulk email to parents of a program's active participants (prd §6A.3), or to every parent with an
+ * active registration. Segmented — no manual address copying. Mails go out one by one in the
+ * background (hundreds of SMTP round-trips would outlast the HTTP request); every attempt lands in
+ * the email log.
  */
 @Service
 public class BulkEmailService {
+
+    private static final Logger log = LoggerFactory.getLogger(BulkEmailService.class);
 
     private final RegistrationRepository registrations;
     private final ProgramRepository programs;
     private final EmailService email;
     private final AuditService audit;
+    /** One worker: two bulk sends never interleave, SMTP is not hammered in parallel. */
+    private final ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "bulk-email");
+        t.setDaemon(true);
+        return t;
+    });
 
     public BulkEmailService(RegistrationRepository registrations,
                             ProgramRepository programs,
@@ -32,35 +47,55 @@ public class BulkEmailService {
         this.audit = audit;
     }
 
-    /** Recipient emails (distinct parent emails of active registrations). */
+    /** Recipient emails (distinct parent emails of active registrations); blank program = everyone. */
     @Transactional(readOnly = true)
     public List<String> recipients(String programId) {
-        programs.findById(programId).orElseThrow(() -> ApiException.notFound("Program nenalezen"));
-        return registrations.findParentEmailsByProgram(programId);
+        List<String> raw;
+        if (programId == null || programId.isBlank()) {
+            raw = registrations.findAllParentEmails();
+        } else {
+            programs.findById(programId).orElseThrow(() -> ApiException.notFound("Program nenalezen"));
+            raw = registrations.findParentEmailsByProgram(programId);
+        }
+        // The same address can sit on several parent rows, differing only in case/whitespace.
+        var unique = new LinkedHashMap<String, String>();
+        for (String e : raw) {
+            String t = e == null ? "" : e.trim();
+            if (!t.isEmpty()) unique.putIfAbsent(t.toLowerCase(), t);
+        }
+        return List.copyOf(unique.values());
     }
 
-    public record SendResult(int total, int sent, int failed) {
+    /** {@code started}: the sending continues in the background; progress shows in the email log. */
+    public record SendResult(int total, int sent, int failed, boolean started) {
     }
 
-    @Transactional
-    public SendResult send(String programId, String subject, String body) {
+    /**
+     * @param testTo when non-null the mail goes only there (a preview), prefixed "TEST – ".
+     */
+    public SendResult send(String programId, String subject, String body, String testTo) {
         if (subject == null || subject.isBlank() || body == null || body.isBlank()) {
             throw ApiException.badRequest("MISSING_CONTENT", "Předmět i text jsou povinné");
         }
+        if (testTo != null && !testTo.isBlank()) {
+            boolean ok = email.send(testTo.trim(), "TEST – " + subject, body);
+            return new SendResult(1, ok ? 1 : 0, ok ? 0 : 1, false);
+        }
         List<String> emails = recipients(programId);
         if (emails.isEmpty()) {
-            throw ApiException.badRequest("NO_RECIPIENTS", "Program nemá žádné příjemce");
+            throw ApiException.badRequest("NO_RECIPIENTS", "Žádní příjemci");
         }
-
-        int sent = 0;
-        int failed = 0;
-        for (String to : emails) {
-            boolean ok = email.send(to, subject, body);
-            if (ok) sent++;
-            else failed++;
-        }
-        audit.record("bulk-email", "Program", programId,
-                "{\"total\":" + emails.size() + ",\"sent\":" + sent + ",\"failed\":" + failed + "}");
-        return new SendResult(emails.size(), sent, failed);
+        audit.record("bulk-email", programId == null || programId.isBlank() ? "All" : "Program",
+                programId == null || programId.isBlank() ? "all" : programId,
+                "{\"total\":" + emails.size() + "}");
+        worker.submit(() -> {
+            int sent = 0, failed = 0;
+            for (String to : emails) {
+                if (email.send(to, subject, body)) sent++;
+                else failed++;
+            }
+            log.info("Bulk email '{}' finished: {} sent, {} failed", subject, sent, failed);
+        });
+        return new SendResult(emails.size(), 0, 0, true);
     }
 }

@@ -111,6 +111,16 @@ public interface RegistrationRepository extends JpaRepository<Registration, Stri
             """)
     List<String> findParentEmailsByProgram(@Param("programId") String programId);
 
+    /** Distinct parent emails of all active registrations (bulk email to everyone). */
+    @Query("""
+            select distinct pa.email from Registration r
+            join r.child c
+            join c.parent pa
+            where r.status = cz.hopik4kids.cms.registrations.domain.RegistrationStatus.ACTIVE
+              and pa.email is not null
+            """)
+    List<String> findAllParentEmails();
+
     /** All active registrations with child+parent+program fetched (marketing/retention analysis). */
     @Query("""
             select r from Registration r

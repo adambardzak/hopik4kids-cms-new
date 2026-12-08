@@ -25,15 +25,15 @@ public class BulkEmailController {
 
     /** Preview recipients (distinct parent emails) for a program. */
     @GetMapping("/recipients")
-    public PageResponse<String> recipients(@RequestParam String program) {
+    public PageResponse<String> recipients(@RequestParam(required = false) String program) {
         return PageResponse.ofAll(service.recipients(program));
     }
 
-    public record SendRequest(@NotBlank String program, @NotBlank String subject, @NotBlank String body) {
+    public record SendRequest(String program, @NotBlank String subject, @NotBlank String body, String testTo) {
     }
 
     @PostMapping
     public BulkEmailService.SendResult send(@RequestBody SendRequest req) {
-        return service.send(req.program(), req.subject(), req.body());
+        return service.send(req.program(), req.subject(), req.body(), req.testTo());
     }
 }

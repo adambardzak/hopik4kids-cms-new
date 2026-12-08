@@ -315,11 +315,12 @@ export async function sendBulkEmail(
   program: string,
   subject: string,
   body: string,
-): Promise<{ ok: boolean; result?: { total: number; sent: number; failed: number }; error?: string }> {
+  testTo?: string,
+): Promise<{ ok: boolean; result?: { total: number; sent: number; failed: number; started: boolean }; error?: string }> {
   try {
-    const result = await api<{ total: number; sent: number; failed: number }>("/admin/api/bulk-email", {
+    const result = await api<{ total: number; sent: number; failed: number; started: boolean }>("/admin/api/bulk-email", {
       method: "POST",
-      body: { program, subject, body },
+      body: { program, subject, body, testTo: testTo || null },
     });
     return { ok: true, result };
   } catch (e) {
