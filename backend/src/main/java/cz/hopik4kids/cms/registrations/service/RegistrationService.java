@@ -144,6 +144,16 @@ public class RegistrationService {
         if (reg.getPriceSnapshot() <= 0 || !hasEmail) {
             return;
         }
+        if (program.isInterestOnly()) {
+            // Gauging interest: acknowledge only. Invoice + payment details follow once admins confirm the program opens.
+            try {
+                invoiceEmailService.getObject().sendInterestAck(parent.getEmail(), reg.getChild().getFullName(), program);
+            } catch (Exception e) {
+                org.slf4j.LoggerFactory.getLogger(RegistrationService.class)
+                        .warn("Interest acknowledgement failed for registration {}: {}", reg.getId(), e.getMessage());
+            }
+            return;
+        }
         try {
             var invoice = invoiceService.getObject().createFromRegistration(reg.getId());
             invoiceEmailService.getObject().sendWelcome(

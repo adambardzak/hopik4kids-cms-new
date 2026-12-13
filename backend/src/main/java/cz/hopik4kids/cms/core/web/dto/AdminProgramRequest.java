@@ -15,6 +15,7 @@ public record AdminProgramRequest(
         String restrictionNote,
         String accessCode,
         String shirtPolicy,
+        Boolean interestOnly,
         String status,
         Integer weekday,
         String time,

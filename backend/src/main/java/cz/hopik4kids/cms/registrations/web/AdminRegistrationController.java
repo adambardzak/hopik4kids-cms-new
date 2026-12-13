@@ -50,6 +50,12 @@ public class AdminRegistrationController {
         return service.moveToProgram(id, program);
     }
 
+    /** Interest-only program goes ahead: invoice + full info to everyone registered. */
+    @PostMapping("/confirm-opening")
+    public AdminRegistrationService.ConfirmResult confirmOpening(@RequestParam String program) {
+        return service.confirmOpening(program);
+    }
+
     @PostMapping("/{id}/payment-status")
     public AdminRegistrationDto setPaymentStatus(@PathVariable String id,
                                                  @RequestParam String status) {

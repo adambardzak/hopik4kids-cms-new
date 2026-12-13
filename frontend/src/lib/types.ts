@@ -31,6 +31,8 @@ export interface Program {
   restrictionNote?: string | null;
   hasAccessCode: boolean;
   shirtPolicy: "none" | "optional" | "required";
+  /** Gauging interest: registrations are acknowledged, no invoice until confirmed. */
+  interestOnly?: boolean;
   status: "active" | "hidden" | "archived";
   weekday?: number | null;
   time?: string | null;

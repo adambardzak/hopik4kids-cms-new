@@ -30,12 +30,19 @@ public class AdminRegistrationService {
     private final InvoiceRepository invoices;
     private final AuditService audit;
     private final cz.hopik4kids.cms.billing.service.InsuranceConfirmationService insuranceConfirmation;
+    // Lazy: billing depends on registrations too.
+    private final org.springframework.beans.factory.ObjectProvider<cz.hopik4kids.cms.billing.service.InvoiceService> invoiceService;
+    private final org.springframework.beans.factory.ObjectProvider<cz.hopik4kids.cms.billing.service.InvoiceEmailService> invoiceEmailService;
 
     public AdminRegistrationService(RegistrationRepository registrations,
                                     ProgramRepository programs,
                                     InvoiceRepository invoices,
                                     AuditService audit,
-                                    cz.hopik4kids.cms.billing.service.InsuranceConfirmationService insuranceConfirmation) {
+                                    cz.hopik4kids.cms.billing.service.InsuranceConfirmationService insuranceConfirmation,
+                                    org.springframework.beans.factory.ObjectProvider<cz.hopik4kids.cms.billing.service.InvoiceService> invoiceService,
+                                    org.springframework.beans.factory.ObjectProvider<cz.hopik4kids.cms.billing.service.InvoiceEmailService> invoiceEmailService) {
+        this.invoiceService = invoiceService;
+        this.invoiceEmailService = invoiceEmailService;
         this.registrations = registrations;
         this.programs = programs;
         this.invoices = invoices;
@@ -61,6 +68,46 @@ public class AdminRegistrationService {
     public AdminRegistrationDto get(String id) {
         Registration r = find(id);
         return toDto(r, invoices.findByRegistrationId(id).orElse(null));
+    }
+
+    public record ConfirmResult(int total, int sent, int failed) {
+    }
+
+    /**
+     * The interest-only program is going ahead: switch it to a normal program and send every
+     * registered parent the invoice + full info (same mail as a regular registration).
+     * Safe to repeat: registrations that already have an invoice are skipped, so a second call
+     * retries only the ones that failed. Deliberately not one big transaction - one bad address
+     * must not roll back the others.
+     */
+    public ConfirmResult confirmOpening(String programId) {
+        Program program = programs.findById(programId)
+                .orElseThrow(() -> ApiException.notFound("Program nenalezen"));
+        if (program.isInterestOnly()) {
+            program.setInterestOnly(false);
+            programs.save(program);
+        }
+        int sent = 0, failed = 0;
+        for (Registration r : registrations.findForAdmin(programId, null, null)) {
+            if (r.getStatus() != RegistrationStatus.ACTIVE || r.getPriceSnapshot() <= 0
+                    || invoices.findByRegistrationId(r.getId()).isPresent()) {
+                continue;
+            }
+            String to = r.getChild().getParent().getEmail();
+            if (to == null || to.isBlank()) {
+                failed++;
+                continue;
+            }
+            try {
+                var invoice = invoiceService.getObject().createFromRegistration(r.getId());
+                invoiceEmailService.getObject().sendWelcome(invoice.id(), r.getChild().getFullName(), program);
+                sent++;
+            } catch (Exception e) {
+                failed++;
+            }
+        }
+        audit.record("confirm-opening", "Program", programId, "{\"sent\":" + sent + ",\"failed\":" + failed + "}");
+        return new ConfirmResult(sent + failed, sent, failed);
     }
 
     /** Build the DTO with invoice-derived overdue flag + invoice id. */

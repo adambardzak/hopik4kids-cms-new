@@ -190,6 +190,9 @@ public class AdminProgramService {
         } else if (isCreate) {
             p.setShirtPolicy(ShirtPolicy.NONE);
         }
+        if (req.interestOnly() != null) {
+            p.setInterestOnly(req.interestOnly());
+        }
         if (req.status() != null) {
             p.setStatus(EnumParser.parse(ProgramStatus.class, req.status(), "status"));
         } else if (isCreate) {

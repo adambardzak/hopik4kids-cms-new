@@ -291,6 +291,7 @@ public class SchoolContractService {
                 null,
                 null,
                 "none",
+                null,                    // interestOnly: not used for kindergarten programs
                 "hidden",                // internal only: schedule/shifts yes, public website no
                 req.weekday(),
                 blankToNull(req.time()),
@@ -320,6 +321,7 @@ public class SchoolContractService {
                 cur.restrictionNote(),
                 null,                    // never touches the access code
                 cur.shirtPolicy(),
+                cur.interestOnly(),      // keep as is
                 cur.status(),
                 req.weekday() != null ? req.weekday() : cur.weekday(),
                 blankToNull(req.time()) != null ? req.time() : cur.time(),

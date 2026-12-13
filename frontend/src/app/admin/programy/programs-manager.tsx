@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
-import { Plus, Pencil, Trash2 } from "lucide-react";
+import { Plus, Pencil, Trash2, Rocket } from "lucide-react";
 import type { Location, Program, Trainer } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -19,7 +19,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { deleteProgram, fetchSkippedDates, saveProgram, saveSkippedDates } from "@/lib/actions";
+import { confirmProgramOpening, deleteProgram, fetchSkippedDates, saveProgram, saveSkippedDates } from "@/lib/actions";
 import { TermPlanner, lessonDates } from "./term-planner";
 import { useToast } from "@/components/ui/toast";
 import { useConfirm } from "@/components/ui/confirm";
@@ -92,6 +92,7 @@ export function ProgramsManager({
       capacity: form.capacity ? Number(form.capacity) : null,
       status: form.status,
       shirtPolicy: form.shirtPolicy,
+      interestOnly: !!form.interestOnly,
       accessMode: form.accessMode,
       restrictionNote: form.restrictionNote || null,
       accessCode: form.accessCode || null,
@@ -136,6 +137,23 @@ export function ProgramsManager({
     startTransition(async () => {
       const res = await deleteProgram(p.id);
       if (!res.ok) toast.error(res.error ?? "Program nelze smazat (může mít registrace).");
+      router.refresh();
+    });
+  }
+
+  async function openProgram(p: Program) {
+    if (
+      !(await confirm({
+        message: `Kroužek „${p.name}" se otevírá? Všem přihlášeným rodičům (${p.spotsTaken}) se teď odešle faktura a podrobné informace. Nejde vzít zpět.`,
+        confirmLabel: "Otevřít a odeslat",
+      }))
+    )
+      return;
+    startTransition(async () => {
+      const res = await confirmProgramOpening(p.id);
+      if (!res.ok) toast.error(res.error ?? "Odeslání se nepovedlo");
+      else if (res.failed) toast.error(`Odesláno ${res.sent} z ${res.total}, ${res.failed} selhalo. Kliknutím znovu zkusíš jen selhané.`);
+      else toast.success(`Hotovo, odesláno ${res.sent} rodičům.`);
       router.refresh();
     });
   }
@@ -188,9 +206,17 @@ export function ProgramsManager({
                     </TableCell>
                     <TableCell>
                       <Badge variant={st.variant}>{st.label}</Badge>
+                      {p.interestOnly && (
+                        <Badge variant="info" className="ml-1">Zjišťujeme zájem</Badge>
+                      )}
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
+                        {p.interestOnly && (
+                          <Button size="sm" variant="outline" onClick={() => openProgram(p)} disabled={isPending}>
+                            <Rocket className="h-3.5 w-3.5" /> Otevřít kroužek
+                          </Button>
+                        )}
                         <IconAction label="Upravit" icon={Pencil} onClick={() => openEdit(p)} />
                         <IconAction
                           label="Smazat"
@@ -377,6 +403,16 @@ export function ProgramsManager({
                   <option value="optional">Volitelný (+500 Kč)</option>
                   <option value="required">Povinný</option>
                 </Select>
+              </Field>
+              <Field label="Zájem o kroužek">
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={!!form.interestOnly}
+                    onChange={(e) => set("interestOnly", e.target.checked)}
+                  />
+                  Jen zjišťujeme zájem (bez faktury a platby)
+                </label>
               </Field>
               <Field label="Přístup">
                 <Select

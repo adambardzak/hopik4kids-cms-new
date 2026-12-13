@@ -44,6 +44,24 @@ export async function moveRegistration(id: string, programId: string): Promise<A
   );
 }
 
+export async function confirmProgramOpening(
+  programId: string,
+): Promise<{ ok: boolean; total?: number; sent?: number; failed?: number; error?: string }> {
+  try {
+    const r = await api<{ total: number; sent: number; failed: number }>(
+      `/admin/api/registrations/confirm-opening?program=${encodeURIComponent(programId)}`,
+      { method: "POST" },
+    );
+    revalidatePath("/admin/programy");
+    revalidatePath("/admin/registrace");
+    return { ok: true, ...r };
+  } catch (e) {
+    if (isRedirect(e)) throw e;
+    if (e instanceof ApiRequestError) return { ok: false, error: e.message };
+    return { ok: false, error: "Neočekávaná chyba" };
+  }
+}
+
 export async function updateParentName(id: string, parentName: string): Promise<ActionResult> {
   return run(
     () => api(`/admin/api/registrations/${id}/parent-name`, { method: "POST", body: { parentName } }),

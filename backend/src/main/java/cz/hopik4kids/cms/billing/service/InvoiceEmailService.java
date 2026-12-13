@@ -45,6 +45,26 @@ public class InvoiceEmailService {
         sendInternal(invoiceId, true, childName, program);
     }
 
+    /** Acknowledgement for a registration to a program that is only gauging interest (no invoice, no payment yet). */
+    public void sendInterestAck(String to, String childName, cz.hopik4kids.cms.core.domain.Program program) {
+        String child = childName == null || childName.isBlank() ? "dítě" : childName;
+        String programName = program != null ? program.getName() : "Hopík4Kids";
+        String body = """
+                Dobrý den, děkujeme Vám za přihlášení %1$s do programu %2$s. Vaši registraci jsme úspěšně přijali.
+
+                V tuto chvíli ověřujeme naplnění kapacity. Jakmile potvrdíme, že se kroužek otevře, pošleme Vám podrobnější informace k organizaci i k platbě.
+
+                Děkujeme
+
+                Bc. Matěj Fikrle & Bc. Petr Jílek
+
+                Hopík4Kids s.r.o.
+
+                +420 730 634 153
+                """.formatted(child, programName);
+        email.send(to, "Přijetí registrace – " + child + " | Hopík4Kids", body);
+    }
+
     private void sendInternal(String invoiceId, boolean welcome) {
         sendInternal(invoiceId, welcome, null, null);
     }

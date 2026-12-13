@@ -71,6 +71,10 @@ public class Program extends BaseEntity {
     @Column
     private String accessCodeHash;
 
+    /** Gauging interest: registrations are acknowledged but not invoiced until the program is confirmed. */
+    @Column(nullable = false)
+    private boolean interestOnly = false;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private ShirtPolicy shirtPolicy = ShirtPolicy.NONE;
@@ -204,6 +208,14 @@ public class Program extends BaseEntity {
 
     public void setAccessCodeHash(String accessCodeHash) {
         this.accessCodeHash = accessCodeHash;
+    }
+
+    public boolean isInterestOnly() {
+        return interestOnly;
+    }
+
+    public void setInterestOnly(boolean interestOnly) {
+        this.interestOnly = interestOnly;
     }
 
     public ShirtPolicy getShirtPolicy() {
