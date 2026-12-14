@@ -68,6 +68,12 @@ app:
     # Family mobile app (docs/family-app.md).
     session-ttl-days: ${FAMILY_SESSION_TTL_DAYS:90}
     login-code-ttl-minutes: ${FAMILY_LOGIN_CODE_TTL_MINUTES:10}
+    # Max challenge points a family earns per Prague day; the rest is forfeited (§4.1).
+    daily-points-cap: ${FAMILY_DAILY_POINTS_CAP:100}
+    # Days to pick up a physical reward (phase 3).
+    pickup-days: ${FAMILY_PICKUP_DAYS:14}
+    # Nightly job that marks unfinished challenges failed after their grace period (Europe/Prague).
+    fail-job-cron: ${FAMILY_FAIL_JOB_CRON:0 30 2 * * *}
     # App Store / Google Play review login: fixed code for one e-mail. Off when either is blank.
     review-email: ${FAMILY_REVIEW_EMAIL:}
     review-code: ${FAMILY_REVIEW_CODE:}
