@@ -61,7 +61,8 @@ Všechny entity dědí `BaseEntity` (string `id`, `createdAt`, `updatedAt`).
 6. **Smazání účtu** (`DELETE /app/api/me`): smaže rodiče, sezení, push tokeny, děti a denní aktivitu. Pokud v rodině nezůstane rodič, smaže i rodinu a knihu bodů. Nevyzvednuté odměny propadnou (vrátí se na sklad). Záznamy o výměnách zůstanou kvůli účetnictví, ale bez vazby na rodinu (`family_id` a token se vymažou). Zapíše se do `audit_log` (bez osobních údajů).
 7. **Rate limit**: `request-code` max 1× za 30 s a 5× za hodinu na e-mail, 20× za hodinu na IP. `verify` max 5 pokusů na kód.
 8. **Přihlášení pro recenzenty App Store / Google Play**: `app.family.review-email` + `app.family.review-code` (env `FAMILY_REVIEW_EMAIL` / `FAMILY_REVIEW_CODE`, volitelné, bez výchozí hodnoty; prázdné = vypnuto). Pro tento e-mail `request-code` nic neposílá (odpověď stejná), `verify` přijme pevný kód (porovnání v konstantním čase, max 10 pokusů za hodinu), rate limity platí. Kód se nikdy neloguje.
-9. **Žebříček** (`GET /app/api/leaderboard?scope=class|kindergarten`): skóre = průměr bodů získaných v aktuálním měsíci na **aktivní** rodinu (rodina s alespoň jedním záznamem aktivity v měsíci). Rodiny se nezobrazují, jen třídy a školky.
+9. **Žebříček** (`GET /app/api/leaderboard?scope=class|kindergarten`): skóre = průměr bodů za výzvy (`challenge_completed`, po denním stropu) získaných v aktuálním kalendářním měsíci (Europe/Prague) na **aktivní** rodinu. Aktivní = v měsíci má aspoň jeden záznam `daily_activity` nebo splněnou výzvu. Rodina se počítá celá v každé třídě, kde má dítě (dvě děti ve dvou třídách = rodina v obou třídách); ve školce jen jednou. Třídy jen aktivní, školky jen `in_family_app`; skrytá třída se do své školky počítá dál. Skupiny bez aktivní rodiny se nezobrazují. Skóre se zaokrouhlí na celé body, stejné skóre = stejné pořadí (1, 1, 3). Rodiny se nikdy nezobrazují.
+10. **Archivace běžící výzvy**: rodinám výzva hned zmizí, proto se jejich nesplněný postup ve stejné transakci označí jako `failed` (splněný zůstává). Zapíše se do `audit_log` i s počtem.
 
 ## 5. API pro appku — `/app/api/**`
 
@@ -104,15 +105,23 @@ kromě `/app/api/auth/**`. Chyby `{ error: { code, message } }`. Kolekce vrací 
 | **Sponzoři** | CRUD s logem | owner, admin |
 | **Výdej odměn** | Seznam čekajících, naskenování QR z appky / zadání kódu → předáno | owner, admin, trainer |
 | **Rodiny** | Hledání podle e-mailu, děti, body, ruční úprava bodů s poznámkou, smazání | owner, admin |
-| **Přehled** | Aktivní rodiny, splněné výzvy, vydané odměny za týden/měsíc | owner, admin |
+| **Přehled** (`GET /admin/api/family-app/stats`) | Rodiny celkem, aktivní za týden/měsíc, splněné výzvy a udělené body za týden/měsíc, výměny za měsíc podle stavu, čekající výdeje | owner, admin |
 
 Každý zápis jde do `audit_log`. Trenér nevidí e-maily rodin, jen přezdívku dítěte a třídu u výdeje.
 
 ## 7. Notifikace (Expo Push)
 
-Backend posílá přes `https://exp.host/--/api/v2/push/send`. Kanály odpovídají appce
-(`challenges`, `reminders`, `rewards`): nová výzva zveřejněna (pondělí ráno), odměna připravena
-k vyzvednutí, vyzvednutí brzy propadne. Neplatné tokeny (`DeviceNotRegistered`) se mažou.
+Backend posílá přes `https://exp.host/--/api/v2/push/send` po dávkách max. 100, na pozadí a až po
+commitu transakce; chyba odeslání se jen zaloguje. Kanály odpovídají appce (`challenges`, `reminders`,
+`rewards`), každá zpráva má `data.url` s cestou v appce. Neplatné tokeny (`DeviceNotRegistered`) se mažou.
+
+| Kdy | Kanál | `data.url` |
+|---|---|---|
+| Zveřejnění výzvy, která už začala; jinak job v 8:00 v den začátku (`challenge.announced_at`, jednou) | `challenges` | `/challenges/<id>` |
+| Job v 9:00: do konce lhůty vyzvednutí zbývají < 2 dny (`redemption.reminder_sent_at`, jednou) | `rewards` | `/rewards/redemptions` |
+
+Zapnutí: `app.family.push.enabled` (`FAMILY_PUSH_ENABLED`, výchozí `false`), volitelně `EXPO_ACCESS_TOKEN`.
+Texty vykají. Upozornění „odměna připravena k vyzvednutí“ zatím není (odměna je připravena hned po výměně).
 
 ## 8. Fáze
 
