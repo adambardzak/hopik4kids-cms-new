@@ -5,6 +5,8 @@ import type {
   AttendanceStats,
   DashboardStats,
   DocumentItem,
+  FamilyClass,
+  FamilyKindergarten,
   Invoice,
   CreditNote,
   Location,
@@ -59,6 +61,17 @@ export function getProgram(id: string) {
 export function listLocations() {
   return api<PageResponse<Location>>("/admin/api/locations");
 }
+// --- family app ---
+export function listFamilyKindergartens() {
+  return api<PageResponse<FamilyKindergarten>>("/admin/api/family-app/kindergartens");
+}
+
+export function listFamilyClasses(kindergartenId: string) {
+  return api<PageResponse<FamilyClass>>(
+    `/admin/api/family-app/kindergartens/${kindergartenId}/classes`,
+  );
+}
+
 // --- articles ---
 export function listArticles() {
   return api<PageResponse<Article>>("/admin/api/articles");

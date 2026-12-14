@@ -144,6 +144,37 @@ export async function deleteLocation(id: string): Promise<ActionResult> {
   return run(() => api(`/admin/api/locations/${id}`, { method: "DELETE" }), "/admin/mista");
 }
 
+// --- family app ---
+const FAMILY_APP_PATH = "/admin/aplikace/skolky";
+
+export async function updateFamilyKindergarten(
+  id: string,
+  body: { inFamilyApp?: boolean; city?: string | null },
+): Promise<ActionResult> {
+  return run(
+    () => api(`/admin/api/family-app/kindergartens/${id}`, { method: "PUT", body }),
+    FAMILY_APP_PATH,
+  );
+}
+
+export async function saveFamilyClass(
+  kindergartenId: string,
+  id: string | null,
+  body: { name?: string; active?: boolean },
+): Promise<ActionResult> {
+  return run(
+    () =>
+      id
+        ? api(`/admin/api/family-app/classes/${id}`, { method: "PUT", body })
+        : api(`/admin/api/family-app/kindergartens/${kindergartenId}/classes`, { method: "POST", body }),
+    FAMILY_APP_PATH,
+  );
+}
+
+export async function deleteFamilyClass(id: string): Promise<ActionResult> {
+  return run(() => api(`/admin/api/family-app/classes/${id}`, { method: "DELETE" }), FAMILY_APP_PATH);
+}
+
 // --- users ---
 export async function inviteUser(email: string, role: string): Promise<ActionResult> {
   return run(() => api(`/admin/api/users/invite`, { method: "POST", body: { email, role } }), "/admin/tym");

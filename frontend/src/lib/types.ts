@@ -101,6 +101,25 @@ export interface Location {
   note?: string | null;
 }
 
+/** Admin "Aplikace → Školky a třídy": a location with its family-app settings. */
+export interface FamilyKindergarten {
+  id: string;
+  name: string;
+  kind: Location["kind"];
+  address: string | null;
+  city: string | null;
+  inFamilyApp: boolean;
+  classCount: number;
+}
+
+export interface FamilyClass {
+  id: string;
+  kindergartenId: string;
+  name: string;
+  active: boolean;
+  childCount: number;
+}
+
 export interface Registration {
   id: string;
   programId: string;
