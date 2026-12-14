@@ -8,10 +8,7 @@ import cz.hopik4kids.cms.familyapp.domain.AppParent;
 import cz.hopik4kids.cms.familyapp.domain.KindergartenClass;
 import cz.hopik4kids.cms.familyapp.repository.AppChildRepository;
 import cz.hopik4kids.cms.familyapp.repository.AppFamilyRepository;
-import cz.hopik4kids.cms.familyapp.repository.AppLoginCodeRepository;
 import cz.hopik4kids.cms.familyapp.repository.AppParentRepository;
-import cz.hopik4kids.cms.familyapp.repository.AppPushTokenRepository;
-import cz.hopik4kids.cms.familyapp.repository.AppSessionRepository;
 import cz.hopik4kids.cms.familyapp.repository.KindergartenClassRepository;
 import cz.hopik4kids.cms.familyapp.security.FamilyPrincipal;
 import cz.hopik4kids.cms.familyapp.web.dto.ChildDto;
@@ -40,27 +37,21 @@ public class FamilyAccountService {
     private final AppParentRepository parents;
     private final AppFamilyRepository families;
     private final AppChildRepository children;
-    private final AppSessionRepository sessions;
-    private final AppPushTokenRepository pushTokens;
-    private final AppLoginCodeRepository loginCodes;
     private final KindergartenClassRepository classes;
     private final LocationRepository locations;
     private final AuditService audit;
+    private final FamilyDeletion deletion;
 
     public FamilyAccountService(AppParentRepository parents, AppFamilyRepository families,
-                                AppChildRepository children, AppSessionRepository sessions,
-                                AppPushTokenRepository pushTokens, AppLoginCodeRepository loginCodes,
-                                KindergartenClassRepository classes, LocationRepository locations,
-                                AuditService audit) {
+                                AppChildRepository children, KindergartenClassRepository classes, LocationRepository locations,
+                                AuditService audit, FamilyDeletion deletion) {
         this.parents = parents;
         this.families = families;
         this.children = children;
-        this.sessions = sessions;
-        this.pushTokens = pushTokens;
-        this.loginCodes = loginCodes;
         this.classes = classes;
         this.locations = locations;
         this.audit = audit;
+        this.deletion = deletion;
     }
 
     @Transactional(readOnly = true)
@@ -133,24 +124,13 @@ public class FamilyAccountService {
 
     /**
      * Account deletion (docs/family-app.md §4.6, required by the stores): removes the parent, their
-     * sessions, push tokens and pending login codes. When no other parent remains, removes the
-     * children and the family too. Audit entry carries ids only, no personal data.
+     * sessions, push tokens and pending login codes. When no other parent remains, removes the family
+     * with its children, progress, activity and points ledger. Audit entry carries ids only.
      */
     @Transactional
     public void deleteAccount(FamilyPrincipal p) {
         AppParent parent = parents.findById(p.parentId()).orElseThrow(FamilyAccountService::gone);
-        sessions.deleteByParentId(parent.getId());
-        pushTokens.deleteByParentId(parent.getId());
-        loginCodes.deleteByEmail(parent.getEmail());
-        parents.delete(parent);
-        parents.flush();
-
-        boolean familyDeleted = parents.countByFamilyId(p.familyId()) == 0;
-        if (familyDeleted) {
-            children.deleteByFamilyId(p.familyId());
-            children.flush();
-            families.deleteById(p.familyId());
-        }
+        boolean familyDeleted = deletion.deleteParent(parent);
         audit.record("familyapp.account_delete", "AppParent", parent.getId(),
                 "{\"familyId\":\"" + p.familyId() + "\",\"familyDeleted\":" + familyDeleted + "}");
     }

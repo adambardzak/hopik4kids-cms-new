@@ -1,0 +1,83 @@
+package cz.hopik4kids.cms.familyapp.service;
+
+import cz.hopik4kids.cms.familyapp.domain.AppParent;
+import cz.hopik4kids.cms.familyapp.repository.AppChildRepository;
+import cz.hopik4kids.cms.familyapp.repository.AppFamilyRepository;
+import cz.hopik4kids.cms.familyapp.repository.AppLoginCodeRepository;
+import cz.hopik4kids.cms.familyapp.repository.AppParentRepository;
+import cz.hopik4kids.cms.familyapp.repository.AppPushTokenRepository;
+import cz.hopik4kids.cms.familyapp.repository.AppSessionRepository;
+import cz.hopik4kids.cms.familyapp.repository.ChallengeProgressRepository;
+import cz.hopik4kids.cms.familyapp.repository.DailyActivityRepository;
+import cz.hopik4kids.cms.familyapp.repository.PointsLedgerRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Removes family-app data (docs/family-app.md §4.6). Used by account deletion and the admin. */
+@Service
+public class FamilyDeletion {
+
+    private final AppFamilyRepository families;
+    private final AppParentRepository parents;
+    private final AppChildRepository children;
+    private final AppSessionRepository sessions;
+    private final AppPushTokenRepository pushTokens;
+    private final AppLoginCodeRepository loginCodes;
+    private final ChallengeProgressRepository progress;
+    private final DailyActivityRepository activity;
+    private final PointsLedgerRepository ledger;
+
+    public FamilyDeletion(AppFamilyRepository families, AppParentRepository parents, AppChildRepository children,
+                          AppSessionRepository sessions, AppPushTokenRepository pushTokens,
+                          AppLoginCodeRepository loginCodes, ChallengeProgressRepository progress,
+                          DailyActivityRepository activity, PointsLedgerRepository ledger) {
+        this.families = families;
+        this.parents = parents;
+        this.children = children;
+        this.sessions = sessions;
+        this.pushTokens = pushTokens;
+        this.loginCodes = loginCodes;
+        this.progress = progress;
+        this.activity = activity;
+        this.ledger = ledger;
+    }
+
+    /** Parent with sessions, push tokens and pending codes. Returns true if the family was left empty and deleted. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean deleteParent(AppParent parent) {
+        sessions.deleteByParentId(parent.getId());
+        pushTokens.deleteByParentId(parent.getId());
+        loginCodes.deleteByEmail(parent.getEmail());
+        parents.delete(parent);
+        parents.flush();
+        if (parents.countByFamilyId(parent.getFamilyId()) == 0) {
+            deleteFamilyData(parent.getFamilyId());
+            return true;
+        }
+        return false;
+    }
+
+    /** Whole family: every parent, then children, progress, activity, ledger and the family itself. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void deleteFamily(String familyId) {
+        for (AppParent p : parents.findByFamilyIdOrderByCreatedAtAsc(familyId)) {
+            sessions.deleteByParentId(p.getId());
+            pushTokens.deleteByParentId(p.getId());
+            loginCodes.deleteByEmail(p.getEmail());
+            parents.delete(p);
+        }
+        parents.flush();
+        deleteFamilyData(familyId);
+    }
+
+    private void deleteFamilyData(String familyId) {
+        children.deleteByFamilyId(familyId);
+        children.flush();
+        progress.deleteAllByFamilyId(familyId);
+        activity.deleteAllByFamilyId(familyId);
+        ledger.deleteAllByFamilyId(familyId);
+        families.deleteById(familyId);
+        families.flush();
+    }
+}
