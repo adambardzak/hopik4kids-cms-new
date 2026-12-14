@@ -81,6 +81,7 @@ export const NAV_MODULES: NavModule[] = [
     title: "Aplikace",
     icon: "app",
     items: [
+      { href: "/admin/aplikace", label: "Přehled", icon: "dashboard", roles: ["owner", "admin"] },
       { href: "/admin/aplikace/skolky", label: "Školky a třídy", icon: "locations", roles: ["owner", "admin"] },
       { href: "/admin/aplikace/vyzvy", label: "Výzvy", icon: "challenges", roles: ["owner", "admin"] },
       { href: "/admin/aplikace/rodiny", label: "Rodiny", icon: "families", roles: ["owner", "admin"] },
@@ -107,6 +108,22 @@ export function navModulesForRole(role: Role): NavModule[] {
     ...m,
     items: m.items.filter((item) => item.roles.includes(role)),
   })).filter((m) => m.items.length > 0);
+}
+
+/**
+ * The item a pathname belongs to: the longest matching href, so a module's overview at
+ * /admin/aplikace isn't active on /admin/aplikace/vyzvy.
+ */
+export function activeItemHref(items: NavItem[], pathname: string): string | null {
+  let best: string | null = null;
+  for (const item of items) {
+    const matches =
+      item.href === "/admin"
+        ? pathname === "/admin"
+        : pathname === item.href || pathname.startsWith(item.href + "/");
+    if (matches && (!best || item.href.length > best.length)) best = item.href;
+  }
+  return best;
 }
 
 /** The module a given pathname belongs to (for tabs + active state). */

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { moduleForPath } from "@/lib/nav";
+import { activeItemHref, moduleForPath } from "@/lib/nav";
 import type { Role } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -24,14 +24,13 @@ export function ModuleTabs({ role }: { role: Role }) {
   // No tabs for the dashboard or single-page modules.
   if (!module || module.title === null || module.items.length < 2) return null;
 
+  const activeHref = activeItemHref(module.items, pathname);
+
   return (
     <div className="mb-5 hidden shrink-0 overflow-x-auto md:flex">
       <div className="inline-flex shrink-0 gap-1 rounded-lg border border-[var(--border)] bg-[var(--background)] p-1">
         {module.items.map((item) => {
-          const active =
-            item.href === "/admin"
-              ? pathname === "/admin"
-              : pathname === item.href || pathname.startsWith(item.href + "/");
+          const active = item.href === activeHref;
           return (
             <Link
               key={item.href}

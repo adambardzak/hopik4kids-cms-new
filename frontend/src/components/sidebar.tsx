@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LogOut, LayoutDashboard, Users2, CalendarDays, CalendarClock, ClipboardCheck, FileText, TrendingUp, BookOpen, CalendarPlus, MapPin, Newspaper, ClipboardList, Menu, X, Hourglass, Clock, Receipt, ArrowLeftRight, CalendarRange, FileEdit, Settings, Mail, Camera, Smartphone, Trophy, House, Gift, Handshake, QrCode, type LucideIcon } from "lucide-react";
 import type { IconKey, NavModule } from "@/lib/nav";
-import { moduleForPath } from "@/lib/nav";
+import { activeItemHref, moduleForPath } from "@/lib/nav";
 import type { Session } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -120,8 +120,7 @@ export function Sidebar({ modules, session }: { modules: NavModule[]; session: S
             </p>
           )}
           {m.items.map((item) => {
-            const active =
-              item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
+            const active = item.href === activeItemHref(m.items, pathname);
             const Icon = ICONS[item.icon];
             return (
               <Link
