@@ -96,7 +96,9 @@ public class AdminChallengeService {
         }
         c.setStatus(ChallengeStatus.ARCHIVED);
         c = challenges.save(c);
-        audit.record("familyapp.challenge.archive", "Challenge", c.getId());
+        // Families lose the challenge right away, so unfinished progress ends as failed (completed stays).
+        int failed = progress.failUnfinished(c.getId(), Instant.now());
+        audit.record("familyapp.challenge.archive", "Challenge", c.getId(), "{\"failedProgress\":" + failed + "}");
         return toDto(c);
     }
 

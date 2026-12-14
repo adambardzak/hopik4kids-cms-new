@@ -29,6 +29,13 @@ public interface ChallengeProgressRepository extends JpaRepository<ChallengeProg
             + " and p.challengeId in (select c.id from Challenge c where c.syncGraceUntil < :now)")
     int failExpired(@Param("now") Instant now);
 
+    /** Archiving a challenge ends it: unfinished progress fails, completed stays. */
+    @Modifying
+    @Query("update ChallengeProgress p set p.status = cz.hopik4kids.cms.familyapp.domain.ProgressStatus.FAILED,"
+            + " p.updatedAt = :now where p.challengeId = :challengeId"
+            + " and p.status = cz.hopik4kids.cms.familyapp.domain.ProgressStatus.IN_PROGRESS")
+    int failUnfinished(@Param("challengeId") String challengeId, @Param("now") Instant now);
+
     @Modifying
     @Query("delete from ChallengeProgress p where p.familyId = :familyId")
     void deleteAllByFamilyId(@Param("familyId") String familyId);
