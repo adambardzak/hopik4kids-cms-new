@@ -5,40 +5,71 @@ import { Camera, ImageUp, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 // Native BarcodeDetector (Chrome on Android, Chrome/Edge on macOS); not in TS's DOM lib yet.
-interface DetectedBarcode {
-  rawValue: string;
-}
 interface BarcodeDetectorLike {
-  detect(source: HTMLVideoElement | ImageBitmap): Promise<DetectedBarcode[]>;
+  detect(source: HTMLVideoElement | ImageBitmap): Promise<{ rawValue: string }[]>;
 }
 interface BarcodeDetectorCtor {
   new (options?: { formats?: string[] }): BarcodeDetectorLike;
   getSupportedFormats?: () => Promise<string[]>;
 }
 
-async function createDetector(): Promise<BarcodeDetectorLike | null> {
-  if (typeof window === "undefined" || !("BarcodeDetector" in window)) return null;
+type Source = HTMLVideoElement | ImageBitmap;
+
+/** Reads a QR from a video frame or a photo; null when none is visible. */
+type Decoder = (source: Source, thorough?: boolean) => Promise<string | null>;
+
+async function nativeDecoder(): Promise<Decoder | null> {
+  if (!("BarcodeDetector" in window)) return null;
   const Ctor = (window as unknown as { BarcodeDetector: BarcodeDetectorCtor }).BarcodeDetector;
   try {
     const formats = (await Ctor.getSupportedFormats?.()) ?? ["qr_code"];
-    return formats.includes("qr_code") ? new Ctor({ formats: ["qr_code"] }) : null;
+    if (!formats.includes("qr_code")) return null;
+    const detector = new Ctor({ formats: ["qr_code"] });
+    return async (source) => {
+      const codes = await detector.detect(source);
+      return codes.find((c) => c.rawValue.trim())?.rawValue.trim() ?? null;
+    };
   } catch {
     return null;
   }
 }
 
-/** "checking" until mounted; then whether this browser can read QR codes at all. */
-export function useQrSupport(): "checking" | "yes" | "no" {
-  const [state, setState] = useState<"checking" | "yes" | "no">("checking");
-  useEffect(() => {
-    createDetector().then((d) => setState(d ? "yes" : "no"));
-  }, []);
-  return state;
+/** Fallback for browsers without BarcodeDetector (iPhone Safari): jsQR, loaded only here and only when needed. */
+async function jsQrDecoder(): Promise<Decoder | null> {
+  try {
+    const { default: jsQR } = await import("jsqr");
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return null;
+    return async (source, thorough = false) => {
+      const w = source instanceof HTMLVideoElement ? source.videoWidth : source.width;
+      const h = source instanceof HTMLVideoElement ? source.videoHeight : source.height;
+      if (!w || !h) return null;
+      // Live frames are downscaled to keep each pass fast on a phone; photos get more pixels.
+      const scale = Math.min(1, (thorough ? 1280 : 640) / Math.max(w, h));
+      canvas.width = Math.round(w * scale);
+      canvas.height = Math.round(h * scale);
+      ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+      const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const found = jsQR(img.data, img.width, img.height, {
+        inversionAttempts: thorough ? "attemptBoth" : "dontInvert",
+      });
+      return found?.data.trim() || null;
+    };
+  } catch {
+    return null;
+  }
+}
+
+let decoderPromise: Promise<Decoder | null> | null = null;
+function getDecoder(): Promise<Decoder | null> {
+  decoderPromise ??= nativeDecoder().then((d) => d ?? jsQrDecoder());
+  return decoderPromise;
 }
 
 /**
  * Live camera QR reader. Calls onToken once with the first QR found, then stops the camera.
- * Falls back to a photo (also decoded with BarcodeDetector) when the camera isn't available.
+ * Falls back to a photo when the camera isn't available or allowed.
  */
 export function QrScanner({ onToken, onClose }: { onToken: (token: string) => void; onClose: () => void }) {
   const video = useRef<HTMLVideoElement>(null);
@@ -57,10 +88,13 @@ export function QrScanner({ onToken, onClose }: { onToken: (token: string) => vo
     let cancelled = false;
 
     (async () => {
-      const detector = await createDetector();
-      if (!detector) return;
+      const decode = await getDecoder();
+      if (!decode) {
+        setError("QR kód se tu nepodařilo načíst. Opiš kód pod QR kódem.");
+        return;
+      }
       if (!navigator.mediaDevices?.getUserMedia) {
-        setError("Kamera tu není dostupná. Vyfoť QR kód tlačítkem níže.");
+        setError("Kamera tu není dostupná. Vyfoť QR kód, nebo opiš kód pod ním.");
         return;
       }
       try {
@@ -72,8 +106,8 @@ export function QrScanner({ onToken, onClose }: { onToken: (token: string) => vo
         const name = e instanceof DOMException ? e.name : "";
         setError(
           name === "NotAllowedError"
-            ? "Prohlížeč nemá povolený přístup ke kameře. Povol ho v nastavení stránky, nebo QR kód vyfoť."
-            : "Kameru se nepodařilo zapnout. Zkus QR kód vyfotit.",
+            ? "Prohlížeč nemá povolenou kameru. Povol ji v nastavení stránky, nebo QR kód vyfoť."
+            : "Kameru se nepodařilo zapnout. Vyfoť QR kód, nebo opiš kód pod ním.",
         );
         return;
       }
@@ -90,8 +124,7 @@ export function QrScanner({ onToken, onClose }: { onToken: (token: string) => vo
         const v = video.current;
         if (v && v.readyState >= 2) {
           try {
-            const codes = await detector.detect(v);
-            const value = codes.find((c) => c.rawValue.trim())?.rawValue.trim();
+            const value = await decode(v);
             if (value && !found.current && !cancelled) {
               found.current = true;
               navigator.vibrate?.(60);
@@ -116,21 +149,20 @@ export function QrScanner({ onToken, onClose }: { onToken: (token: string) => vo
 
   async function decodePhoto(file: File) {
     setError(null);
-    const detector = await createDetector();
-    if (!detector) return;
     try {
+      const decode = await getDecoder();
+      if (!decode) throw new Error("no decoder");
       const bitmap = await createImageBitmap(file);
-      const codes = await detector.detect(bitmap);
+      const value = await decode(bitmap, true);
       bitmap.close();
-      const value = codes.find((c) => c.rawValue.trim())?.rawValue.trim();
       if (value) {
         found.current = true;
         onTokenRef.current(value);
       } else {
-        setError("Na fotce jsem QR kód nenašel. Vyfoť ho zblízka a ostře.");
+        setError("Na fotce jsem QR kód nenašel. Vyfoť ho zblízka a ostře, nebo opiš kód pod ním.");
       }
     } catch {
-      setError("Fotku se nepodařilo přečíst.");
+      setError("Fotku se nepodařilo přečíst. Opiš kód pod QR kódem.");
     } finally {
       if (photoInput.current) photoInput.current.value = "";
     }

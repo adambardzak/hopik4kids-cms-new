@@ -181,6 +181,8 @@ export interface FamilyLedgerRow {
   note: string | null;
   createdBy: string | null;
   createdAt: string;
+  /** Admin who made an adjustment. */
+  createdByName: string | null;
 }
 
 export interface FamilyDetail {
@@ -208,6 +210,11 @@ export interface FamilyDetail {
     target: number;
     completedDays: number | null;
     completedAt: string | null;
+    /** What current/target mean: steps, meters, days that hit dailyTarget, or 0/1. */
+    challengeType: ChallengeType | null;
+    goalKind: ChallengeGoalKind | null;
+    dailyTarget: number | null;
+    requiredDays: number | null;
   }[];
 }
 
@@ -288,8 +295,29 @@ export interface PickupRow {
   createdAt: string;
   pickupDeadline: string | null;
   handedOverAt: string | null;
-  children: { nickname: string; className: string | null; kindergartenName: string | null }[];
+  children: {
+    nickname: string;
+    className: string | null;
+    kindergartenName: string | null;
+    kindergartenId: string | null;
+    classId: string | null;
+  }[];
   parentEmails: string[] | null; // null for trainers
+}
+
+/** Admin "Aplikace → Přehled". Week = Monday–Sunday, month = calendar month (Prague). */
+export interface FamilyAppStats {
+  familiesTotal: number;
+  activeFamiliesWeek: number;
+  activeFamiliesMonth: number;
+  challengesCompletedWeek: number;
+  challengesCompletedMonth: number;
+  pointsAwardedWeek: number;
+  pointsAwardedMonth: number;
+  redemptionsMonth: Partial<Record<RedemptionStatus, number>>;
+  pendingPickups: number;
+  weekStart: string;
+  monthStart: string;
 }
 
 export interface Registration {

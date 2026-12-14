@@ -271,10 +271,10 @@ async function pickupCall(fn: () => Promise<PickupRow>): Promise<PickupResult> {
   }
 }
 
-/** Read-only lookup of a scanned pickup QR. */
-export async function scanPickup(token: string): Promise<PickupResult> {
+/** Read-only lookup by the QR token or the short XXXX-XXXX code shown under it. */
+export async function scanPickup(input: { token: string } | { code: string }): Promise<PickupResult> {
   return pickupCall(() =>
-    api<PickupRow>("/admin/api/family-app/pickups/scan", { method: "POST", body: { token } }),
+    api<PickupRow>("/admin/api/family-app/pickups/scan", { method: "POST", body: input }),
   );
 }
 

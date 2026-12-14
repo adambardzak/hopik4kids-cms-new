@@ -8,6 +8,7 @@ import type {
   AdminChallenge,
   AdminReward,
   AdminSponsor,
+  FamilyAppStats,
   PickupRow,
   FamilyClass,
   FamilyDetail,
@@ -82,9 +83,17 @@ export function listChallenges() {
   return api<PageResponse<AdminChallenge>>("/admin/api/family-app/challenges");
 }
 
-export function searchFamilies(email?: string) {
-  const qs = email ? `?email=${encodeURIComponent(email)}` : "";
-  return api<PageResponse<FamilyRow>>(`/admin/api/family-app/families${qs}`);
+export function searchFamilies(params: { email?: string; page?: number; pageSize?: number } = {}) {
+  const query = new URLSearchParams();
+  if (params.email) query.set("email", params.email);
+  if (params.page) query.set("page", String(params.page));
+  if (params.pageSize) query.set("pageSize", String(params.pageSize));
+  const qs = query.toString();
+  return api<PageResponse<FamilyRow>>(`/admin/api/family-app/families${qs ? `?${qs}` : ""}`);
+}
+
+export function getFamilyAppStats() {
+  return api<FamilyAppStats>("/admin/api/family-app/stats");
 }
 
 export function getFamily(id: string) {
@@ -99,9 +108,12 @@ export function listSponsors() {
   return api<PageResponse<AdminSponsor>>("/admin/api/family-app/sponsors");
 }
 
-/** Pending pickups (newest 500). */
-export function listPendingPickups() {
-  return api<PageResponse<PickupRow>>("/admin/api/family-app/redemptions?status=pending_pickup");
+/** Pending pickups, newest first; pageSize max 200. */
+export function listPendingPickups(params: { kindergartenId?: string; pageSize?: number } = {}) {
+  const query = new URLSearchParams({ status: "pending_pickup" });
+  if (params.kindergartenId) query.set("kindergartenId", params.kindergartenId);
+  if (params.pageSize) query.set("pageSize", String(params.pageSize));
+  return api<PageResponse<PickupRow>>(`/admin/api/family-app/redemptions?${query}`);
 }
 
 // --- articles ---
