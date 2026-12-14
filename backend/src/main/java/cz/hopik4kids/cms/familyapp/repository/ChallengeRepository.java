@@ -25,4 +25,6 @@ public interface ChallengeRepository extends JpaRepository<Challenge, String> {
     List<Challenge> findByStatusOrderByStartsOnDesc(ChallengeStatus status);
 
     List<Challenge> findAllByOrderByStartsOnDesc();
+
+    boolean existsBySponsorId(String sponsorId);
 }
