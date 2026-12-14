@@ -54,6 +54,10 @@ public class Redemption extends BaseEntity {
     @Column(name = "handed_over_at")
     private Instant handedOverAt;
 
+    /** When the "pick it up soon" push was sent. */
+    @Column(name = "reminder_sent_at")
+    private Instant reminderSentAt;
+
     public String getRewardId() {
         return rewardId;
     }
@@ -132,5 +136,13 @@ public class Redemption extends BaseEntity {
 
     public void setHandedOverAt(Instant handedOverAt) {
         this.handedOverAt = handedOverAt;
+    }
+
+    public Instant getReminderSentAt() {
+        return reminderSentAt;
+    }
+
+    public void setReminderSentAt(Instant reminderSentAt) {
+        this.reminderSentAt = reminderSentAt;
     }
 }

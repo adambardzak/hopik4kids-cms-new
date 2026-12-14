@@ -64,6 +64,10 @@ public class Challenge extends BaseEntity {
     @Column(name = "published_at")
     private Instant publishedAt;
 
+    /** When families were notified that the challenge started (push). */
+    @Column(name = "announced_at")
+    private Instant announcedAt;
+
     public ChallengeType getType() {
         return type;
     }
@@ -174,5 +178,13 @@ public class Challenge extends BaseEntity {
 
     public void setPublishedAt(Instant publishedAt) {
         this.publishedAt = publishedAt;
+    }
+
+    public Instant getAnnouncedAt() {
+        return announcedAt;
+    }
+
+    public void setAnnouncedAt(Instant announcedAt) {
+        this.announcedAt = announcedAt;
     }
 }

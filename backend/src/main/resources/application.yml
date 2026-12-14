@@ -76,6 +76,16 @@ app:
     fail-job-cron: ${FAMILY_FAIL_JOB_CRON:0 30 2 * * *}
     # Nightly job that expires unclaimed physical rewards and refunds their points (§4.5).
     pickup-expiry-cron: ${FAMILY_PICKUP_EXPIRY_CRON:0 45 2 * * *}
+    push:
+      # Expo push (§7). Off by default (dev/test); turn on in production with FAMILY_PUSH_ENABLED=true.
+      enabled: ${FAMILY_PUSH_ENABLED:false}
+      # Optional: only needed when "enhanced push security" is on in the Expo project.
+      expo-access-token: ${EXPO_ACCESS_TOKEN:}
+      expo-url: https://exp.host/--/api/v2/push/send
+      # "Nová výzva" for challenges starting today (Europe/Prague).
+      announce-cron: ${FAMILY_PUSH_ANNOUNCE_CRON:0 0 8 * * *}
+      # "Vyzvedněte si odměnu" when a pickup deadline is less than 2 days away.
+      pickup-reminder-cron: ${FAMILY_PUSH_PICKUP_REMINDER_CRON:0 0 9 * * *}
     # App Store / Google Play review login: fixed code for one e-mail. Off when either is blank.
     review-email: ${FAMILY_REVIEW_EMAIL:}
     review-code: ${FAMILY_REVIEW_CODE:}

@@ -5,6 +5,7 @@ import cz.hopik4kids.cms.familyapp.domain.ChallengeStatus;
 import cz.hopik4kids.cms.familyapp.domain.ChallengeType;
 import cz.hopik4kids.cms.familyapp.domain.GoalKind;
 import cz.hopik4kids.cms.familyapp.domain.ProgressStatus;
+import cz.hopik4kids.cms.familyapp.push.ChallengeAnnouncer;
 import cz.hopik4kids.cms.familyapp.repository.ChallengeProgressRepository;
 import cz.hopik4kids.cms.familyapp.repository.ChallengeRepository;
 import cz.hopik4kids.cms.familyapp.web.dto.AdminChallengeDto;
@@ -31,11 +32,14 @@ public class AdminChallengeService {
     private final ChallengeRepository challenges;
     private final ChallengeProgressRepository progress;
     private final AuditService audit;
+    private final ChallengeAnnouncer announcer;
 
-    public AdminChallengeService(ChallengeRepository challenges, ChallengeProgressRepository progress, AuditService audit) {
+    public AdminChallengeService(ChallengeRepository challenges, ChallengeProgressRepository progress, AuditService audit,
+                                 ChallengeAnnouncer announcer) {
         this.challenges = challenges;
         this.progress = progress;
         this.audit = audit;
+        this.announcer = announcer;
     }
 
     @Transactional(readOnly = true)
@@ -83,6 +87,7 @@ public class AdminChallengeService {
         }
         c.setStatus(ChallengeStatus.PUBLISHED);
         c.setPublishedAt(Instant.now());
+        announcer.onPublish(c, Instant.now()); // push now if it already started, else the 08:00 job
         c = challenges.save(c);
         audit.record("familyapp.challenge.publish", "Challenge", c.getId());
         return toDto(c);
