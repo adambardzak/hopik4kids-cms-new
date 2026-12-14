@@ -9,11 +9,32 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/page-header";
-import { formatDate, formatNumber } from "@/lib/family-app";
+import { formatDate, formatNumber, plural } from "@/lib/family-app";
 
 const BASE = "/admin/aplikace/rodiny";
 
-export function FamiliesSearch({ items, q }: { items: FamilyRow[]; q: string }) {
+/** List URL for a query and page (page 1 stays bare). */
+const href = (q: string, page: number) => {
+  const p = new URLSearchParams();
+  if (q) p.set("email", q);
+  if (page > 1) p.set("strana", String(page));
+  const qs = p.toString();
+  return qs ? `${BASE}?${qs}` : BASE;
+};
+
+export function FamiliesSearch({
+  items,
+  q,
+  page,
+  pageCount,
+  total,
+}: {
+  items: FamilyRow[];
+  q: string;
+  page: number;
+  pageCount: number;
+  total: number;
+}) {
   const router = useRouter();
   const [search, setSearch] = useState(q);
 
@@ -25,7 +46,7 @@ export function FamiliesSearch({ items, q }: { items: FamilyRow[]; q: string }) 
         onSubmit={(e) => {
           e.preventDefault();
           const v = search.trim();
-          router.push(v ? `${BASE}?email=${encodeURIComponent(v)}` : BASE);
+          router.push(href(v, 1));
         }}
       >
         <Input
@@ -41,8 +62,8 @@ export function FamiliesSearch({ items, q }: { items: FamilyRow[]; q: string }) 
 
       <p className="text-sm text-[var(--muted-foreground)]">
         {q
-          ? `Rodiny, kde e-mail rodiče obsahuje „${q}" (nejvýš 50).`
-          : "Posledních 50 nově přihlášených rodin."}
+          ? `${formatNumber(total)} ${plural(total, "rodina", "rodiny", "rodin")}, kde e-mail rodiče obsahuje „${q}".`
+          : `Celkem ${formatNumber(total)} ${plural(total, "rodina", "rodiny", "rodin")}, nejnovější nahoře.`}
       </p>
 
       {items.length === 0 ? (
@@ -86,6 +107,20 @@ export function FamiliesSearch({ items, q }: { items: FamilyRow[]; q: string }) 
             </TableBody>
           </Table>
         </div>
+      )}
+
+      {pageCount > 1 && (
+        <nav className="flex items-center justify-between gap-2" aria-label="Stránkování">
+          <Button variant="outline" disabled={page <= 1} onClick={() => router.push(href(q, page - 1))}>
+            Předchozí
+          </Button>
+          <span className="text-sm text-[var(--muted-foreground)]">
+            Strana {page} z {pageCount}
+          </span>
+          <Button variant="outline" disabled={page >= pageCount} onClick={() => router.push(href(q, page + 1))}>
+            Další
+          </Button>
+        </nav>
       )}
     </div>
   );

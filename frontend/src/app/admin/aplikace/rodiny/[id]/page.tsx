@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { getFamily, listChallenges } from "@/lib/admin-data";
+import { getFamily } from "@/lib/admin-data";
 import { ApiRequestError } from "@/lib/api";
 import type { FamilyDetail } from "@/lib/types";
 import { PageHeader } from "@/components/page-header";
@@ -12,6 +12,7 @@ import {
   formatDate,
   formatDateTime,
   formatNumber,
+  metricAmount,
   plural,
   progressText,
 } from "@/lib/family-app";
@@ -32,8 +33,6 @@ export default async function FamilyDetailPage({ params }: { params: Promise<{ i
     if (e instanceof ApiRequestError && e.status === 404) notFound();
     throw e;
   }
-  // Progress rows carry only the challenge title; type and goal decide how to read current/target.
-  const challenges = new Map((await listChallenges()).items.map((c) => [c.id, c]));
   const p = family.points;
   const title = family.parents[0]?.email ?? "Rodina";
 
@@ -129,7 +128,16 @@ export default async function FamilyDetailPage({ params }: { params: Promise<{ i
                       <Badge variant={badge.variant}>{badge.label}</Badge>
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-sm">
-                      {progressText(challenges.get(r.challengeId), r.current, r.target)}
+                      {progressText(
+                        r.challengeType && r.goalKind ? { type: r.challengeType, goalKind: r.goalKind } : undefined,
+                        r.current,
+                        r.target,
+                      )}
+                      {r.goalKind === "daily" && r.challengeType && r.dailyTarget != null && (
+                        <div className="text-xs text-[var(--muted-foreground)]">
+                          aspoň {metricAmount(r.challengeType, r.dailyTarget)} denně
+                        </div>
+                      )}
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-sm">
                       {r.completedAt ? formatDateTime(r.completedAt) : "—"}
@@ -171,6 +179,9 @@ export default async function FamilyDetailPage({ params }: { params: Promise<{ i
                   <TableCell className="text-sm">
                     {e.challengeTitle && <div>{e.challengeTitle}</div>}
                     {e.note && <div className="text-[var(--muted-foreground)]">{e.note}</div>}
+                    {e.reason === "admin_adjustment" && e.createdByName && (
+                      <div className="text-xs text-[var(--muted-foreground)]">Upravil(a) {e.createdByName}</div>
+                    )}
                     {!e.challengeTitle && !e.note && <span className="text-[var(--muted-foreground)]">—</span>}
                   </TableCell>
                 </TableRow>
