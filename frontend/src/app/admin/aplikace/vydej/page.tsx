@@ -16,9 +16,9 @@ export default async function PickupPage({
 
   const [pickups, locations] = await Promise.all([
     listPendingPickups({ kindergartenId, pageSize: limit }),
-    // Trainers can read locations (not the family-app kindergarten list); venues never have app classes.
+    // Trainers can read locations (not the family-app kindergarten list), so filter them here.
     listLocations()
-      .then((r) => r.items.filter((l) => l.kind !== "venue"))
+      .then((r) => r.items.filter((l) => l.inFamilyApp))
       .catch(() => []),
   ]);
   const kindergartens = locations

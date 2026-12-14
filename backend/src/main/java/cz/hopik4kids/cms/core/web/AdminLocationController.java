@@ -43,7 +43,7 @@ public class AdminLocationController {
         boolean pr = cz.hopik4kids.cms.kernel.web.SecurityUtils.hasRole("PR");
         return PageResponse.ofAll(locations.findAll().stream()
                 .map(AdminLocationDto::from)
-                .map(l -> pr ? new AdminLocationDto(l.id(), l.name(), l.kind(), l.address(), null, null, null, null) : l)
+                .map(l -> pr ? new AdminLocationDto(l.id(), l.name(), l.kind(), l.address(), null, null, null, null, l.inFamilyApp()) : l)
                 .toList());
     }
 

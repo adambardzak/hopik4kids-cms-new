@@ -99,6 +99,7 @@ export interface Location {
   contactPhone?: string | null;
   contactEmail?: string | null;
   note?: string | null;
+  inFamilyApp?: boolean;
 }
 
 /** Admin "Aplikace → Školky a třídy": a location with its family-app settings. */

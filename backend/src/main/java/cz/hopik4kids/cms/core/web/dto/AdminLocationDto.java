@@ -10,7 +10,8 @@ public record AdminLocationDto(
         String contactName,
         String contactPhone,
         String contactEmail,
-        String note
+        String note,
+        boolean inFamilyApp
 ) {
     public static AdminLocationDto from(Location l) {
         return new AdminLocationDto(
@@ -21,6 +22,7 @@ public record AdminLocationDto(
                 l.getContactName(),
                 l.getContactPhone(),
                 l.getContactEmail(),
-                l.getNote());
+                l.getNote(),
+                l.isInFamilyApp());
     }
 }
