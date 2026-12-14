@@ -86,6 +86,7 @@ export function ScheduleView({
   weekStart,
   currentLocation,
   readOnly = false,
+  canSubscribe = true,
 }: {
   entries: ScheduleEntry[];
   locations: Location[];
@@ -94,6 +95,8 @@ export function ScheduleView({
   currentLocation: string;
   /** View-only schedule (PR manager): no cancel/move/add actions, no registrations link. */
   readOnly?: boolean;
+  /** Calendar feed button (everyone but the PR manager). */
+  canSubscribe?: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -201,7 +204,7 @@ export function ScheduleView({
 
         <div className="ml-auto flex items-center gap-3">
           <Legend />
-          {!readOnly && <CalendarSubscribeButton />}
+          {canSubscribe && <CalendarSubscribeButton />}
           {!readOnly && (
             <Button size="sm" onClick={() => setOneOffOpen(true)}>
               <Plus className="h-4 w-4" /> Přidat akci

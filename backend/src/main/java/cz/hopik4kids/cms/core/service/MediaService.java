@@ -26,12 +26,14 @@ public class MediaService {
 
     private static final Set<String> ALLOWED = Set.of(
             "image/jpeg", "image/jpg", "image/pjpeg", "image/png", "image/webp", "image/gif",
-            "image/avif", "image/bmp", "image/tiff", "image/heic", "image/heif", "application/pdf");
+            "image/avif", "image/bmp", "application/pdf");
 
     /** Fallback by extension - some browsers send octet-stream/empty type (e.g. HEIC from iPhone). */
     private static final Set<String> ALLOWED_EXT = Set.of(
-            ".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif", ".bmp", ".tif", ".tiff",
-            ".heic", ".heif", ".pdf");
+            ".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif", ".bmp", ".pdf");
+
+    /** iPhone/scanner formats that only Safari can display - published pages would show a broken image elsewhere. */
+    private static final Set<String> NOT_WEB_SAFE_EXT = Set.of(".heic", ".heif", ".tif", ".tiff");
 
     private final MediaRepository media;
     private final AuditService audit;
@@ -52,6 +54,12 @@ public class MediaService {
     public Media upload(MultipartFile file, String alt) {
         if (file == null || file.isEmpty()) {
             throw ApiException.badRequest("EMPTY_FILE", "Soubor je prázdný");
+        }
+        String origExt = extensionOf(file.getOriginalFilename());
+        String rawType = file.getContentType() == null ? "" : file.getContentType().toLowerCase();
+        if (NOT_WEB_SAFE_EXT.contains(origExt) || rawType.matches("image/(heic|heif|tiff)")) {
+            throw ApiException.badRequest("NOT_WEB_SAFE",
+                    "Formát HEIC/TIFF prohlížeče (kromě Safari) nezobrazí. Ulož fotku jako JPG nebo PNG a nahraj ji znovu.");
         }
         String ct = file.getContentType() == null ? "" : file.getContentType().toLowerCase();
         boolean genericType = ct.isBlank() || ct.equals("application/octet-stream");

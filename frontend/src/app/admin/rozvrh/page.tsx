@@ -31,8 +31,9 @@ export default async function RozvrhPage({
   const to = iso(sunday);
 
   const session = await getSession();
-  // PR manager: read-only schedule; program admin data (prices etc.) isn't available to them.
-  const readOnly = session?.role === "pr";
+  // Only owner/admin edit the schedule; trainers and the PR manager get a read-only view
+  // (program admin data like prices isn't loaded for them).
+  const readOnly = session?.role !== "owner" && session?.role !== "admin";
   const [{ items: entries }, { items: locations }, { items: programs }] = await Promise.all([
     listSchedule({ from, to, location: sp.location }),
     listLocations(),
@@ -53,6 +54,7 @@ export default async function RozvrhPage({
           weekStart={from}
           currentLocation={sp.location ?? ""}
           readOnly={readOnly}
+          canSubscribe={session?.role !== "pr"}
         />
       </div>
     </div>

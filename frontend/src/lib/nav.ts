@@ -87,7 +87,7 @@ export const NAV_MODULES: NavModule[] = [
       { href: "/admin/aplikace/rodiny", label: "Rodiny", icon: "families", roles: ["owner", "admin"] },
       { href: "/admin/aplikace/odmeny", label: "Odměny", icon: "rewards", roles: ["owner", "admin"] },
       { href: "/admin/aplikace/sponzori", label: "Sponzoři", icon: "sponsors", roles: ["owner", "admin"] },
-      { href: "/admin/aplikace/vydej", label: "Výdej odměn", icon: "pickup", roles: ["owner", "admin", "trainer"] },
+      { href: "/admin/aplikace/vydej", label: "Výdej odměn", icon: "pickup", roles: ["owner", "admin"] },
     ],
   },
   {

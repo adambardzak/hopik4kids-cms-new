@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 /** "Výdej odměn" (docs/family-app.md §6): owner, admin and trainer. Trainers see no parent e-mails. */
 @RestController
 @RequestMapping("/admin/api/family-app")
-@PreAuthorize("hasAnyRole('OWNER','ADMIN','TRAINER')")
+@PreAuthorize("hasAnyRole('OWNER','ADMIN')")
 public class AdminPickupController {
 
     private final PickupService pickups;

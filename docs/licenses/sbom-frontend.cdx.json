@@ -1,0 +1,4903 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:c4656723-1cdf-429d-a76f-380876ce9fd1",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-14T19:41:59.786Z",
+    "lifecycles": [
+      {
+        "phase": "build"
+      }
+    ],
+    "tools": [
+      {
+        "vendor": "npm",
+        "name": "cli",
+        "version": "11.11.0"
+      }
+    ],
+    "component": {
+      "bom-ref": "hopik4kids-admin@0.1.0",
+      "type": "library",
+      "name": "frontend",
+      "version": "0.1.0",
+      "scope": "required",
+      "purl": "pkg:npm/hopik4kids-admin@0.1.0",
+      "properties": [
+        {
+          "name": "cdx:npm:package:private",
+          "value": "true"
+        }
+      ],
+      "externalReferences": []
+    }
+  },
+  "components": [
+    {
+      "bom-ref": "@emnapi/runtime@1.11.3",
+      "type": "library",
+      "name": "@emnapi/runtime",
+      "version": "1.11.3",
+      "scope": "optional",
+      "author": "toyobayashi",
+      "description": "emnapi runtime",
+      "purl": "pkg:npm/%40emnapi/runtime@1.11.3",
+      "properties": [
+        {
+          "name": "cdx:npm:package:development",
+          "value": "true"
+        },
+        {
+          "name": "cdx:npm:package:extraneous",
+          "value": "true"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@emnapi/runtime/-/runtime-1.11.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/toyobayashi/emnapi.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/toyobayashi/emnapi#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/toyobayashi/emnapi/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "5f3e13a72922ed7caba5b50ad6347502174075a5f2861638959de778ba1d9a1a6e59fcb63c040de41e3ab00894e2588e5c62e41f2a67fea53e8ef7d64826182c"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@floating-ui/core@1.8.0",
+      "type": "library",
+      "name": "@floating-ui/core",
+      "version": "1.8.0",
+      "scope": "required",
+      "author": "atomiks",
+      "description": "Positioning library for floating elements: tooltips, popovers, dropdowns, and more",
+      "purl": "pkg:npm/%40floating-ui/core@1.8.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@floating-ui/core/-/core-1.8.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/floating-ui/floating-ui.git"
+        },
+        {
+          "type": "website",
+          "url": "https://floating-ui.com"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "d02219e62b69b3ff31ec11bc744221b39dc1bc2507d8f0a8a20b5a930453badf80ae6e7cb09a2827402e6612f0d87258211e5c30b34f0524bbdbcb0f868da485"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@floating-ui/dom@1.8.0",
+      "type": "library",
+      "name": "@floating-ui/dom",
+      "version": "1.8.0",
+      "scope": "required",
+      "author": "atomiks",
+      "description": "Floating UI for the web",
+      "purl": "pkg:npm/%40floating-ui/dom@1.8.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@floating-ui/dom/-/dom-1.8.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/floating-ui/floating-ui.git"
+        },
+        {
+          "type": "website",
+          "url": "https://floating-ui.com"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "c974abcde1d905365a74b3a57f28429091cd78b2671d19d1227c1d678d0bed989a02dac1c28625b03ad7defe7307552d93b08b7f370e5675555a85c4932ec27a"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@floating-ui/react-dom@2.1.9",
+      "type": "library",
+      "name": "@floating-ui/react-dom",
+      "version": "2.1.9",
+      "scope": "required",
+      "author": "atomiks",
+      "description": "Floating UI for React DOM",
+      "purl": "pkg:npm/%40floating-ui/react-dom@2.1.9",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@floating-ui/react-dom/-/react-dom-2.1.9.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/floating-ui/floating-ui.git"
+        },
+        {
+          "type": "website",
+          "url": "https://floating-ui.com/docs/react-dom"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "2438c41460a9226c43080ec924abe203433df91b6625d8f49bf35553920c8012be026668b80410efffb618b1f41975d8d18330f685cf07c84a75b3d883940b62"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@floating-ui/utils@0.2.12",
+      "type": "library",
+      "name": "@floating-ui/utils",
+      "version": "0.2.12",
+      "scope": "required",
+      "author": "atomiks",
+      "description": "Utilities for Floating UI",
+      "purl": "pkg:npm/%40floating-ui/utils@0.2.12",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@floating-ui/utils/-/utils-0.2.12.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/floating-ui/floating-ui.git"
+        },
+        {
+          "type": "website",
+          "url": "https://floating-ui.com"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "1e90a8f2d996ccb55a779b36775f44840cf9ceaaeb43ab3af6a77a9a83cc42f90eb92c034f562045f59256e7387a79eaae0bf7387a6988e18c43ba02d77c88c3"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@img/colour@1.1.0",
+      "type": "library",
+      "name": "@img/colour",
+      "version": "1.1.0",
+      "scope": "optional",
+      "description": "The ESM-only 'color' package made compatible for use with CommonJS runtimes",
+      "purl": "pkg:npm/%40img/colour@1.1.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@img/colour/-/colour-1.1.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/lovell/colour.git"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "4ddefaabb8f9ee8fed2d57604bbe3a7180117d2cb193c8847d1c5ec0bf61e0e3336216d6e1301ca69974993e1ecaa5dd761e8bfe3c2833be66a3b8b16bfa4279"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@img/sharp-darwin-arm64@0.34.5",
+      "type": "library",
+      "name": "@img/sharp-darwin-arm64",
+      "version": "0.34.5",
+      "scope": "optional",
+      "author": "Lovell Fuller <npm@lovell.info>",
+      "description": "Prebuilt sharp for use with macOS 64-bit ARM",
+      "purl": "pkg:npm/%40img/sharp-darwin-arm64@0.34.5",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@img/sharp-darwin-arm64/-/sharp-darwin-arm64-0.34.5.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/lovell/sharp.git"
+        },
+        {
+          "type": "website",
+          "url": "https://sharp.pixelplumbing.com"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "8a6b50dd63095db318e1fc5bfcd769e87053355b5609423459da1bca17867f9f9a77ac57f152033bcbb6c44e2a73f7ebd3c08a1bfedd0ec785b67e8cea0febdf"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@img/sharp-libvips-darwin-arm64@1.2.4",
+      "type": "library",
+      "name": "@img/sharp-libvips-darwin-arm64",
+      "version": "1.2.4",
+      "scope": "optional",
+      "author": "Lovell Fuller <npm@lovell.info>",
+      "description": "Prebuilt libvips and dependencies for use with sharp on macOS 64-bit ARM",
+      "purl": "pkg:npm/%40img/sharp-libvips-darwin-arm64@1.2.4",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@img/sharp-libvips-darwin-arm64/-/sharp-libvips-darwin-arm64-1.2.4.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/lovell/sharp-libvips.git"
+        },
+        {
+          "type": "website",
+          "url": "https://sharp.pixelplumbing.com"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "cea8e3a3b45ab457c5a0fd0c910e758dfb856419d5136a5189ac9d289d46feb1d9be7b2b1c039c4002c88bdb00e5ca39c5e9d0753ba00afb5bd5cb9fefc55fe2"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "LGPL-3.0-or-later"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@next/env@15.5.23",
+      "type": "library",
+      "name": "@next/env",
+      "version": "15.5.23",
+      "scope": "required",
+      "author": "Next.js Team <support@vercel.com>",
+      "description": "Next.js dotenv file loading",
+      "purl": "pkg:npm/%40next/env@15.5.23",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@next/env/-/env-15.5.23.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/vercel/next.js"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "32fdd9f6155b15c3e7a0b7afb19eab9d7d5306dc876f9135ef237b1d33c35d25f178db06063505add6e345728a5c83a17ed87bfdc83a032ecf6765056b0696b1"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@next/swc-darwin-arm64@15.5.23",
+      "type": "library",
+      "name": "@next/swc-darwin-arm64",
+      "version": "15.5.23",
+      "scope": "optional",
+      "purl": "pkg:npm/%40next/swc-darwin-arm64@15.5.23",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@next/swc-darwin-arm64/-/swc-darwin-arm64-15.5.23.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/vercel/next.js"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "4ab130391387feb840d37179f611ed76182d7d93161b3af976e0c15a0450b76ad2de6261a8c28e727371eadc4e774fe2dc4dc3dee14a605bf21ec122c10c736a"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@radix-ui/primitive@1.1.7",
+      "type": "library",
+      "name": "@radix-ui/primitive",
+      "version": "1.1.7",
+      "scope": "required",
+      "purl": "pkg:npm/%40radix-ui/primitive@1.1.7",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@radix-ui/primitive/-/primitive-1.1.7.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/radix-ui/primitives.git"
+        },
+        {
+          "type": "website",
+          "url": "https://radix-ui.com/primitives"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/radix-ui/primitives/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "aea5a79bbea7613f07a0d36a123a6027b3f0fc3ac18f98814eb9843e8e874d7e7e549c8134ea9376fe20f3d1badc7b91e60d0068436801c1fb22ce5f176919f1"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@radix-ui/react-arrow@1.1.15",
+      "type": "library",
+      "name": "@radix-ui/react-arrow",
+      "version": "1.1.15",
+      "scope": "required",
+      "purl": "pkg:npm/%40radix-ui/react-arrow@1.1.15",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@radix-ui/react-arrow/-/react-arrow-1.1.15.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/radix-ui/primitives.git"
+        },
+        {
+          "type": "website",
+          "url": "https://radix-ui.com/primitives"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/radix-ui/primitives/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "bf8ce081172369d9c8f8294a0ee8a3950116e2dc3736869e1dcfcfc292a72e82cb28d506e089cb7a092cb68a0b711214582b3ef0bdb6746511095b857ce29f9c"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@radix-ui/react-compose-refs@1.1.5",
+      "type": "library",
+      "name": "@radix-ui/react-compose-refs",
+      "version": "1.1.5",
+      "scope": "required",
+      "purl": "pkg:npm/%40radix-ui/react-compose-refs@1.1.5",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@radix-ui/react-compose-refs/-/react-compose-refs-1.1.5.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/radix-ui/primitives.git"
+        },
+        {
+          "type": "website",
+          "url": "https://radix-ui.com/primitives"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/radix-ui/primitives/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "fb8f0f6c001bab77627632716be39a598d99c2000ab0d8911b27872accdb959310fa472977da40693d7570c9061227b4bec3a2dd075e4c4e9de457b71a7eb590"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@radix-ui/react-context@1.2.2",
+      "type": "library",
+      "name": "@radix-ui/react-context",
+      "version": "1.2.2",
+      "scope": "required",
+      "purl": "pkg:npm/%40radix-ui/react-context@1.2.2",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@radix-ui/react-context/-/react-context-1.2.2.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/radix-ui/primitives.git"
+        },
+        {
+          "type": "website",
+          "url": "https://radix-ui.com/primitives"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/radix-ui/primitives/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "4470941b02870ebd210c68385fb99ae091b8ffed76ab1c3cae487940a74395d942bed8daea7531d447fff0756b2737bcd6512c80b425aa3ce318d1da9ed82740"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@radix-ui/react-dialog@1.1.23",
+      "type": "library",
+      "name": "@radix-ui/react-dialog",
+      "version": "1.1.23",
+      "scope": "required",
+      "purl": "pkg:npm/%40radix-ui/react-dialog@1.1.23",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@radix-ui/react-dialog/-/react-dialog-1.1.23.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/radix-ui/primitives.git"
+        },
+        {
+          "type": "website",
+          "url": "https://radix-ui.com/primitives"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/radix-ui/primitives/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "2acc3859e44e90ee2b0bd93fa278a55ff028d82af592ed6e9cc347f9748270fe2349762eec70ec83d9f8a2332355bdb65e9623010f6a7eb16555baeed6f5c350"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@radix-ui/react-dismissable-layer@1.1.19",
+      "type": "library",
+      "name": "@radix-ui/react-dismissable-layer",
+      "version": "1.1.19",
+      "scope": "required",
+      "purl": "pkg:npm/%40radix-ui/react-dismissable-layer@1.1.19",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@radix-ui/react-dismissable-layer/-/react-dismissable-layer-1.1.19.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/radix-ui/primitives.git"
+        },
+        {
+          "type": "website",
+          "url": "https://radix-ui.com/primitives"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/radix-ui/primitives/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "f20e297ce2fd1e828a2d61a2ca94fe769855aa315f99c5cee4606786c1bacc8fa5c40c7ff1f790a6bfb52d237c45ede1899f9790b352e0ef73b4ad75fcbcd0eb"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@radix-ui/react-focus-guards@1.1.6",
+      "type": "library",
+      "name": "@radix-ui/react-focus-guards",
+      "version": "1.1.6",
+      "scope": "required",
+      "purl": "pkg:npm/%40radix-ui/react-focus-guards@1.1.6",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@radix-ui/react-focus-guards/-/react-focus-guards-1.1.6.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/radix-ui/primitives.git"
+        },
+        {
+          "type": "website",
+          "url": "https://radix-ui.com/primitives"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/radix-ui/primitives/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "44d3898df64c4f204ceb162657721519790f8c885c040bafe3c3ce7af017c2b189864599f69d6b168212d49168a0fb93d7ddc066646c08f869a15271c7a38fa1"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@radix-ui/react-focus-scope@1.1.16",
+      "type": "library",
+      "name": "@radix-ui/react-focus-scope",
+      "version": "1.1.16",
+      "scope": "required",
+      "purl": "pkg:npm/%40radix-ui/react-focus-scope@1.1.16",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@radix-ui/react-focus-scope/-/react-focus-scope-1.1.16.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/radix-ui/primitives.git"
+        },
+        {
+          "type": "website",
+          "url": "https://radix-ui.com/primitives"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/radix-ui/primitives/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "c26459d9658bbe6b7a287cb6acd3ce74f523c2ae71387634dbe9beb9dc094e7d1a348a31feb92c900bc94f24cb1a13cae8a82b523949509a609b1ffec0588521"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@radix-ui/react-id@1.1.4",
+      "type": "library",
+      "name": "@radix-ui/react-id",
+      "version": "1.1.4",
+      "scope": "required",
+      "purl": "pkg:npm/%40radix-ui/react-id@1.1.4",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@radix-ui/react-id/-/react-id-1.1.4.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/radix-ui/primitives.git"
+        },
+        {
+          "type": "website",
+          "url": "https://radix-ui.com/primitives"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/radix-ui/primitives/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "4cc429da5940f91627ec97239eb327cfbc0de29715b6d3d99d1668e763cb42ca0b54accd955c1478799f78f81381196e5c5be50f7183e60e4c3955532423b4a8"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@radix-ui/react-label@2.1.15",
+      "type": "library",
+      "name": "@radix-ui/react-label",
+      "version": "2.1.15",
+      "scope": "required",
+      "purl": "pkg:npm/%40radix-ui/react-label@2.1.15",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@radix-ui/react-label/-/react-label-2.1.15.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/radix-ui/primitives.git"
+        },
+        {
+          "type": "website",
+          "url": "https://radix-ui.com/primitives"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/radix-ui/primitives/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "a3fadd604c194d3a39b639279cf7b2405538e64502e22fd7c9e0cf3fe1c6ca2e97aa938fe997f961ae6f87f61f7bd21de498ae5a79c0c765ea21e0f751866dd2"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@radix-ui/react-popper@1.3.7",
+      "type": "library",
+      "name": "@radix-ui/react-popper",
+      "version": "1.3.7",
+      "scope": "required",
+      "purl": "pkg:npm/%40radix-ui/react-popper@1.3.7",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@radix-ui/react-popper/-/react-popper-1.3.7.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/radix-ui/primitives.git"
+        },
+        {
+          "type": "website",
+          "url": "https://radix-ui.com/primitives"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/radix-ui/primitives/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "52c26baddef0e30b8a29376f77f0cd111565c129547325f38e1c83c0193edda3ceb028ce63a6526f1bb0f04ea56538e37cff02a5dd09f15564ad8516c86617ca"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@radix-ui/react-portal@1.1.17",
+      "type": "library",
+      "name": "@radix-ui/react-portal",
+      "version": "1.1.17",
+      "scope": "required",
+      "purl": "pkg:npm/%40radix-ui/react-portal@1.1.17",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@radix-ui/react-portal/-/react-portal-1.1.17.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/radix-ui/primitives.git"
+        },
+        {
+          "type": "website",
+          "url": "https://radix-ui.com/primitives"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/radix-ui/primitives/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "bca40b716ca9527c1956f7d5ed49066a11f683ac927bc33c47ecd80703ebbf96f267d4005ba71056f34aa3b1a0983fa9f1a61be83f4906ebf2f3f5a13a7a36c1"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@radix-ui/react-presence@1.1.10",
+      "type": "library",
+      "name": "@radix-ui/react-presence",
+      "version": "1.1.10",
+      "scope": "required",
+      "purl": "pkg:npm/%40radix-ui/react-presence@1.1.10",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@radix-ui/react-presence/-/react-presence-1.1.10.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/radix-ui/primitives.git"
+        },
+        {
+          "type": "website",
+          "url": "https://radix-ui.com/primitives"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/radix-ui/primitives/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "df0cb3090ebeb9b440f83e2ebfd9bde4960b5f198e1e9d39aa3ae48de03bb8a1c7b63a4f82043373a0c06f451197b8faee84742b67e83b88a9dbb4e25f4dfb07"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@radix-ui/react-primitive@2.1.10",
+      "type": "library",
+      "name": "@radix-ui/react-primitive",
+      "version": "2.1.10",
+      "scope": "required",
+      "purl": "pkg:npm/%40radix-ui/react-primitive@2.1.10",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@radix-ui/react-primitive/-/react-primitive-2.1.10.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/radix-ui/primitives.git"
+        },
+        {
+          "type": "website",
+          "url": "https://radix-ui.com/primitives"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/radix-ui/primitives/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "32e70e9f387a851e6689de95a646e095100c60c8ca2ea4671816e35e4ce32b9d9fb900ddd6a6e4c7bf1ae4fe349a472755725d115c66dba13d38f02252aee706"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@radix-ui/react-slot@1.3.3",
+      "type": "library",
+      "name": "@radix-ui/react-slot",
+      "version": "1.3.3",
+      "scope": "required",
+      "purl": "pkg:npm/%40radix-ui/react-slot@1.3.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@radix-ui/react-slot/-/react-slot-1.3.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/radix-ui/primitives.git"
+        },
+        {
+          "type": "website",
+          "url": "https://radix-ui.com/primitives"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/radix-ui/primitives/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "ab1ee8aa761bc672bd91823d9b7d7baa6166120a3acb0a96bdb4e881d8fb70bf69dffcb1e0ce3ca7b467c39cf71fcf7470bfe8c3f11e589b2e4f291e6555cfe5"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@radix-ui/react-tooltip@1.2.16",
+      "type": "library",
+      "name": "@radix-ui/react-tooltip",
+      "version": "1.2.16",
+      "scope": "required",
+      "purl": "pkg:npm/%40radix-ui/react-tooltip@1.2.16",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@radix-ui/react-tooltip/-/react-tooltip-1.2.16.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/radix-ui/primitives.git"
+        },
+        {
+          "type": "website",
+          "url": "https://radix-ui.com/primitives"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/radix-ui/primitives/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "e846a62854519e5a5d69d9dd6d9e8b330c9c7f09303ed7b5078da1b3a400d206218da38aa96e0f678a63696f54ae50d7e5e56dfce8e7704ec11533cbe6799986"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@radix-ui/react-use-callback-ref@1.1.4",
+      "type": "library",
+      "name": "@radix-ui/react-use-callback-ref",
+      "version": "1.1.4",
+      "scope": "required",
+      "purl": "pkg:npm/%40radix-ui/react-use-callback-ref@1.1.4",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@radix-ui/react-use-callback-ref/-/react-use-callback-ref-1.1.4.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/radix-ui/primitives.git"
+        },
+        {
+          "type": "website",
+          "url": "https://radix-ui.com/primitives"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/radix-ui/primitives/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "47a3946367b67c0e989fab3e552c7928157a371f0b40486ef9ccfb2c27a3d7cad0d472f283d3d20bd8cffd9371d28e850082bd734175907ca5cd2c4ab1d964ad"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@radix-ui/react-use-controllable-state@1.2.6",
+      "type": "library",
+      "name": "@radix-ui/react-use-controllable-state",
+      "version": "1.2.6",
+      "scope": "required",
+      "purl": "pkg:npm/%40radix-ui/react-use-controllable-state@1.2.6",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@radix-ui/react-use-controllable-state/-/react-use-controllable-state-1.2.6.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/radix-ui/primitives.git"
+        },
+        {
+          "type": "website",
+          "url": "https://radix-ui.com/primitives"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/radix-ui/primitives/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "b84409193f7b640fd380ffc7c9dc38ee51eefbfbd08facffd2303e59e4db2b5a3d471e391889a3a43d2d7375b969ddc3e974d247a7b5c843b416f1aae9641f55"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@radix-ui/react-use-effect-event@0.0.5",
+      "type": "library",
+      "name": "@radix-ui/react-use-effect-event",
+      "version": "0.0.5",
+      "scope": "required",
+      "purl": "pkg:npm/%40radix-ui/react-use-effect-event@0.0.5",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@radix-ui/react-use-effect-event/-/react-use-effect-event-0.0.5.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/radix-ui/primitives.git"
+        },
+        {
+          "type": "website",
+          "url": "https://radix-ui.com/primitives"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/radix-ui/primitives/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "edcb2114bf07192ffb1c48871fef642fd1c1c29dac6bdc97d7c2a7c1e93a2985a65f033ba5e80c82d6b6017310288fabab72677d28fdc7cc18a85313746d4982"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@radix-ui/react-use-layout-effect@1.1.4",
+      "type": "library",
+      "name": "@radix-ui/react-use-layout-effect",
+      "version": "1.1.4",
+      "scope": "required",
+      "purl": "pkg:npm/%40radix-ui/react-use-layout-effect@1.1.4",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@radix-ui/react-use-layout-effect/-/react-use-layout-effect-1.1.4.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/radix-ui/primitives.git"
+        },
+        {
+          "type": "website",
+          "url": "https://radix-ui.com/primitives"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/radix-ui/primitives/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "2b6d03911914c039f11183013dc83763abe82e4132e69e50426b336602e780a2a20bb773051fda12e2b7c35aa5c762560d4347e8596e6a161d811dc13fe41b63"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@radix-ui/react-use-rect@1.1.4",
+      "type": "library",
+      "name": "@radix-ui/react-use-rect",
+      "version": "1.1.4",
+      "scope": "required",
+      "purl": "pkg:npm/%40radix-ui/react-use-rect@1.1.4",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@radix-ui/react-use-rect/-/react-use-rect-1.1.4.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/radix-ui/primitives.git"
+        },
+        {
+          "type": "website",
+          "url": "https://radix-ui.com/primitives"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/radix-ui/primitives/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "71238287a2659267e32f235c2e2bb69c1e2ffa79be76467e4392875a4feca28e14ed92e211014a1caf7f626b411e37c211a538dc804a40e738fee26609a8824d"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@radix-ui/react-use-size@1.1.4",
+      "type": "library",
+      "name": "@radix-ui/react-use-size",
+      "version": "1.1.4",
+      "scope": "required",
+      "purl": "pkg:npm/%40radix-ui/react-use-size@1.1.4",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@radix-ui/react-use-size/-/react-use-size-1.1.4.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/radix-ui/primitives.git"
+        },
+        {
+          "type": "website",
+          "url": "https://radix-ui.com/primitives"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/radix-ui/primitives/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "0f76a7498d79109a31ae2869b1723a48cae69a89e742d4769e2edaacef8b7dd8373bde5bf61357c4e364f230390bc00d745fe1e47300c5e8e0b3c3d627aae587"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@radix-ui/react-visually-hidden@1.2.11",
+      "type": "library",
+      "name": "@radix-ui/react-visually-hidden",
+      "version": "1.2.11",
+      "scope": "required",
+      "purl": "pkg:npm/%40radix-ui/react-visually-hidden@1.2.11",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@radix-ui/react-visually-hidden/-/react-visually-hidden-1.2.11.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/radix-ui/primitives.git"
+        },
+        {
+          "type": "website",
+          "url": "https://radix-ui.com/primitives"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/radix-ui/primitives/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "3454bce9161865be3f7b18a168448118ea4c245cfc3062c07eede638148607256754f0bd24f0127d8b9bc5dffc29b9102b4b1802ff255500c442e9035ffa97bd"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@radix-ui/rect@1.1.3",
+      "type": "library",
+      "name": "@radix-ui/rect",
+      "version": "1.1.3",
+      "scope": "required",
+      "purl": "pkg:npm/%40radix-ui/rect@1.1.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@radix-ui/rect/-/rect-1.1.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/radix-ui/primitives.git"
+        },
+        {
+          "type": "website",
+          "url": "https://radix-ui.com/primitives"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/radix-ui/primitives/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "26dc9947e9aa80189b4e8f3179adc1e99466cd988cfd879506d5246aceb332e5e30257c81485b6160a9e33d78bcaf11a617ebabebe8324c2bee14e8b5742a137"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@swc/helpers@0.5.15",
+      "type": "library",
+      "name": "@swc/helpers",
+      "version": "0.5.15",
+      "scope": "required",
+      "author": "강동윤 <kdy1997.dev@gmail.com>",
+      "description": "External helpers for the swc project.",
+      "purl": "pkg:npm/%40swc/helpers@0.5.15",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@swc/helpers/-/helpers-0.5.15.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/swc-project/swc.git"
+        },
+        {
+          "type": "website",
+          "url": "https://swc.rs"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/swc-project/swc/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "250e53b8c8b8e4ec22e3f048300241a12428389bb5da83a4fe0003aa57142fd24474707cbf28d44acc6a78d5e79971e360a322d96718b5ecc610486a508fc4da"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@tiptap/core@3.30.3",
+      "type": "library",
+      "name": "@tiptap/core",
+      "version": "3.30.3",
+      "scope": "required",
+      "description": "headless rich text editor",
+      "purl": "pkg:npm/%40tiptap/core@3.30.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@tiptap/core/-/core-3.30.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/ueberdosis/tiptap"
+        },
+        {
+          "type": "website",
+          "url": "https://tiptap.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/ueberdosis/tiptap/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "9030fc298f7d94108a9ed0aa4c113d78d475ba5fe2ff03c5c363044d64fe2d866f89f9635eada8897e896861754a4e7d79f7bbfacabd2084b13a4e3b62506259"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@tiptap/extension-blockquote@3.30.3",
+      "type": "library",
+      "name": "@tiptap/extension-blockquote",
+      "version": "3.30.3",
+      "scope": "required",
+      "description": "blockquote extension for tiptap",
+      "purl": "pkg:npm/%40tiptap/extension-blockquote@3.30.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@tiptap/extension-blockquote/-/extension-blockquote-3.30.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/ueberdosis/tiptap"
+        },
+        {
+          "type": "website",
+          "url": "https://tiptap.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/ueberdosis/tiptap/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "0e1f327c4a81293a84741299e136b70e44de70fd15271bd1340e5bd4b085ee005b7b9e0b9b7036f14b95bcafd276187d1490eb2150904c34b4c8719b8ba1bd7b"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@tiptap/extension-bold@3.30.3",
+      "type": "library",
+      "name": "@tiptap/extension-bold",
+      "version": "3.30.3",
+      "scope": "required",
+      "description": "bold extension for tiptap",
+      "purl": "pkg:npm/%40tiptap/extension-bold@3.30.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@tiptap/extension-bold/-/extension-bold-3.30.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/ueberdosis/tiptap"
+        },
+        {
+          "type": "website",
+          "url": "https://tiptap.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/ueberdosis/tiptap/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "6b8052023591378996925453743088686f51f8fab25315cd60643608bb4e84ee755aae9d6b0daa1531d1f9c4ea0236a28944ae0d8208f3a50285bdaa411abc2e"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@tiptap/extension-bubble-menu@3.30.3",
+      "type": "library",
+      "name": "@tiptap/extension-bubble-menu",
+      "version": "3.30.3",
+      "scope": "optional",
+      "description": "bubble-menu extension for tiptap",
+      "purl": "pkg:npm/%40tiptap/extension-bubble-menu@3.30.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@tiptap/extension-bubble-menu/-/extension-bubble-menu-3.30.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/ueberdosis/tiptap"
+        },
+        {
+          "type": "website",
+          "url": "https://tiptap.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/ueberdosis/tiptap/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "62bc827fd7eafbd9f55c85ba7f9c1e4820f631b2ff2e1450ee302b453a1043fa0dc5ce36d8ba985638a34104cdba4d9c644a84f5f74edc7c36eed9b0104b3d51"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@tiptap/extension-bullet-list@3.30.3",
+      "type": "library",
+      "name": "@tiptap/extension-bullet-list",
+      "version": "3.30.3",
+      "scope": "required",
+      "description": "bullet list extension for tiptap",
+      "purl": "pkg:npm/%40tiptap/extension-bullet-list@3.30.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@tiptap/extension-bullet-list/-/extension-bullet-list-3.30.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/ueberdosis/tiptap"
+        },
+        {
+          "type": "website",
+          "url": "https://tiptap.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/ueberdosis/tiptap/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "67f66a51fadddc577c847a4710fbf75d1ceac2a54b0f808febbc453328f2d1ca848278e0bddd6247a43326c283efd57dcf2bb4020bbb69bf5905fe0d92da5673"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@tiptap/extension-code@3.30.3",
+      "type": "library",
+      "name": "@tiptap/extension-code",
+      "version": "3.30.3",
+      "scope": "required",
+      "description": "code extension for tiptap",
+      "purl": "pkg:npm/%40tiptap/extension-code@3.30.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@tiptap/extension-code/-/extension-code-3.30.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/ueberdosis/tiptap"
+        },
+        {
+          "type": "website",
+          "url": "https://tiptap.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/ueberdosis/tiptap/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "98e578160fa38bab97985c5332eba0f562bace4d24b0d41ea67bafa0347883877eb67cf6cbd8846e0397168855c6139738b0cb74d78a7701f16c741d8b922f6f"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@tiptap/extension-code-block@3.30.3",
+      "type": "library",
+      "name": "@tiptap/extension-code-block",
+      "version": "3.30.3",
+      "scope": "required",
+      "description": "code block extension for tiptap",
+      "purl": "pkg:npm/%40tiptap/extension-code-block@3.30.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@tiptap/extension-code-block/-/extension-code-block-3.30.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/ueberdosis/tiptap"
+        },
+        {
+          "type": "website",
+          "url": "https://tiptap.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/ueberdosis/tiptap/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "c53d9c0e297f8a9cbf2e494f82ffc9a92b17cacd668dcaa520f0d47ad2b79650760d3ed766cb183d5deabf6efcb6a44ee292436eb5e4f3623a2e1eef2f098802"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@tiptap/extension-document@3.30.3",
+      "type": "library",
+      "name": "@tiptap/extension-document",
+      "version": "3.30.3",
+      "scope": "required",
+      "description": "document extension for tiptap",
+      "purl": "pkg:npm/%40tiptap/extension-document@3.30.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@tiptap/extension-document/-/extension-document-3.30.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/ueberdosis/tiptap"
+        },
+        {
+          "type": "website",
+          "url": "https://tiptap.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/ueberdosis/tiptap/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "07d82aae0335b878c22abfcf4a79d297e6d2f9841be4437f3d45bd296a7d9d282621aab15f0b36b9faa8c12eb9b932c92ea77ba70178979954aec7e1ab410acf"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@tiptap/extension-dropcursor@3.30.3",
+      "type": "library",
+      "name": "@tiptap/extension-dropcursor",
+      "version": "3.30.3",
+      "scope": "required",
+      "description": "dropcursor extension for tiptap",
+      "purl": "pkg:npm/%40tiptap/extension-dropcursor@3.30.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@tiptap/extension-dropcursor/-/extension-dropcursor-3.30.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/ueberdosis/tiptap"
+        },
+        {
+          "type": "website",
+          "url": "https://tiptap.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/ueberdosis/tiptap/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "c5d63aea57106a404bbd66c9407789cbf4ddd1fd746115cbc8578e173b7d3ce0ec5f89eac09323bbdb69a9c2c81a9d3069acedbbc3c6c19f35a1209d4257481d"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@tiptap/extension-floating-menu@3.30.3",
+      "type": "library",
+      "name": "@tiptap/extension-floating-menu",
+      "version": "3.30.3",
+      "scope": "optional",
+      "description": "floating-menu extension for tiptap",
+      "purl": "pkg:npm/%40tiptap/extension-floating-menu@3.30.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@tiptap/extension-floating-menu/-/extension-floating-menu-3.30.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/ueberdosis/tiptap"
+        },
+        {
+          "type": "website",
+          "url": "https://tiptap.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/ueberdosis/tiptap/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "e25e5079ed70064d980451056d61c5854b7efba84363b629f350643b7c18e8a153a31b3e726f49226df1af7285f5427fbe752922105621b665dee29fdfb4892c"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@tiptap/extension-gapcursor@3.30.3",
+      "type": "library",
+      "name": "@tiptap/extension-gapcursor",
+      "version": "3.30.3",
+      "scope": "required",
+      "description": "gapcursor extension for tiptap",
+      "purl": "pkg:npm/%40tiptap/extension-gapcursor@3.30.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@tiptap/extension-gapcursor/-/extension-gapcursor-3.30.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/ueberdosis/tiptap"
+        },
+        {
+          "type": "website",
+          "url": "https://tiptap.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/ueberdosis/tiptap/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "fa6c26eb8f91880addd46f314a0b5a4ebbf1d57e4bcf3eac27ddf34e66a231535cd8ddbd00defb0553d32747bef39dfefc5e8179cfef3a75642234cb83f64147"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@tiptap/extension-hard-break@3.30.3",
+      "type": "library",
+      "name": "@tiptap/extension-hard-break",
+      "version": "3.30.3",
+      "scope": "required",
+      "description": "hard break extension for tiptap",
+      "purl": "pkg:npm/%40tiptap/extension-hard-break@3.30.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@tiptap/extension-hard-break/-/extension-hard-break-3.30.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/ueberdosis/tiptap"
+        },
+        {
+          "type": "website",
+          "url": "https://tiptap.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/ueberdosis/tiptap/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "fed5fe2055b60b844996d6f0727f3fe33a07c23e58c9c44d3ae81be1497d165d40389aa3370471f3173436968e8ee00386531831ccc4b5268e8838796443a68e"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@tiptap/extension-heading@3.30.3",
+      "type": "library",
+      "name": "@tiptap/extension-heading",
+      "version": "3.30.3",
+      "scope": "required",
+      "description": "heading extension for tiptap",
+      "purl": "pkg:npm/%40tiptap/extension-heading@3.30.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@tiptap/extension-heading/-/extension-heading-3.30.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/ueberdosis/tiptap"
+        },
+        {
+          "type": "website",
+          "url": "https://tiptap.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/ueberdosis/tiptap/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "cbed2ef6a76b50038636b3f9da1004887d66bebd599b39a4081202202897447e3e40d5e92a48812b7ce56c338f5508f483460883a5c8214d2f21a5010cf21a31"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@tiptap/extension-horizontal-rule@3.30.3",
+      "type": "library",
+      "name": "@tiptap/extension-horizontal-rule",
+      "version": "3.30.3",
+      "scope": "required",
+      "description": "horizontal rule extension for tiptap",
+      "purl": "pkg:npm/%40tiptap/extension-horizontal-rule@3.30.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@tiptap/extension-horizontal-rule/-/extension-horizontal-rule-3.30.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/ueberdosis/tiptap"
+        },
+        {
+          "type": "website",
+          "url": "https://tiptap.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/ueberdosis/tiptap/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "27f8a82a55eee6827ea4fb726c5a27072c752eeb1b4743d47759e4c7a5ec66a63dc325bab9e71942003223c2945885ea39f867016dfc513b0730145d9b65eea4"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@tiptap/extension-image@3.30.3",
+      "type": "library",
+      "name": "@tiptap/extension-image",
+      "version": "3.30.3",
+      "scope": "required",
+      "description": "image extension for tiptap",
+      "purl": "pkg:npm/%40tiptap/extension-image@3.30.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@tiptap/extension-image/-/extension-image-3.30.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/ueberdosis/tiptap"
+        },
+        {
+          "type": "website",
+          "url": "https://tiptap.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/ueberdosis/tiptap/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "bdb28c96244b5e4001c273de9cf9500c4569dcc14dec7b3e5948757a58959987ec05f844a39f7a6a16a1bfe255a11f495ba1d233e2d575fd934f5f48aa6874b2"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@tiptap/extension-italic@3.30.3",
+      "type": "library",
+      "name": "@tiptap/extension-italic",
+      "version": "3.30.3",
+      "scope": "required",
+      "description": "italic extension for tiptap",
+      "purl": "pkg:npm/%40tiptap/extension-italic@3.30.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@tiptap/extension-italic/-/extension-italic-3.30.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/ueberdosis/tiptap"
+        },
+        {
+          "type": "website",
+          "url": "https://tiptap.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/ueberdosis/tiptap/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "7555aa27f9035dd3c7441a789d4edbc22d86f9cde836bb888101d85518189569305bfa29be79400992c15201218a11fb00d8926865b5ccb43b1ee50348bdefa2"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@tiptap/extension-link@3.30.3",
+      "type": "library",
+      "name": "@tiptap/extension-link",
+      "version": "3.30.3",
+      "scope": "required",
+      "description": "link extension for tiptap",
+      "purl": "pkg:npm/%40tiptap/extension-link@3.30.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@tiptap/extension-link/-/extension-link-3.30.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/ueberdosis/tiptap"
+        },
+        {
+          "type": "website",
+          "url": "https://tiptap.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/ueberdosis/tiptap/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "3000177cb24d7fa6458852b7c39d7288b29cdf51c0416256355fa7435740751a5ae96897763a6472b593bb198f77fa3a42dfb236ffa1a08b405710cf128c7ca9"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@tiptap/extension-list@3.30.3",
+      "type": "library",
+      "name": "@tiptap/extension-list",
+      "version": "3.30.3",
+      "scope": "required",
+      "description": "List extension for tiptap",
+      "purl": "pkg:npm/%40tiptap/extension-list@3.30.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@tiptap/extension-list/-/extension-list-3.30.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/ueberdosis/tiptap"
+        },
+        {
+          "type": "website",
+          "url": "https://tiptap.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/ueberdosis/tiptap/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "7025fdf56a156f85325e46a64a1d2f9578911619599f093759759d9d7a51d44f7e6aec6c41ec24d90f4d0d6d516b4bf08337abd609058653a5f53095cc7d9556"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@tiptap/extension-list-item@3.30.3",
+      "type": "library",
+      "name": "@tiptap/extension-list-item",
+      "version": "3.30.3",
+      "scope": "required",
+      "description": "list item extension for tiptap",
+      "purl": "pkg:npm/%40tiptap/extension-list-item@3.30.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@tiptap/extension-list-item/-/extension-list-item-3.30.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/ueberdosis/tiptap"
+        },
+        {
+          "type": "website",
+          "url": "https://tiptap.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/ueberdosis/tiptap/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "4614b20e50004ef5c34e0ff554ec396854da7b07429be040537106dde502c387b97a8679a5b84f39d38f4ed68ee39511e22fc0be340d01943d2cc0d65f959915"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@tiptap/extension-list-keymap@3.30.3",
+      "type": "library",
+      "name": "@tiptap/extension-list-keymap",
+      "version": "3.30.3",
+      "scope": "required",
+      "description": "list keymap extension for tiptap",
+      "purl": "pkg:npm/%40tiptap/extension-list-keymap@3.30.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@tiptap/extension-list-keymap/-/extension-list-keymap-3.30.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/ueberdosis/tiptap"
+        },
+        {
+          "type": "website",
+          "url": "https://tiptap.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/ueberdosis/tiptap/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "bbab4ea50167135a4ecaf9f323632f856fd8c34a2600832531f932918c78378cc1d490e2fb5e8e78eb8a7f7ad7e86dd5f5552efaa78e206a529227e4304e87f5"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@tiptap/extension-ordered-list@3.30.3",
+      "type": "library",
+      "name": "@tiptap/extension-ordered-list",
+      "version": "3.30.3",
+      "scope": "required",
+      "description": "ordered list extension for tiptap",
+      "purl": "pkg:npm/%40tiptap/extension-ordered-list@3.30.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@tiptap/extension-ordered-list/-/extension-ordered-list-3.30.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/ueberdosis/tiptap"
+        },
+        {
+          "type": "website",
+          "url": "https://tiptap.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/ueberdosis/tiptap/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "95cb7f155f2f9bd63991915c1794d720cd7ca298ba9bb000906a0286018ffc0ecb61a95a9e25f55fa25ada3d77636d9974668ea0f4e077ca0a4595cfd7f9a268"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@tiptap/extension-paragraph@3.30.3",
+      "type": "library",
+      "name": "@tiptap/extension-paragraph",
+      "version": "3.30.3",
+      "scope": "required",
+      "description": "paragraph extension for tiptap",
+      "purl": "pkg:npm/%40tiptap/extension-paragraph@3.30.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@tiptap/extension-paragraph/-/extension-paragraph-3.30.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/ueberdosis/tiptap"
+        },
+        {
+          "type": "website",
+          "url": "https://tiptap.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/ueberdosis/tiptap/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "67d387097f5bd9b0dc303791dce0c21510321d3e5e3463b802c0c5780252fd74a2b5f7ccca3147b4e917972c99dfea481f1c57eb19145c0c1a2cc8f2013468d4"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@tiptap/extension-strike@3.30.3",
+      "type": "library",
+      "name": "@tiptap/extension-strike",
+      "version": "3.30.3",
+      "scope": "required",
+      "description": "strike extension for tiptap",
+      "purl": "pkg:npm/%40tiptap/extension-strike@3.30.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@tiptap/extension-strike/-/extension-strike-3.30.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/ueberdosis/tiptap"
+        },
+        {
+          "type": "website",
+          "url": "https://tiptap.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/ueberdosis/tiptap/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "7bd048f07cde8b6dc68e6632b17c4bf821eaddf2203a6dbd05b49431b617c53d9c27e4e4920269ec4bc77fbe2048004d304d2050dfa61b4a51479c1316838272"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@tiptap/extension-text@3.30.3",
+      "type": "library",
+      "name": "@tiptap/extension-text",
+      "version": "3.30.3",
+      "scope": "required",
+      "description": "text extension for tiptap",
+      "purl": "pkg:npm/%40tiptap/extension-text@3.30.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@tiptap/extension-text/-/extension-text-3.30.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/ueberdosis/tiptap"
+        },
+        {
+          "type": "website",
+          "url": "https://tiptap.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/ueberdosis/tiptap/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "261f19c88d072ce24e20f665e5ae574496d3b38a4051a918216099dc7bf7945f68b975bf0b46d8ebb5d053b6efe91beef001f30ecce12a4967399eb3d4d40f5d"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@tiptap/extension-underline@3.30.3",
+      "type": "library",
+      "name": "@tiptap/extension-underline",
+      "version": "3.30.3",
+      "scope": "required",
+      "description": "underline extension for tiptap",
+      "purl": "pkg:npm/%40tiptap/extension-underline@3.30.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@tiptap/extension-underline/-/extension-underline-3.30.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/ueberdosis/tiptap"
+        },
+        {
+          "type": "website",
+          "url": "https://tiptap.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/ueberdosis/tiptap/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "4e267e6f9db811ee0f3655be1cd9a4837c786ed4752ba6ed272f6912332e0dfd11c74d5469306f1e91e600147f0db6dc0b50ae662437ca52702cbfbdd0f684a0"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@tiptap/extensions@3.30.3",
+      "type": "library",
+      "name": "@tiptap/extensions",
+      "version": "3.30.3",
+      "scope": "required",
+      "description": "various extensions for tiptap",
+      "purl": "pkg:npm/%40tiptap/extensions@3.30.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@tiptap/extensions/-/extensions-3.30.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/ueberdosis/tiptap"
+        },
+        {
+          "type": "website",
+          "url": "https://tiptap.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/ueberdosis/tiptap/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "be283c66350bfcd1679e21156d80d88f650e21d93065585afbd9b215991a9d285e76f884de497b738b826377cc979127aa0c85232d9341229b83f8bdf71a73b4"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@tiptap/pm@3.30.3",
+      "type": "library",
+      "name": "@tiptap/pm",
+      "version": "3.30.3",
+      "scope": "required",
+      "description": "prosemirror wrapper package for tiptap",
+      "purl": "pkg:npm/%40tiptap/pm@3.30.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@tiptap/pm/-/pm-3.30.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/ueberdosis/tiptap"
+        },
+        {
+          "type": "website",
+          "url": "https://tiptap.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/ueberdosis/tiptap/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "56179aa8b00551ef8f0981201ee6ccf7a6753808a5b858628d0d82cb51a18a8ce8c66e4ecdebd268a86a9bc490d5519fcd9664a39f685234733a6bbcb41f327c"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@tiptap/react@3.30.3",
+      "type": "library",
+      "name": "@tiptap/react",
+      "version": "3.30.3",
+      "scope": "required",
+      "description": "React components for tiptap",
+      "purl": "pkg:npm/%40tiptap/react@3.30.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@tiptap/react/-/react-3.30.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/ueberdosis/tiptap"
+        },
+        {
+          "type": "website",
+          "url": "https://tiptap.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/ueberdosis/tiptap/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "8322bc517150966d978171329cdcf94b3b319d32ad741529fcf29e4dea85ae4fe6ecbf29d5e57e81c7402be6ab4d7fac96e6d74702d49b5957ac041746e89a4f"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@tiptap/starter-kit@3.30.3",
+      "type": "library",
+      "name": "@tiptap/starter-kit",
+      "version": "3.30.3",
+      "scope": "required",
+      "description": "starter kit for tiptap",
+      "purl": "pkg:npm/%40tiptap/starter-kit@3.30.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@tiptap/starter-kit/-/starter-kit-3.30.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/ueberdosis/tiptap"
+        },
+        {
+          "type": "website",
+          "url": "https://tiptap.dev"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/ueberdosis/tiptap/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "863e2b021028426fb0464f1e2cd4f22bec0af35f9ea5bba8e0ef4fbcf46fec6246c18c9c7a3fb150dee318ced39decbb1ae4d9a47a030aec0b283da7d681bea6"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@types/use-sync-external-store@0.0.6",
+      "type": "library",
+      "name": "@types/use-sync-external-store",
+      "version": "0.0.6",
+      "scope": "required",
+      "description": "TypeScript definitions for use-sync-external-store",
+      "purl": "pkg:npm/%40types/use-sync-external-store@0.0.6",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@types/use-sync-external-store/-/use-sync-external-store-0.0.6.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/DefinitelyTyped/DefinitelyTyped.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/use-sync-external-store"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "cc50c00feb65a5fdabe1ab2e1c48f45c7ea963a8b483935e0073e7fb5e70937055e8903af5e1111570b58321938439156b5cc2c8aaf98e8c75fb62db57f00c2e"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "aria-hidden@1.2.6",
+      "type": "library",
+      "name": "aria-hidden",
+      "version": "1.2.6",
+      "scope": "required",
+      "author": "Anton Korzunov <thekashey@gmail.com>",
+      "description": "Cast aria-hidden to everything, except...",
+      "purl": "pkg:npm/aria-hidden@1.2.6",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/aria-hidden/-/aria-hidden-1.2.6.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/theKashey/aria-hidden.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/theKashey/aria-hidden#readme"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "8a4dd9802f5d63f95855533ef8e212b1a6037a0d6d6f456d3f9b8bde8ba1d64a0639a50c0cfa5b1487a2e099058a659414f9fdd2c6cc34c5d000854e96760a24"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "caniuse-lite@1.0.30001810",
+      "type": "library",
+      "name": "caniuse-lite",
+      "version": "1.0.30001810",
+      "scope": "required",
+      "author": "Ben Briggs",
+      "description": "A smaller version of caniuse-db, with only the essentials!",
+      "purl": "pkg:npm/caniuse-lite@1.0.30001810",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/caniuse-lite/-/caniuse-lite-1.0.30001810.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "4c84d03d491acfe69593918be8d84e77093568468d4d20cfb06156ad3ba1286b634c5ef48cbfce86dd96e1ceab5d47b97eeec87b5f5521a8405c720889658d7a"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "CC-BY-4.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "class-variance-authority@0.7.1",
+      "type": "library",
+      "name": "class-variance-authority",
+      "version": "0.7.1",
+      "scope": "required",
+      "author": "Joe Bell (https://joebell.co.uk)",
+      "description": "Class Variance Authority 🧬",
+      "purl": "pkg:npm/class-variance-authority@0.7.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/class-variance-authority/-/class-variance-authority-0.7.1.tgz"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/joe-bell/cva#readme"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "29afbd4ebbadbfb1bc33a593e927a2456cfbf762b9a84a881841b35ca84013ac4e58063aa4f1fc53ef48637a0232fea4a9398bb2fed787fdb0d918a091e3ccb2"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "client-only@0.0.1",
+      "type": "library",
+      "name": "client-only",
+      "version": "0.0.1",
+      "scope": "required",
+      "description": "This is a marker package to indicate that a module can only be used in Client Components.",
+      "purl": "pkg:npm/client-only@0.0.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/client-only/-/client-only-0.0.1.tgz"
+        },
+        {
+          "type": "website",
+          "url": "https://reactjs.org/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "215dcebb48d233366b777a59e3c9cb913f4303b020d699cfcda8908695bb73745b72aab3bf3cd5bbe2fc81fa8ca7ff08336310b528aa682c6badc7eef08f2b30"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "clsx@2.1.1",
+      "type": "library",
+      "name": "clsx",
+      "version": "2.1.1",
+      "scope": "required",
+      "author": "Luke Edwards",
+      "description": "A tiny (239B) utility for constructing className strings conditionally.",
+      "purl": "pkg:npm/clsx@2.1.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/clsx/-/clsx-2.1.1.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "7989b441606d52b0566561b4777f3a386030d7a67df793e2395a3607b6e35926c779d1a5e5ed1959aabae6438681448d7ac1080e407d2126d383f24af5d84264"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "detect-node-es@1.1.0",
+      "type": "library",
+      "name": "detect-node-es",
+      "version": "1.1.0",
+      "scope": "required",
+      "author": "Ilya Kantor",
+      "description": "Detect Node.JS (as opposite to browser environment). ESM modification",
+      "purl": "pkg:npm/detect-node-es@1.1.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/detect-node-es/-/detect-node-es-1.1.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/thekashey/detect-node"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/thekashey/detect-node"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/thekashey/detect-node/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "ca9766254fd36c16f2d83c626eebfb64b5b706cd5012633b9c78c400d7e88492ef1345d5ba38ac9f5a8f25c67183ea83b9cb2bf9b3fa7cb0f5acf4b702127b11"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "fast-equals@5.4.1",
+      "type": "library",
+      "name": "fast-equals",
+      "version": "5.4.1",
+      "scope": "required",
+      "author": "Tony Quetano",
+      "description": "A blazing fast equality comparison, either shallow or deep",
+      "purl": "pkg:npm/fast-equals@5.4.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/fast-equals/-/fast-equals-5.4.1.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/planttheidea/fast-equals.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/planttheidea/fast-equals#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/planttheidea/fast-equals/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "0e394548ce4f93d70670bd2ae505e5eba786cf1d0deacccd81ab30c1ce59a61941a218d35494a71a023eac954e80e8bae6a5284270d93789c3aa2df7b9db7275"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "get-nonce@1.0.1",
+      "type": "library",
+      "name": "get-nonce",
+      "version": "1.0.1",
+      "scope": "required",
+      "author": "Anton Korzunov <thekashey@gmail.com>",
+      "description": "returns nonce",
+      "purl": "pkg:npm/get-nonce@1.0.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/get-nonce/-/get-nonce-1.0.1.tgz"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/theKashey/get-nonce"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "1498584680da89ab5f12450af072a589c9aeff7486143e75ab78ad2831a8493cac4090677ce7315391b19e113513ab2807be8c6d3d0c06d9ca26e5f2031fbde9"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "jsqr@1.4.0",
+      "type": "library",
+      "name": "jsqr",
+      "version": "1.4.0",
+      "scope": "required",
+      "description": "A pure javascript QR code reading library that takes in raw images and will locate, extract and parse any QR code found within.",
+      "purl": "pkg:npm/jsqr@1.4.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/jsqr/-/jsqr-1.4.0.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "7712e86fbabae578360efb2d624469918b662a6dac3c9f68161ae19ae753d5d66f34515396ba1a8b70164a92decbfc39bcc70b057460389b1b5e974df47cd4fc"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "linkifyjs@4.3.3",
+      "type": "library",
+      "name": "linkifyjs",
+      "version": "4.3.3",
+      "scope": "required",
+      "author": "Nick Frasser (https://nfrasser.com)",
+      "description": "Find URLs, email addresses, #hashtags and @mentions in plain-text strings, then convert them into HTML <a> links.",
+      "purl": "pkg:npm/linkifyjs@4.3.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/linkifyjs/-/linkifyjs-4.3.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/nfrasser/linkifyjs.git"
+        },
+        {
+          "type": "website",
+          "url": "https://linkify.js.org"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/nfrasser/linkifyjs/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "3fc6843f953f0f5fc895363639e62c12b77087d6c6b8b137d0d717b4a12381d1dc6a1bde428430336c9936c8a8407b16173d0feca2ae762b1baf30a0474b031e"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "lucide-react@0.469.0",
+      "type": "library",
+      "name": "lucide-react",
+      "version": "0.469.0",
+      "scope": "required",
+      "author": "Eric Fennis",
+      "description": "A Lucide icon library package for React applications",
+      "purl": "pkg:npm/lucide-react@0.469.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/lucide-react/-/lucide-react-0.469.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/lucide-icons/lucide.git"
+        },
+        {
+          "type": "website",
+          "url": "https://lucide.dev"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "dbcbef5279ca43f741c22090b70270ed06ae62713bc9dd82ca9e2d4d3269be0957e043296df95c74182b813a17da3ef507762fba02bf347dc119493e13fa7f17"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "next@15.5.23",
+      "type": "library",
+      "name": "next",
+      "version": "15.5.23",
+      "scope": "required",
+      "description": "The React Framework",
+      "purl": "pkg:npm/next@15.5.23",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/next/-/next-15.5.23.tgz"
+        },
+        {
+          "type": "website",
+          "url": "https://nextjs.org"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "1af77658a82fc485c21a8b71708d629bf51fdeb4b7277a191b0d20feeb2483a0150598721376806ee8e4616cd2df12e610f12d4cb7e469541428ad0a31348890"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "postcss@8.4.31",
+      "type": "library",
+      "name": "postcss",
+      "version": "8.4.31",
+      "scope": "required",
+      "author": "Andrey Sitnik <andrey@sitnik.ru>",
+      "description": "Tool for transforming styles with JS plugins",
+      "purl": "pkg:npm/postcss@8.4.31",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/postcss/-/postcss-8.4.31.tgz"
+        },
+        {
+          "type": "website",
+          "url": "https://postcss.org/"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/postcss/postcss/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "3d2d3c21ba226bd9adb3fdb2815dde2e96398219d471f2d5fc45d3396d44daa63124a186054b4d8cdefa1581e732cdfa4660119f8d5b0b40199a7fab474395a5"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "orderedmap@2.1.1",
+      "type": "library",
+      "name": "orderedmap",
+      "version": "2.1.1",
+      "scope": "required",
+      "author": "Marijn Haverbeke <marijn@haverbeke.berlin>",
+      "description": "Persistent ordered mapping from strings",
+      "purl": "pkg:npm/orderedmap@2.1.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/orderedmap/-/orderedmap-2.1.1.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/marijnh/orderedmap.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/marijnh/orderedmap#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/marijnh/orderedmap/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "4ef016c62d270ded63febb4c7167088fde3e15f7ba9fbce1a30df7878d122b19ac9a8cece9dcff7be11a8f299fa0570777bb31367f321ccf3cdfdba2c4c395ea"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "prosemirror-changeset@2.4.2",
+      "type": "library",
+      "name": "prosemirror-changeset",
+      "version": "2.4.2",
+      "scope": "required",
+      "description": "Distills a series of editing steps into deleted and added ranges",
+      "purl": "pkg:npm/prosemirror-changeset@2.4.2",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/prosemirror-changeset/-/prosemirror-changeset-2.4.2.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://code.haverbeke.berlin/prosemirror/prosemirror-changeset.git"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "56262b8cc4a0dd81625f022129a96ebbefe68b762bc6de8047cae2d78ba54da19c66d5ced424e197b03682fefdab1e5f4273b0f30a0ac32054daefbd3d50a6df"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "prosemirror-commands@1.7.2",
+      "type": "library",
+      "name": "prosemirror-commands",
+      "version": "1.7.2",
+      "scope": "required",
+      "description": "Editing commands for ProseMirror",
+      "purl": "pkg:npm/prosemirror-commands@1.7.2",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/prosemirror-commands/-/prosemirror-commands-1.7.2.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://code.haverbeke.berlin/prosemirror/prosemirror-commands.git"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "aba43ab33c6a76ef5777a11c74ab2a5e086ee6741d653a41e10f72774e1645ceff8edefaddefeb4fad0ec21d0bd46618f93e3aa39ac3fbd944377e9d652e37b7"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "prosemirror-dropcursor@1.8.3",
+      "type": "library",
+      "name": "prosemirror-dropcursor",
+      "version": "1.8.3",
+      "scope": "required",
+      "description": "Drop cursor plugin for ProseMirror",
+      "purl": "pkg:npm/prosemirror-dropcursor@1.8.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/prosemirror-dropcursor/-/prosemirror-dropcursor-1.8.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://code.haverbeke.berlin/prosemirror/prosemirror-dropcursor.git"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "16861bb0947c80af831a5aa1368136f4ba1adfc78864fcd04486f554c683341a28e0e2cfeaf5687ff8d1f2a158ffa5ef51de8386e83c3030879766bf87c4537d"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "prosemirror-gapcursor@1.4.1",
+      "type": "library",
+      "name": "prosemirror-gapcursor",
+      "version": "1.4.1",
+      "scope": "required",
+      "description": "ProseMirror plugin for cursors at normally impossible-to-reach positions",
+      "purl": "pkg:npm/prosemirror-gapcursor@1.4.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/prosemirror-gapcursor/-/prosemirror-gapcursor-1.4.1.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git://github.com/prosemirror/prosemirror-gapcursor.git"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "a4c7586849e334c4b0975d728c41ad81398b911d3c9bf565f898f8e37d7aee9f5e0771d540a85809ce20987543b0b3ce0df65f8ebfcc9a2aec7726738976d02b"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "prosemirror-history@1.5.0",
+      "type": "library",
+      "name": "prosemirror-history",
+      "version": "1.5.0",
+      "scope": "required",
+      "description": "Undo history for ProseMirror",
+      "purl": "pkg:npm/prosemirror-history@1.5.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/prosemirror-history/-/prosemirror-history-1.5.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git://github.com/prosemirror/prosemirror-history.git"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "ce5cd3887d3578a039e5401fd4c123b6cb097879c6c4ed23e0ae03a71fa09e65fd9fe4873650ea236a0ed4abf588f379075766e5fb258c27ea285f6714be8746"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "prosemirror-inputrules@1.5.1",
+      "type": "library",
+      "name": "prosemirror-inputrules",
+      "version": "1.5.1",
+      "scope": "required",
+      "description": "Automatic transforms on text input for ProseMirror",
+      "purl": "pkg:npm/prosemirror-inputrules@1.5.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/prosemirror-inputrules/-/prosemirror-inputrules-1.5.1.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git://github.com/prosemirror/prosemirror-inputrules.git"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "ef08f8b8c8ca69758043508383137336d47d025b2ec331df7451f5ca01070362871760ce11a5e5d4225f34f00a0a0f6a344878aee9bdef940b6828903f263a17"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "prosemirror-keymap@1.2.3",
+      "type": "library",
+      "name": "prosemirror-keymap",
+      "version": "1.2.3",
+      "scope": "required",
+      "description": "Keymap plugin for ProseMirror",
+      "purl": "pkg:npm/prosemirror-keymap@1.2.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/prosemirror-keymap/-/prosemirror-keymap-1.2.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git://github.com/prosemirror/prosemirror-keymap.git"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "e07b9c465a622ddd483d041736a7a8f35046b6463c022e6c98784a5bd8e33ca45cdb0408c64b20ec7975b5323621f4f607f2e05fa6df62f5f1129265eda2982b"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "prosemirror-model@1.25.11",
+      "type": "library",
+      "name": "prosemirror-model",
+      "version": "1.25.11",
+      "scope": "required",
+      "description": "ProseMirror's document model",
+      "purl": "pkg:npm/prosemirror-model@1.25.11",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/prosemirror-model/-/prosemirror-model-1.25.11.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://code.haverbeke.berlin/prosemirror/prosemirror-model.git"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "41683d4619e92e5a20026a77a7deae105ac4e6dc50a45ca7778be104010b93080e09642cfd7d320b3077fe1ac7aa23f07fdd511b92b25aaeb9e77cecf49a8839"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "prosemirror-schema-list@1.5.1",
+      "type": "library",
+      "name": "prosemirror-schema-list",
+      "version": "1.5.1",
+      "scope": "required",
+      "description": "List-related schema elements and commands for ProseMirror",
+      "purl": "pkg:npm/prosemirror-schema-list@1.5.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/prosemirror-schema-list/-/prosemirror-schema-list-1.5.1.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git://github.com/prosemirror/prosemirror-schema-list.git"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "f76ee5171feec3241a1b02712d60994648d71b4a78f0aa4c8fab9ea188aee095f4e461ae19c833032eb675f895f1e1597ed832054bcbc7be91b0c7b6d1f265f9"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "prosemirror-state@1.4.4",
+      "type": "library",
+      "name": "prosemirror-state",
+      "version": "1.4.4",
+      "scope": "required",
+      "description": "ProseMirror editor state",
+      "purl": "pkg:npm/prosemirror-state@1.4.4",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/prosemirror-state/-/prosemirror-state-1.4.4.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git://github.com/prosemirror/prosemirror-state.git"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "ea38981c7d822066c27e7c5d1db5d9d7683248563f7f3fee959137df71ba6cfa8867817e4d7a3d89f891f3a9c01e95a77e836339bde8e444a2ec9f14cf58d71f"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "prosemirror-tables@1.8.5",
+      "type": "library",
+      "name": "prosemirror-tables",
+      "version": "1.8.5",
+      "scope": "required",
+      "description": "ProseMirror's rowspan/colspan tables component",
+      "purl": "pkg:npm/prosemirror-tables@1.8.5",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/prosemirror-tables/-/prosemirror-tables-1.8.5.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/ProseMirror/prosemirror-tables.git"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "57fd1c0c2b072877bfb5f5a47829ad84d51c129d4854ede9eafc0df17b7013d3d940b01926281bc37428ada01d7c93e2af834a26d36f381f2860629197eb740f"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "prosemirror-transform@1.12.0",
+      "type": "library",
+      "name": "prosemirror-transform",
+      "version": "1.12.0",
+      "scope": "required",
+      "description": "ProseMirror document transformations",
+      "purl": "pkg:npm/prosemirror-transform@1.12.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/prosemirror-transform/-/prosemirror-transform-1.12.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git://github.com/prosemirror/prosemirror-transform.git"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "1b16e8c8de00308b281cdb73e6e7f6af646ee79d62e6159e08c0fa13621be04a20aa8b9bd0d7e59e26813d543832b184e7267c255f6d50783da9c6534eb70de3"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "prosemirror-view@1.42.3",
+      "type": "library",
+      "name": "prosemirror-view",
+      "version": "1.42.3",
+      "scope": "required",
+      "description": "ProseMirror's view component",
+      "purl": "pkg:npm/prosemirror-view@1.42.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/prosemirror-view/-/prosemirror-view-1.42.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://code.haverbeke.berlin/prosemirror/prosemirror-view.git"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "a1337b12d1fe0a9c3153d36bc04616774519e09531ee5d38f25e40d97a699b8a7feb48ac6582e7b61f50550982dd5448bddac8582c7065277e533efdd46df5ff"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "react@19.0.0",
+      "type": "library",
+      "name": "react",
+      "version": "19.0.0",
+      "scope": "required",
+      "description": "React is a JavaScript library for building user interfaces.",
+      "purl": "pkg:npm/react@19.0.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/react/-/react-19.0.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/facebook/react.git"
+        },
+        {
+          "type": "website",
+          "url": "https://react.dev/"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "57c0159e63c8202896a467e6e862f3091fd6e455cb7211e8a78d16e275c199d94471e875eab08df0ef0b3569b96e1e57517f757e1ecaa40f96d1380c2a6813a5"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "react-dom@19.0.0",
+      "type": "library",
+      "name": "react-dom",
+      "version": "19.0.0",
+      "scope": "required",
+      "description": "React package for working with the DOM.",
+      "purl": "pkg:npm/react-dom@19.0.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/react-dom/-/react-dom-19.0.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/facebook/react.git"
+        },
+        {
+          "type": "website",
+          "url": "https://react.dev/"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/facebook/react/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "e06579b07146d1eff4003e17fb24b2e9425dde3565d6236c34776969dd2a840049d75b704b74d3067b1eaac2aeaca72c36a08415e18bdee2e954286920edd07d"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "react-remove-scroll@2.7.2",
+      "type": "library",
+      "name": "react-remove-scroll",
+      "version": "2.7.2",
+      "scope": "required",
+      "author": "Anton Korzunov <thekashey@gmail.com>",
+      "description": "Disables scroll outside of `children` node.",
+      "purl": "pkg:npm/react-remove-scroll@2.7.2",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/react-remove-scroll/-/react-remove-scroll-2.7.2.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "22a6fd3630824ede877febce74d21919d4e21f5412aabdbb1ff124f6cbff6bdee07ee788ff9875b37c918b59e783331468e393a229f9748d5d5ca757885faed1"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "react-remove-scroll-bar@2.3.8",
+      "type": "library",
+      "name": "react-remove-scroll-bar",
+      "version": "2.3.8",
+      "scope": "required",
+      "author": "Anton Korzunov <thekashey@gmail.com>",
+      "description": "Removes body scroll without content _shake_",
+      "purl": "pkg:npm/react-remove-scroll-bar@2.3.8",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/react-remove-scroll-bar/-/react-remove-scroll-bar-2.3.8.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "f6bfb28bdfa6814df700a723e886d3f684423bbf16ae24a3eadfdc17c0d605927d68e18f393103bdd503cf51702a29bb4175b0987aad7479d125f840c441b8e9"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "react-style-singleton@2.2.3",
+      "type": "library",
+      "name": "react-style-singleton",
+      "version": "2.2.3",
+      "scope": "required",
+      "author": "Anton Korzunov (thekashey@gmail.com)",
+      "description": "Just create a single stylesheet...",
+      "purl": "pkg:npm/react-style-singleton@2.2.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/react-style-singleton/-/react-style-singleton-2.2.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/theKashey/react-style-singleton"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/theKashey/react-style-singleton#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/theKashey/react-style-singleton/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "6fa8d2bf1bd59f2a6d0222e36e458b13f94e9d1e257d3b43025f9e502ed1672f9041673ac11cc8576084eb106e3260f1736a888a1b430990f934f38597b7d105"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "rope-sequence@1.3.4",
+      "type": "library",
+      "name": "rope-sequence",
+      "version": "1.3.4",
+      "scope": "required",
+      "author": "Marijn Haverbeke <marijn@haverbeke.berlin>",
+      "description": "Rope-based persistent sequence type",
+      "purl": "pkg:npm/rope-sequence@1.3.4",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/rope-sequence/-/rope-sequence-1.3.4.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/marijnh/rope-sequence.git"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "513e440ded9cbb613fe8ee22814af93d216cdb79efbee9227161f1e869ce3e51c08a261bccdb824500ae89474725072a29a94b2a5ad82678d8d32486b173505d"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "scheduler@0.25.0",
+      "type": "library",
+      "name": "scheduler",
+      "version": "0.25.0",
+      "scope": "required",
+      "description": "Cooperative scheduler for the browser environment.",
+      "purl": "pkg:npm/scheduler@0.25.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/scheduler/-/scheduler-0.25.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/facebook/react.git"
+        },
+        {
+          "type": "website",
+          "url": "https://react.dev/"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/facebook/react/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "c4556ebb5d6387ec5c3bb24e00624d39795df3f4dc1072bfe028adb8151e51be61ab124b8fd62e7a6004baf9bd810ffea605d87db42ea8092262efaeed812c34"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "semver@7.8.5",
+      "type": "library",
+      "name": "semver",
+      "version": "7.8.5",
+      "scope": "optional",
+      "author": "GitHub Inc.",
+      "description": "The semantic version parser used by npm.",
+      "purl": "pkg:npm/semver@7.8.5",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/semver/-/semver-7.8.5.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/npm/node-semver.git"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "63bfca0ec6fc2e3a28669c1aa86cae94ee8342592c8029dc7211c693eb19218e1206f52870c044147e54af57c8e1d57e26f974c3a723bee71a222e34a6e462a0"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "sharp@0.34.5",
+      "type": "library",
+      "name": "sharp",
+      "version": "0.34.5",
+      "scope": "optional",
+      "author": "Lovell Fuller <npm@lovell.info>",
+      "description": "High performance Node.js image processing, the fastest module to resize JPEG, PNG, WebP, GIF, AVIF and TIFF images",
+      "purl": "pkg:npm/sharp@0.34.5",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/sharp/-/sharp-0.34.5.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git://github.com/lovell/sharp.git"
+        },
+        {
+          "type": "website",
+          "url": "https://sharp.pixelplumbing.com"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "3aef48e45b7d58d7026d7ad4f5c3203c17022bc2e2c0ba9c6f2c16dede280d5dfb9f5a73a6e34bb1888057c78e0e78dbb509520f067671411e433e04e781e5b6"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "styled-jsx@5.1.6",
+      "type": "library",
+      "name": "styled-jsx",
+      "version": "5.1.6",
+      "scope": "required",
+      "description": "Full CSS support for JSX without compromises",
+      "purl": "pkg:npm/styled-jsx@5.1.6",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/styled-jsx/-/styled-jsx-5.1.6.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "a925720d378ca2d76f418a0758b346c111491c2fa2f99bdd051628b0e1600be5a0d6fc787eb376fd11bf340ed262aaaf28d2dfdfd3f62d2440da9bba9f45d864"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "tailwind-merge@2.6.1",
+      "type": "library",
+      "name": "tailwind-merge",
+      "version": "2.6.1",
+      "scope": "required",
+      "author": "Dany Castillo",
+      "description": "Merge Tailwind CSS classes without style conflicts",
+      "purl": "pkg:npm/tailwind-merge@2.6.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/tailwind-merge/-/tailwind-merge-2.6.1.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/dcastil/tailwind-merge.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/dcastil/tailwind-merge"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/dcastil/tailwind-merge/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "3a8ead1dda59b06a64286f3c1c9f11475ae0fd17671244047cca04936c755d1237175031794fa28d15e9895505e146cb7dcc71446c3a4db50834a61d595b104d"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "use-callback-ref@1.3.3",
+      "type": "library",
+      "name": "use-callback-ref",
+      "version": "1.3.3",
+      "scope": "required",
+      "author": "theKashey <thekashey@gmail.com>",
+      "description": "The same useRef, but with callback",
+      "purl": "pkg:npm/use-callback-ref@1.3.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/use-callback-ref/-/use-callback-ref-1.3.3.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "8d02f79519e871a16dbb7574d094e8633ff8424356b30c628c368254d6518914cedc74032ec76ed59b66214bd5e323e9fabbd69b98f4cb44c6fd2eb572e8a34e"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "use-sidecar@1.1.3",
+      "type": "library",
+      "name": "use-sidecar",
+      "version": "1.1.3",
+      "scope": "required",
+      "author": "theKashey <thekashey@gmail.com>",
+      "description": "Sidecar code splitting utils",
+      "purl": "pkg:npm/use-sidecar@1.1.3",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/use-sidecar/-/use-sidecar-1.1.3.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/theKashey/use-sidecar"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/theKashey/use-sidecar"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "15e770d1a66f921ca7a0f625039597acc080326fa7496759b7a973250ece93c4ba43e56c1e61e94569dd55127c05ed196e47cf7392d1607fb95ebcd770478b45"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "use-sync-external-store@1.6.0",
+      "type": "library",
+      "name": "use-sync-external-store",
+      "version": "1.6.0",
+      "scope": "required",
+      "description": "Backwards compatible shim for React's useSyncExternalStore. Works with any React that supports hooks.",
+      "purl": "pkg:npm/use-sync-external-store@1.6.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/use-sync-external-store/-/use-sync-external-store-1.6.0.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/facebook/react.git"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "3e9e864b018ffcdacf22bc551402243907b2c3c9457a73878a34169144eb0efac5e002eaca53f60bf28291e4bd76950cdcabd84508676b9bedec82fde7e650f7"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "w3c-keyname@2.2.8",
+      "type": "library",
+      "name": "w3c-keyname",
+      "version": "2.2.8",
+      "scope": "required",
+      "author": "Marijn Haverbeke <marijn@haverbeke.berlin>",
+      "description": "Get a KeyboardEvent.key-style string from an event",
+      "purl": "pkg:npm/w3c-keyname@2.2.8",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/w3c-keyname/-/w3c-keyname-2.2.8.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/marijnh/w3c-keyname.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/marijnh/w3c-keyname#readme"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/marijnh/w3c-keyname/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "769a2306136c08d37b4fcd939bb936e80e86f4c2f7364843b27c3d9ff7a8c52465541078084b4843f29308b2361707f76ad6925d1858164422dd29671703ef3d"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "hopik4kids-admin@0.1.0",
+      "dependsOn": [
+        "@radix-ui/react-dialog@1.1.23",
+        "@radix-ui/react-label@2.1.15",
+        "@radix-ui/react-slot@1.3.3",
+        "@radix-ui/react-tooltip@1.2.16",
+        "@tiptap/extension-image@3.30.3",
+        "@tiptap/extension-link@3.30.3",
+        "@tiptap/pm@3.30.3",
+        "@tiptap/react@3.30.3",
+        "@tiptap/starter-kit@3.30.3",
+        "class-variance-authority@0.7.1",
+        "clsx@2.1.1",
+        "jsqr@1.4.0",
+        "lucide-react@0.469.0",
+        "next@15.5.23",
+        "react@19.0.0",
+        "react-dom@19.0.0",
+        "tailwind-merge@2.6.1"
+      ]
+    },
+    {
+      "ref": "@emnapi/runtime@1.11.3",
+      "dependsOn": []
+    },
+    {
+      "ref": "@floating-ui/core@1.8.0",
+      "dependsOn": [
+        "@floating-ui/utils@0.2.12"
+      ]
+    },
+    {
+      "ref": "@floating-ui/dom@1.8.0",
+      "dependsOn": [
+        "@floating-ui/core@1.8.0",
+        "@floating-ui/utils@0.2.12"
+      ]
+    },
+    {
+      "ref": "@floating-ui/react-dom@2.1.9",
+      "dependsOn": [
+        "react@19.0.0",
+        "react-dom@19.0.0",
+        "@floating-ui/dom@1.8.0"
+      ]
+    },
+    {
+      "ref": "@floating-ui/utils@0.2.12",
+      "dependsOn": []
+    },
+    {
+      "ref": "@img/colour@1.1.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "@img/sharp-darwin-arm64@0.34.5",
+      "dependsOn": [
+        "@img/sharp-libvips-darwin-arm64@1.2.4"
+      ]
+    },
+    {
+      "ref": "@img/sharp-libvips-darwin-arm64@1.2.4",
+      "dependsOn": []
+    },
+    {
+      "ref": "@next/env@15.5.23",
+      "dependsOn": []
+    },
+    {
+      "ref": "@next/swc-darwin-arm64@15.5.23",
+      "dependsOn": []
+    },
+    {
+      "ref": "@radix-ui/primitive@1.1.7",
+      "dependsOn": []
+    },
+    {
+      "ref": "@radix-ui/react-arrow@1.1.15",
+      "dependsOn": [
+        "react@19.0.0",
+        "react-dom@19.0.0",
+        "@radix-ui/react-primitive@2.1.10"
+      ]
+    },
+    {
+      "ref": "@radix-ui/react-compose-refs@1.1.5",
+      "dependsOn": [
+        "react@19.0.0"
+      ]
+    },
+    {
+      "ref": "@radix-ui/react-context@1.2.2",
+      "dependsOn": [
+        "react@19.0.0"
+      ]
+    },
+    {
+      "ref": "@radix-ui/react-dialog@1.1.23",
+      "dependsOn": [
+        "react@19.0.0",
+        "react-dom@19.0.0",
+        "aria-hidden@1.2.6",
+        "react-remove-scroll@2.7.2",
+        "@radix-ui/primitive@1.1.7",
+        "@radix-ui/react-compose-refs@1.1.5",
+        "@radix-ui/react-context@1.2.2",
+        "@radix-ui/react-focus-guards@1.1.6",
+        "@radix-ui/react-focus-scope@1.1.16",
+        "@radix-ui/react-id@1.1.4",
+        "@radix-ui/react-portal@1.1.17",
+        "@radix-ui/react-presence@1.1.10",
+        "@radix-ui/react-primitive@2.1.10",
+        "@radix-ui/react-slot@1.3.3",
+        "@radix-ui/react-use-controllable-state@1.2.6",
+        "@radix-ui/react-use-layout-effect@1.1.4",
+        "@radix-ui/react-dismissable-layer@1.1.19"
+      ]
+    },
+    {
+      "ref": "@radix-ui/react-dismissable-layer@1.1.19",
+      "dependsOn": [
+        "react@19.0.0",
+        "react-dom@19.0.0",
+        "@radix-ui/primitive@1.1.7",
+        "@radix-ui/react-compose-refs@1.1.5",
+        "@radix-ui/react-primitive@2.1.10",
+        "@radix-ui/react-use-callback-ref@1.1.4",
+        "@radix-ui/react-use-effect-event@0.0.5"
+      ]
+    },
+    {
+      "ref": "@radix-ui/react-focus-guards@1.1.6",
+      "dependsOn": [
+        "react@19.0.0"
+      ]
+    },
+    {
+      "ref": "@radix-ui/react-focus-scope@1.1.16",
+      "dependsOn": [
+        "react@19.0.0",
+        "react-dom@19.0.0",
+        "@radix-ui/react-compose-refs@1.1.5",
+        "@radix-ui/react-primitive@2.1.10",
+        "@radix-ui/react-use-callback-ref@1.1.4"
+      ]
+    },
+    {
+      "ref": "@radix-ui/react-id@1.1.4",
+      "dependsOn": [
+        "react@19.0.0",
+        "@radix-ui/react-use-layout-effect@1.1.4"
+      ]
+    },
+    {
+      "ref": "@radix-ui/react-label@2.1.15",
+      "dependsOn": [
+        "react@19.0.0",
+        "react-dom@19.0.0",
+        "@radix-ui/react-primitive@2.1.10"
+      ]
+    },
+    {
+      "ref": "@radix-ui/react-popper@1.3.7",
+      "dependsOn": [
+        "react@19.0.0",
+        "react-dom@19.0.0",
+        "@floating-ui/react-dom@2.1.9",
+        "@radix-ui/react-arrow@1.1.15",
+        "@radix-ui/react-compose-refs@1.1.5",
+        "@radix-ui/react-context@1.2.2",
+        "@radix-ui/react-primitive@2.1.10",
+        "@radix-ui/react-use-callback-ref@1.1.4",
+        "@radix-ui/react-use-rect@1.1.4",
+        "@radix-ui/react-use-layout-effect@1.1.4",
+        "@radix-ui/rect@1.1.3",
+        "@radix-ui/react-use-size@1.1.4"
+      ]
+    },
+    {
+      "ref": "@radix-ui/react-portal@1.1.17",
+      "dependsOn": [
+        "react@19.0.0",
+        "react-dom@19.0.0",
+        "@radix-ui/react-primitive@2.1.10",
+        "@radix-ui/react-use-layout-effect@1.1.4"
+      ]
+    },
+    {
+      "ref": "@radix-ui/react-presence@1.1.10",
+      "dependsOn": [
+        "react@19.0.0",
+        "react-dom@19.0.0",
+        "@radix-ui/react-use-layout-effect@1.1.4"
+      ]
+    },
+    {
+      "ref": "@radix-ui/react-primitive@2.1.10",
+      "dependsOn": [
+        "react@19.0.0",
+        "react-dom@19.0.0",
+        "@radix-ui/react-slot@1.3.3"
+      ]
+    },
+    {
+      "ref": "@radix-ui/react-slot@1.3.3",
+      "dependsOn": [
+        "react@19.0.0",
+        "@radix-ui/react-compose-refs@1.1.5"
+      ]
+    },
+    {
+      "ref": "@radix-ui/react-tooltip@1.2.16",
+      "dependsOn": [
+        "react@19.0.0",
+        "react-dom@19.0.0",
+        "@radix-ui/primitive@1.1.7",
+        "@radix-ui/react-compose-refs@1.1.5",
+        "@radix-ui/react-context@1.2.2",
+        "@radix-ui/react-dismissable-layer@1.1.19",
+        "@radix-ui/react-id@1.1.4",
+        "@radix-ui/react-popper@1.3.7",
+        "@radix-ui/react-portal@1.1.17",
+        "@radix-ui/react-presence@1.1.10",
+        "@radix-ui/react-primitive@2.1.10",
+        "@radix-ui/react-slot@1.3.3",
+        "@radix-ui/react-use-controllable-state@1.2.6",
+        "@radix-ui/react-use-layout-effect@1.1.4",
+        "@radix-ui/react-visually-hidden@1.2.11"
+      ]
+    },
+    {
+      "ref": "@radix-ui/react-use-callback-ref@1.1.4",
+      "dependsOn": [
+        "react@19.0.0"
+      ]
+    },
+    {
+      "ref": "@radix-ui/react-use-controllable-state@1.2.6",
+      "dependsOn": [
+        "react@19.0.0",
+        "@radix-ui/primitive@1.1.7",
+        "@radix-ui/react-use-effect-event@0.0.5",
+        "@radix-ui/react-use-layout-effect@1.1.4"
+      ]
+    },
+    {
+      "ref": "@radix-ui/react-use-effect-event@0.0.5",
+      "dependsOn": [
+        "react@19.0.0",
+        "@radix-ui/react-use-layout-effect@1.1.4"
+      ]
+    },
+    {
+      "ref": "@radix-ui/react-use-layout-effect@1.1.4",
+      "dependsOn": [
+        "react@19.0.0"
+      ]
+    },
+    {
+      "ref": "@radix-ui/react-use-rect@1.1.4",
+      "dependsOn": [
+        "react@19.0.0",
+        "@radix-ui/rect@1.1.3"
+      ]
+    },
+    {
+      "ref": "@radix-ui/react-use-size@1.1.4",
+      "dependsOn": [
+        "react@19.0.0",
+        "@radix-ui/react-use-layout-effect@1.1.4"
+      ]
+    },
+    {
+      "ref": "@radix-ui/react-visually-hidden@1.2.11",
+      "dependsOn": [
+        "react@19.0.0",
+        "react-dom@19.0.0",
+        "@radix-ui/react-primitive@2.1.10"
+      ]
+    },
+    {
+      "ref": "@radix-ui/rect@1.1.3",
+      "dependsOn": []
+    },
+    {
+      "ref": "@swc/helpers@0.5.15",
+      "dependsOn": []
+    },
+    {
+      "ref": "@tiptap/core@3.30.3",
+      "dependsOn": [
+        "@tiptap/pm@3.30.3"
+      ]
+    },
+    {
+      "ref": "@tiptap/extension-blockquote@3.30.3",
+      "dependsOn": [
+        "@tiptap/core@3.30.3",
+        "@tiptap/pm@3.30.3"
+      ]
+    },
+    {
+      "ref": "@tiptap/extension-bold@3.30.3",
+      "dependsOn": [
+        "@tiptap/core@3.30.3"
+      ]
+    },
+    {
+      "ref": "@tiptap/extension-bubble-menu@3.30.3",
+      "dependsOn": [
+        "@tiptap/core@3.30.3",
+        "@tiptap/pm@3.30.3",
+        "@floating-ui/dom@1.8.0"
+      ]
+    },
+    {
+      "ref": "@tiptap/extension-bullet-list@3.30.3",
+      "dependsOn": [
+        "@tiptap/extension-list@3.30.3"
+      ]
+    },
+    {
+      "ref": "@tiptap/extension-code@3.30.3",
+      "dependsOn": [
+        "@tiptap/core@3.30.3"
+      ]
+    },
+    {
+      "ref": "@tiptap/extension-code-block@3.30.3",
+      "dependsOn": [
+        "@tiptap/core@3.30.3",
+        "@tiptap/pm@3.30.3"
+      ]
+    },
+    {
+      "ref": "@tiptap/extension-document@3.30.3",
+      "dependsOn": [
+        "@tiptap/core@3.30.3"
+      ]
+    },
+    {
+      "ref": "@tiptap/extension-dropcursor@3.30.3",
+      "dependsOn": [
+        "@tiptap/extensions@3.30.3"
+      ]
+    },
+    {
+      "ref": "@tiptap/extension-floating-menu@3.30.3",
+      "dependsOn": [
+        "@floating-ui/dom@1.8.0",
+        "@tiptap/core@3.30.3",
+        "@tiptap/pm@3.30.3"
+      ]
+    },
+    {
+      "ref": "@tiptap/extension-gapcursor@3.30.3",
+      "dependsOn": [
+        "@tiptap/extensions@3.30.3"
+      ]
+    },
+    {
+      "ref": "@tiptap/extension-hard-break@3.30.3",
+      "dependsOn": [
+        "@tiptap/core@3.30.3"
+      ]
+    },
+    {
+      "ref": "@tiptap/extension-heading@3.30.3",
+      "dependsOn": [
+        "@tiptap/core@3.30.3"
+      ]
+    },
+    {
+      "ref": "@tiptap/extension-horizontal-rule@3.30.3",
+      "dependsOn": [
+        "@tiptap/core@3.30.3",
+        "@tiptap/pm@3.30.3"
+      ]
+    },
+    {
+      "ref": "@tiptap/extension-image@3.30.3",
+      "dependsOn": [
+        "@tiptap/core@3.30.3"
+      ]
+    },
+    {
+      "ref": "@tiptap/extension-italic@3.30.3",
+      "dependsOn": [
+        "@tiptap/core@3.30.3"
+      ]
+    },
+    {
+      "ref": "@tiptap/extension-link@3.30.3",
+      "dependsOn": [
+        "@tiptap/core@3.30.3",
+        "@tiptap/pm@3.30.3",
+        "linkifyjs@4.3.3"
+      ]
+    },
+    {
+      "ref": "@tiptap/extension-list@3.30.3",
+      "dependsOn": [
+        "@tiptap/core@3.30.3",
+        "@tiptap/pm@3.30.3"
+      ]
+    },
+    {
+      "ref": "@tiptap/extension-list-item@3.30.3",
+      "dependsOn": [
+        "@tiptap/extension-list@3.30.3"
+      ]
+    },
+    {
+      "ref": "@tiptap/extension-list-keymap@3.30.3",
+      "dependsOn": [
+        "@tiptap/extension-list@3.30.3"
+      ]
+    },
+    {
+      "ref": "@tiptap/extension-ordered-list@3.30.3",
+      "dependsOn": [
+        "@tiptap/extension-list@3.30.3"
+      ]
+    },
+    {
+      "ref": "@tiptap/extension-paragraph@3.30.3",
+      "dependsOn": [
+        "@tiptap/core@3.30.3"
+      ]
+    },
+    {
+      "ref": "@tiptap/extension-strike@3.30.3",
+      "dependsOn": [
+        "@tiptap/core@3.30.3"
+      ]
+    },
+    {
+      "ref": "@tiptap/extension-text@3.30.3",
+      "dependsOn": [
+        "@tiptap/core@3.30.3"
+      ]
+    },
+    {
+      "ref": "@tiptap/extension-underline@3.30.3",
+      "dependsOn": [
+        "@tiptap/core@3.30.3"
+      ]
+    },
+    {
+      "ref": "@tiptap/extensions@3.30.3",
+      "dependsOn": [
+        "@tiptap/core@3.30.3",
+        "@tiptap/pm@3.30.3"
+      ]
+    },
+    {
+      "ref": "@tiptap/pm@3.30.3",
+      "dependsOn": [
+        "prosemirror-changeset@2.4.2",
+        "prosemirror-commands@1.7.2",
+        "prosemirror-dropcursor@1.8.3",
+        "prosemirror-gapcursor@1.4.1",
+        "prosemirror-history@1.5.0",
+        "prosemirror-inputrules@1.5.1",
+        "prosemirror-keymap@1.2.3",
+        "prosemirror-model@1.25.11",
+        "prosemirror-schema-list@1.5.1",
+        "prosemirror-state@1.4.4",
+        "prosemirror-tables@1.8.5",
+        "prosemirror-transform@1.12.0",
+        "prosemirror-view@1.42.3"
+      ]
+    },
+    {
+      "ref": "@tiptap/react@3.30.3",
+      "dependsOn": [
+        "react@19.0.0",
+        "react-dom@19.0.0",
+        "@tiptap/core@3.30.3",
+        "@tiptap/pm@3.30.3",
+        "@types/use-sync-external-store@0.0.6",
+        "fast-equals@5.4.1",
+        "use-sync-external-store@1.6.0",
+        "@tiptap/extension-bubble-menu@3.30.3",
+        "@tiptap/extension-floating-menu@3.30.3"
+      ]
+    },
+    {
+      "ref": "@tiptap/starter-kit@3.30.3",
+      "dependsOn": [
+        "@tiptap/core@3.30.3",
+        "@tiptap/extension-blockquote@3.30.3",
+        "@tiptap/extension-bold@3.30.3",
+        "@tiptap/extension-bullet-list@3.30.3",
+        "@tiptap/extension-code@3.30.3",
+        "@tiptap/extension-code-block@3.30.3",
+        "@tiptap/extension-document@3.30.3",
+        "@tiptap/extension-dropcursor@3.30.3",
+        "@tiptap/extension-gapcursor@3.30.3",
+        "@tiptap/extension-hard-break@3.30.3",
+        "@tiptap/extension-heading@3.30.3",
+        "@tiptap/extension-italic@3.30.3",
+        "@tiptap/extension-horizontal-rule@3.30.3",
+        "@tiptap/extension-list@3.30.3",
+        "@tiptap/extension-link@3.30.3",
+        "@tiptap/extension-list-item@3.30.3",
+        "@tiptap/extension-list-keymap@3.30.3",
+        "@tiptap/extension-ordered-list@3.30.3",
+        "@tiptap/extension-strike@3.30.3",
+        "@tiptap/extension-paragraph@3.30.3",
+        "@tiptap/extension-underline@3.30.3",
+        "@tiptap/extension-text@3.30.3",
+        "@tiptap/extensions@3.30.3",
+        "@tiptap/pm@3.30.3"
+      ]
+    },
+    {
+      "ref": "@types/use-sync-external-store@0.0.6",
+      "dependsOn": []
+    },
+    {
+      "ref": "aria-hidden@1.2.6",
+      "dependsOn": []
+    },
+    {
+      "ref": "caniuse-lite@1.0.30001810",
+      "dependsOn": []
+    },
+    {
+      "ref": "class-variance-authority@0.7.1",
+      "dependsOn": [
+        "clsx@2.1.1"
+      ]
+    },
+    {
+      "ref": "client-only@0.0.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "clsx@2.1.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "detect-node-es@1.1.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "fast-equals@5.4.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "get-nonce@1.0.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "jsqr@1.4.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "linkifyjs@4.3.3",
+      "dependsOn": []
+    },
+    {
+      "ref": "lucide-react@0.469.0",
+      "dependsOn": [
+        "react@19.0.0"
+      ]
+    },
+    {
+      "ref": "next@15.5.23",
+      "dependsOn": [
+        "react@19.0.0",
+        "react-dom@19.0.0",
+        "@next/env@15.5.23",
+        "@swc/helpers@0.5.15",
+        "caniuse-lite@1.0.30001810",
+        "postcss@8.4.31",
+        "styled-jsx@5.1.6",
+        "sharp@0.34.5",
+        "@next/swc-darwin-arm64@15.5.23"
+      ]
+    },
+    {
+      "ref": "postcss@8.4.31",
+      "dependsOn": []
+    },
+    {
+      "ref": "orderedmap@2.1.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "prosemirror-changeset@2.4.2",
+      "dependsOn": [
+        "prosemirror-transform@1.12.0"
+      ]
+    },
+    {
+      "ref": "prosemirror-commands@1.7.2",
+      "dependsOn": [
+        "prosemirror-model@1.25.11",
+        "prosemirror-transform@1.12.0",
+        "prosemirror-state@1.4.4"
+      ]
+    },
+    {
+      "ref": "prosemirror-dropcursor@1.8.3",
+      "dependsOn": [
+        "prosemirror-state@1.4.4",
+        "prosemirror-view@1.42.3",
+        "prosemirror-transform@1.12.0"
+      ]
+    },
+    {
+      "ref": "prosemirror-gapcursor@1.4.1",
+      "dependsOn": [
+        "prosemirror-keymap@1.2.3",
+        "prosemirror-model@1.25.11",
+        "prosemirror-state@1.4.4",
+        "prosemirror-view@1.42.3"
+      ]
+    },
+    {
+      "ref": "prosemirror-history@1.5.0",
+      "dependsOn": [
+        "prosemirror-state@1.4.4",
+        "prosemirror-transform@1.12.0",
+        "prosemirror-view@1.42.3",
+        "rope-sequence@1.3.4"
+      ]
+    },
+    {
+      "ref": "prosemirror-inputrules@1.5.1",
+      "dependsOn": [
+        "prosemirror-state@1.4.4",
+        "prosemirror-transform@1.12.0"
+      ]
+    },
+    {
+      "ref": "prosemirror-keymap@1.2.3",
+      "dependsOn": [
+        "w3c-keyname@2.2.8",
+        "prosemirror-state@1.4.4"
+      ]
+    },
+    {
+      "ref": "prosemirror-model@1.25.11",
+      "dependsOn": [
+        "orderedmap@2.1.1"
+      ]
+    },
+    {
+      "ref": "prosemirror-schema-list@1.5.1",
+      "dependsOn": [
+        "prosemirror-model@1.25.11",
+        "prosemirror-transform@1.12.0",
+        "prosemirror-state@1.4.4"
+      ]
+    },
+    {
+      "ref": "prosemirror-state@1.4.4",
+      "dependsOn": [
+        "prosemirror-model@1.25.11",
+        "prosemirror-transform@1.12.0",
+        "prosemirror-view@1.42.3"
+      ]
+    },
+    {
+      "ref": "prosemirror-tables@1.8.5",
+      "dependsOn": [
+        "prosemirror-keymap@1.2.3",
+        "prosemirror-model@1.25.11",
+        "prosemirror-state@1.4.4",
+        "prosemirror-transform@1.12.0",
+        "prosemirror-view@1.42.3"
+      ]
+    },
+    {
+      "ref": "prosemirror-transform@1.12.0",
+      "dependsOn": [
+        "prosemirror-model@1.25.11"
+      ]
+    },
+    {
+      "ref": "prosemirror-view@1.42.3",
+      "dependsOn": [
+        "prosemirror-model@1.25.11",
+        "prosemirror-state@1.4.4",
+        "prosemirror-transform@1.12.0"
+      ]
+    },
+    {
+      "ref": "react@19.0.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "react-dom@19.0.0",
+      "dependsOn": [
+        "react@19.0.0",
+        "scheduler@0.25.0"
+      ]
+    },
+    {
+      "ref": "react-remove-scroll@2.7.2",
+      "dependsOn": [
+        "react@19.0.0",
+        "react-remove-scroll-bar@2.3.8",
+        "react-style-singleton@2.2.3",
+        "use-callback-ref@1.3.3",
+        "use-sidecar@1.1.3"
+      ]
+    },
+    {
+      "ref": "react-remove-scroll-bar@2.3.8",
+      "dependsOn": [
+        "react@19.0.0",
+        "react-style-singleton@2.2.3"
+      ]
+    },
+    {
+      "ref": "react-style-singleton@2.2.3",
+      "dependsOn": [
+        "react@19.0.0",
+        "get-nonce@1.0.1"
+      ]
+    },
+    {
+      "ref": "rope-sequence@1.3.4",
+      "dependsOn": []
+    },
+    {
+      "ref": "scheduler@0.25.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "semver@7.8.5",
+      "dependsOn": []
+    },
+    {
+      "ref": "sharp@0.34.5",
+      "dependsOn": [
+        "@img/colour@1.1.0",
+        "semver@7.8.5",
+        "@img/sharp-darwin-arm64@0.34.5",
+        "@img/sharp-libvips-darwin-arm64@1.2.4"
+      ]
+    },
+    {
+      "ref": "styled-jsx@5.1.6",
+      "dependsOn": [
+        "react@19.0.0",
+        "client-only@0.0.1"
+      ]
+    },
+    {
+      "ref": "tailwind-merge@2.6.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "use-callback-ref@1.3.3",
+      "dependsOn": [
+        "react@19.0.0"
+      ]
+    },
+    {
+      "ref": "use-sidecar@1.1.3",
+      "dependsOn": [
+        "react@19.0.0",
+        "detect-node-es@1.1.0"
+      ]
+    },
+    {
+      "ref": "use-sync-external-store@1.6.0",
+      "dependsOn": [
+        "react@19.0.0"
+      ]
+    },
+    {
+      "ref": "w3c-keyname@2.2.8",
+      "dependsOn": []
+    }
+  ]
+}
