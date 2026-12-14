@@ -2,7 +2,11 @@ package cz.hopik4kids.cms.familyapp.web.dto;
 
 import java.time.Instant;
 
-/** Mobile {@code Redemption}. */
+/**
+ * Mobile {@code Redemption}. {@code pickupCode} ({@code XXXX-XXXX}) is shown under the QR for typing in;
+ * like {@code pickupToken} it is only set while the pickup is pending.
+ */
 public record RedemptionDto(String id, String rewardId, String familyId, String status, int pointsSpent,
-                            Instant createdAt, String code, String pickupToken, Instant pickupDeadline) {
+                            Instant createdAt, String code, String pickupToken, Instant pickupDeadline,
+                            String pickupCode) {
 }

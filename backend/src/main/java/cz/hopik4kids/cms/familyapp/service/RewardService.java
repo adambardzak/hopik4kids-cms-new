@@ -120,6 +120,7 @@ public class RewardService {
             rawToken = TokenGenerator.randomToken(); // 256 bits, URL-safe
             red.setPickupTokenHash(TokenGenerator.hash(rawToken));
             red.setPickupToken(rawToken);
+            assignPickupCode(red, redemptions);
             int days = r.getPickupDays() != null ? r.getPickupDays() : defaultPickupDays;
             red.setPickupDeadline(now.plus(Duration.ofDays(days)));
         }
@@ -142,6 +143,20 @@ public class RewardService {
         return toDto(red);
     }
 
+    /** Fresh short code, unique among pending pickups (retries on the rare collision; DB index is the backstop). */
+    public static void assignPickupCode(Redemption red, RedemptionRepository redemptions) {
+        for (int attempt = 0; attempt < 10; attempt++) {
+            String code = PickupCodes.generate();
+            String hash = PickupCodes.hash(code);
+            if (!redemptions.existsByPickupCodeHashAndStatus(hash, RedemptionStatus.PENDING_PICKUP)) {
+                red.setPickupCode(code);
+                red.setPickupCodeHash(hash);
+                return;
+            }
+        }
+        throw new IllegalStateException("Could not generate a unique pickup code");
+    }
+
     RewardDto toDto(Reward r) {
         return new RewardDto(r.getId(), r.getType().name().toLowerCase(Locale.ROOT), r.getTitle(), r.getDescription(),
                 mediaUrls.url(r.getImageMediaId()), r.getPricePoints(), r.getSponsorId(), effectiveStock(r),
@@ -161,6 +176,6 @@ public class RewardService {
         boolean pending = r.getStatus() == RedemptionStatus.PENDING_PICKUP;
         return new RedemptionDto(r.getId(), r.getRewardId(), r.getFamilyId(), r.getStatus().name().toLowerCase(Locale.ROOT),
                 r.getPointsSpent(), r.getCreatedAt(), r.getCode(), pending ? r.getPickupToken() : null,
-                r.getPickupDeadline());
+                r.getPickupDeadline(), pending ? PickupCodes.display(r.getPickupCode()) : null);
     }
 }

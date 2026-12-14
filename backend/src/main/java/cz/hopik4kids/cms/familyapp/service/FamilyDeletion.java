@@ -99,6 +99,8 @@ public class FamilyDeletion {
             r.setFamilyId(null);
             r.setPickupToken(null);
             r.setPickupTokenHash(null);
+            r.setPickupCode(null);
+            r.setPickupCodeHash(null);
             redemptions.save(r);
         }
         redemptions.flush();

@@ -27,7 +27,7 @@ public class AdminPickupController {
 
     @PostMapping("/pickups/scan")
     public PickupRow scan(@RequestBody ScanRequest req) {
-        return pickups.scan(req.token());
+        return pickups.scan(req.token(), req.code());
     }
 
     @PostMapping("/redemptions/{id}/hand-over")
@@ -37,7 +37,9 @@ public class AdminPickupController {
 
     @GetMapping("/redemptions")
     public PageResponse<PickupRow> list(@RequestParam(required = false) String status,
-                                        @RequestParam(required = false) String kindergartenId) {
-        return PageResponse.ofAll(pickups.list(status, kindergartenId));
+                                        @RequestParam(required = false) String kindergartenId,
+                                        @RequestParam(required = false) Integer page,
+                                        @RequestParam(required = false) Integer pageSize) {
+        return pickups.list(status, kindergartenId, page, pageSize);
     }
 }

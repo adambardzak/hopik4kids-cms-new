@@ -44,6 +44,14 @@ public class Redemption extends BaseEntity {
     @Column(name = "pickup_token", columnDefinition = "text")
     private String pickupToken;
 
+    /** Short code (normalised, no dash), AES-GCM encrypted; the app shows it under the QR. */
+    @Convert(converter = EncryptedStringConverter.class)
+    @Column(name = "pickup_code", columnDefinition = "text")
+    private String pickupCode;
+
+    @Column(name = "pickup_code_hash", length = 64)
+    private String pickupCodeHash;
+
     @Column(name = "pickup_deadline")
     private Instant pickupDeadline;
 
@@ -144,5 +152,21 @@ public class Redemption extends BaseEntity {
 
     public void setReminderSentAt(Instant reminderSentAt) {
         this.reminderSentAt = reminderSentAt;
+    }
+
+    public String getPickupCode() {
+        return pickupCode;
+    }
+
+    public void setPickupCode(String pickupCode) {
+        this.pickupCode = pickupCode;
+    }
+
+    public String getPickupCodeHash() {
+        return pickupCodeHash;
+    }
+
+    public void setPickupCodeHash(String pickupCodeHash) {
+        this.pickupCodeHash = pickupCodeHash;
     }
 }

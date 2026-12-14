@@ -3,6 +3,8 @@ package cz.hopik4kids.cms.familyapp.repository;
 import cz.hopik4kids.cms.familyapp.domain.Redemption;
 import cz.hopik4kids.cms.familyapp.domain.RedemptionStatus;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -17,6 +19,25 @@ public interface RedemptionRepository extends JpaRepository<Redemption, String> 
     List<Redemption> findByFamilyIdOrderByCreatedAtDesc(String familyId);
 
     Optional<Redemption> findByPickupTokenHash(String pickupTokenHash);
+
+    /** Codes are unique only among pending pickups, so the lookup is limited to them. */
+    Optional<Redemption> findByPickupCodeHashAndStatus(String pickupCodeHash, RedemptionStatus status);
+
+    boolean existsByPickupCodeHashAndStatus(String pickupCodeHash, RedemptionStatus status);
+
+    List<Redemption> findByStatusAndPickupCodeHashIsNull(RedemptionStatus status);
+
+    Page<Redemption> findByStatusOrderByCreatedAtDesc(RedemptionStatus status, Pageable pageable);
+
+    /** Redemptions of families with a child in a class of the kindergarten. */
+    @Query(value = "select r from Redemption r where r.status = :status and exists (select c.id from AppChild c,"
+            + " KindergartenClass k where c.familyId = r.familyId and k.id = c.classId and k.locationId = :kg)"
+            + " order by r.createdAt desc",
+            countQuery = "select count(r) from Redemption r where r.status = :status and exists (select c.id"
+                    + " from AppChild c, KindergartenClass k where c.familyId = r.familyId and k.id = c.classId"
+                    + " and k.locationId = :kg)")
+    Page<Redemption> findByStatusAndKindergarten(@Param("status") RedemptionStatus status, @Param("kg") String kindergartenId,
+                                                 Pageable pageable);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from Redemption r where r.id = :id")
@@ -33,10 +54,6 @@ public interface RedemptionRepository extends JpaRepository<Redemption, String> 
     List<Redemption> findPickupsToRemind(@Param("now") Instant now, @Param("until") Instant until);
 
     long countByStatus(RedemptionStatus status);
-
-    List<Redemption> findTop500ByStatusOrderByCreatedAtDesc(RedemptionStatus status);
-
-    List<Redemption> findTop500ByOrderByCreatedAtDesc();
 
     long countByRewardId(String rewardId);
 }

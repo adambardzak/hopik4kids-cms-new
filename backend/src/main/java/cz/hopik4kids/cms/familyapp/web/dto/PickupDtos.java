@@ -9,10 +9,12 @@ public final class PickupDtos {
     private PickupDtos() {
     }
 
-    public record ScanRequest(String token) {
+    /** Either the QR {@code token} or the short {@code code} ({@code XXXX-XXXX}, case/dashes ignored). */
+    public record ScanRequest(String token, String code) {
     }
 
-    public record ChildInfo(String nickname, String className, String kindergartenName) {
+    public record ChildInfo(String nickname, String className, String kindergartenName, String kindergartenId,
+                            String classId) {
     }
 
     /** {@code parentEmails} is null for trainers. */
