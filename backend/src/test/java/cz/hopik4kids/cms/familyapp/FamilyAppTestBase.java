@@ -53,6 +53,7 @@ abstract class FamilyAppTestBase {
     @Autowired protected LocationRepository locations;
     @Autowired protected KindergartenClassRepository classes;
     @Autowired protected LoginRateLimiter rateLimiter;
+    @Autowired protected cz.hopik4kids.cms.familyapp.service.PickupScanLimiter scanLimiter;
     @Autowired protected JwtService jwtService;
     @Autowired protected UserRepository users;
 
@@ -61,6 +62,7 @@ abstract class FamilyAppTestBase {
     @BeforeEach
     void baseSetUp() {
         rateLimiter.reset();
+        scanLimiter.reset();
         when(emailService.send(anyString(), anyString(), anyString())).thenReturn(true);
     }
 

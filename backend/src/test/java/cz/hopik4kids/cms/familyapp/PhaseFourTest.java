@@ -39,6 +39,17 @@ class PhaseFourTest extends ChallengeTestSupport {
         return read(mvc.perform(get("/app/api/me").header("Authorization", bearer(token)))).at("/family/id").asText();
     }
 
+    private JsonNode boardEntry(String token, String scope, String id) throws Exception {
+        JsonNode rows = read(mvc.perform(get("/app/api/leaderboard").param("scope", scope)
+                .header("Authorization", bearer(token))).andExpect(status().isOk()));
+        for (JsonNode n : rows) {
+            if (n.get("id").asText().equals(id)) {
+                return n;
+            }
+        }
+        return null;
+    }
+
     private void addChild(String token, Location kg, String classId) throws Exception {
         mvc.perform(post("/app/api/me/children").header("Authorization", bearer(token)).contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(new NewChildRequest("Kuba", "fox", kg.getId(), classId))))
@@ -61,17 +72,19 @@ class PhaseFourTest extends ChallengeTestSupport {
                 .header("Authorization", bearer(adminJwt())).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"delta\":500,\"note\":\"bonus\"}")).andExpect(status().isCreated());
 
-        JsonNode classes = read(mvc.perform(get("/app/api/leaderboard").param("scope", "class")
-                .header("Authorization", bearer(active))).andExpect(status().isOk()));
-        JsonNode mine = null;
-        for (JsonNode n : classes) {
-            if (n.get("id").asText().equals(cls.getId())) {
-                mine = n;
-            }
+        // One active family is below the privacy threshold (3): the class and kindergarten are hidden.
+        assertThat(boardEntry(active, "class", cls.getId())).isNull();
+        assertThat(boardEntry(active, "kindergarten", kg.getId())).isNull();
+
+        for (int i = 0; i < 2; i++) {
+            String more = signIn(uniqueEmail());
+            addChild(more, kg, cls.getId());
+            upload(more, List.of(day(today, 2_000, 0))).andExpect(status().isNoContent());
         }
+        JsonNode mine = boardEntry(active, "class", cls.getId());
         assertThat(mine).isNotNull();
         assertThat(mine.get("score").asLong()).isEqualTo(30);
-        assertThat(mine.get("activeFamilies").asInt()).isEqualTo(1);
+        assertThat(mine.get("activeFamilies").asInt()).isEqualTo(3);  // the inactive family isn't counted
         assertThat(mine.get("kindergartenName").asText()).isEqualTo(kg.getName());
         assertThat(mine.get("scope").asText()).isEqualTo("class");
         assertThat(mine.fieldNames()).toIterable().containsExactlyInAnyOrder(

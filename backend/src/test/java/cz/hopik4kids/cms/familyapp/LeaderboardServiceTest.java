@@ -23,7 +23,7 @@ import static org.mockito.Mockito.when;
 class LeaderboardServiceTest {
 
     private final FamilyActivityQueries queries = mock(FamilyActivityQueries.class);
-    private final LeaderboardService service = new LeaderboardService(queries);
+    private final LeaderboardService service = new LeaderboardService(queries, 1);
 
     @BeforeEach
     void setUp() {
@@ -65,6 +65,24 @@ class LeaderboardServiceTest {
         assertThat(rows).extracting(LeaderboardEntryDto::activeFamilies).containsExactly(4, 3);
         assertThat(rows).extracting(LeaderboardEntryDto::rank).containsExactly(1, 2);
         assertThat(rows.get(0).kindergartenName()).isNull();
+    }
+
+    @Test
+    void smallGroupsAreHiddenButStillCountForTheirKindergarten() {
+        LeaderboardService strict = new LeaderboardService(queries, 2);
+
+        // C and E have one active family each → hidden; A and B stay, still tied.
+        List<LeaderboardEntryDto> classes = strict.leaderboard("class", Instant.now());
+        assertThat(classes).extracting(LeaderboardEntryDto::id).containsExactly("A", "B");
+        assertThat(classes).extracting(LeaderboardEntryDto::rank).containsExactly(1, 1);
+
+        // kg2 still averages f4 (class C), f5 (class E) and f7 (hidden class D): 110 / 3 ≈ 37.
+        List<LeaderboardEntryDto> kgs = strict.leaderboard("kindergarten", Instant.now());
+        assertThat(kgs).extracting(LeaderboardEntryDto::score).containsExactly(50L, 37L);
+        assertThat(kgs).extracting(LeaderboardEntryDto::activeFamilies).containsExactly(4, 3);
+
+        assertThat(new LeaderboardService(queries, 4).leaderboard("kindergarten", Instant.now()))
+                .extracting(LeaderboardEntryDto::id).containsExactly("kg1");
     }
 
     @Test
