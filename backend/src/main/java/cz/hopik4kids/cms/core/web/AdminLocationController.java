@@ -9,6 +9,7 @@ import cz.hopik4kids.cms.kernel.web.ApiException;
 import cz.hopik4kids.cms.kernel.web.EnumParser;
 import cz.hopik4kids.cms.kernel.web.PageResponse;
 import cz.hopik4kids.cms.usersrbac.service.AuditService;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -74,7 +75,16 @@ public class AdminLocationController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable String id) {
         Location l = find(id);
-        locations.delete(l);
+        try {
+            locations.delete(l);
+            locations.flush();
+        } catch (DataIntegrityViolationException e) {
+            // Still referenced elsewhere (e.g. family-app classes); the FK would otherwise surface as a 500.
+            String detail = String.valueOf(e.getMostSpecificCause().getMessage());
+            throw ApiException.conflict("LOCATION_IN_USE", detail.contains("kindergarten_class")
+                    ? "Školka má třídy v rodinné aplikaci. Nejdřív je smaž, nebo školku v aplikaci jen skryj."
+                    : "Místo se ještě někde používá, proto ho nejde smazat.");
+        }
         audit.record("delete", "Location", id);
     }
 
