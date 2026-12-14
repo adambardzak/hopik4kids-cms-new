@@ -13,4 +13,8 @@ public interface AppParentRepository extends JpaRepository<AppParent, String> {
     List<AppParent> findByFamilyIdOrderByCreatedAtAsc(String familyId);
 
     long countByFamilyId(String familyId);
+
+    List<AppParent> findTop50ByEmailContainingOrderByEmailAsc(String emailPart);
+
+    List<AppParent> findTop50ByOrderByCreatedAtDesc();
 }
