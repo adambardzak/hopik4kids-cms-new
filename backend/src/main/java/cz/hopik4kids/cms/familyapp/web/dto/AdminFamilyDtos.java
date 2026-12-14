@@ -19,12 +19,19 @@ public final class AdminFamilyDtos {
                            String kindergartenId, String kindergartenName) {
     }
 
+    /** {@code createdByName}: name of the admin who made an adjustment (from app_user). */
     public record LedgerRow(String id, int delta, String reason, String challengeId, String challengeTitle,
-                            String redemptionId, String note, String createdBy, Instant createdAt) {
+                            String redemptionId, String note, String createdBy, Instant createdAt,
+                            String createdByName) {
     }
 
+    /**
+     * {@code challengeType} steps|distance|manual and {@code goalKind} total|daily|manual tell the UI what
+     * {@code current}/{@code target} mean: steps, meters, days that hit {@code dailyTarget}, or 0/1.
+     */
     public record ProgressRow(String challengeId, String challengeTitle, String status, int current, int target,
-                              Integer completedDays, Instant completedAt) {
+                              Integer completedDays, Instant completedAt, String challengeType, String goalKind,
+                              Integer dailyTarget, Integer requiredDays) {
     }
 
     public record FamilyDetail(String id, Instant createdAt, boolean leaderboardOptIn, String publicNickname,

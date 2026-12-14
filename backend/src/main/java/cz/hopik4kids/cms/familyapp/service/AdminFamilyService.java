@@ -22,18 +22,20 @@ import cz.hopik4kids.cms.familyapp.web.dto.AdminFamilyDtos.ParentRow;
 import cz.hopik4kids.cms.familyapp.web.dto.AdminFamilyDtos.ProgressRow;
 import cz.hopik4kids.cms.kernel.web.ApiException;
 import cz.hopik4kids.cms.kernel.web.SecurityUtils;
+import cz.hopik4kids.cms.kernel.web.PageResponse;
+import cz.hopik4kids.cms.usersrbac.domain.User;
+import cz.hopik4kids.cms.usersrbac.repository.UserRepository;
 import cz.hopik4kids.cms.usersrbac.service.AuditService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
 
 /** Admin "Rodiny" (docs/family-app.md §6): search, detail, points adjustment, deletion. */
 @Service
@@ -52,12 +54,13 @@ public class AdminFamilyService {
     private final PointsService points;
     private final FamilyDeletion deletion;
     private final AuditService audit;
+    private final UserRepository users;
 
     public AdminFamilyService(AppFamilyRepository families, AppParentRepository parents, AppChildRepository children,
                               KindergartenClassRepository classes, LocationRepository locations,
                               ChallengeRepository challenges, ChallengeProgressRepository progress,
                               PointsLedgerRepository ledger, PointsService points, FamilyDeletion deletion,
-                              AuditService audit) {
+                              AuditService audit, UserRepository users) {
         this.families = families;
         this.parents = parents;
         this.children = children;
@@ -69,20 +72,30 @@ public class AdminFamilyService {
         this.points = points;
         this.deletion = deletion;
         this.audit = audit;
+        this.users = users;
     }
 
-    /** By e-mail substring (case-insensitive); without a query the 50 newest families. */
+    /**
+     * Families whose parent e-mail contains {@code email} (case-insensitive in SQL), newest first.
+     * {@code page} is 1-based; {@code pageSize} 1..200 (default 50).
+     */
     @Transactional(readOnly = true)
-    public List<FamilyRow> search(String email) {
-        String q = email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
-        List<AppParent> hits = q.isEmpty() ? parents.findTop50ByOrderByCreatedAtDesc()
-                : parents.findTop50ByEmailContainingOrderByEmailAsc(q);
-        Set<String> familyIds = new LinkedHashSet<>();
-        hits.forEach(p -> familyIds.add(p.getFamilyId()));
-        return familyIds.stream().map(families::findById).flatMap(Optional::stream)
+    public PageResponse<FamilyRow> search(String email, Integer page, Integer pageSize) {
+        int size = pageSize == null ? 50 : Math.max(1, Math.min(200, pageSize));
+        int pg = page == null ? 1 : Math.max(1, page);
+        String q = email == null ? "" : email.trim();
+        PageRequest req = PageRequest.of(pg - 1, size);
+        Page<AppFamily> result = q.isEmpty() ? families.findAllByOrderByCreatedAtDesc(req)
+                : families.searchByParentEmail(likeEscape(q), req);
+        List<FamilyRow> items = result.getContent().stream()
                 .map(f -> new FamilyRow(f.getId(), emails(f.getId()), (int) children.countByFamilyId(f.getId()),
                         ledger.balance(f.getId()), f.getCreatedAt()))
                 .toList();
+        return new PageResponse<>(items, result.getTotalElements(), pg, size);
+    }
+
+    private static String likeEscape(String q) {
+        return q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     @Transactional(readOnly = true)
@@ -103,16 +116,19 @@ public class AdminFamilyService {
         List<LedgerRow> ledgerRows = ledger.findByFamilyIdOrderByCreatedAtDesc(id).stream()
                 .map(e -> new LedgerRow(e.getId(), e.getDelta(), e.getReason().name().toLowerCase(Locale.ROOT),
                         e.getChallengeId(), title.apply(e.getChallengeId()), e.getRedemptionId(), e.getNote(),
-                        e.getCreatedBy(), e.getCreatedAt()))
+                        e.getCreatedBy(), e.getCreatedAt(), userName(e.getCreatedBy())))
                 .toList();
         Instant now = Instant.now();
         List<ProgressRow> progressRows = progress.findByFamilyIdOrderByCreatedAtDesc(id).stream()
                 .map(p -> {
-                    var dto = challenges.findById(p.getChallengeId())
-                            .map(c -> ChallengeService.toDto(c, id, p, now)).orElse(null);
-                    return new ProgressRow(p.getChallengeId(), title.apply(p.getChallengeId()),
-                            dto == null ? p.getStatus().name().toLowerCase(Locale.ROOT) : dto.status(),
-                            p.getCurrent(), p.getTarget(), p.getCompletedDays(), p.getCompletedAt());
+                    Challenge c = challenges.findById(p.getChallengeId()).orElse(null);
+                    String status = c == null ? p.getStatus().name().toLowerCase(Locale.ROOT)
+                            : ChallengeService.toDto(c, id, p, now).status();
+                    return new ProgressRow(p.getChallengeId(), c == null ? null : c.getTitle(), status,
+                            p.getCurrent(), p.getTarget(), p.getCompletedDays(), p.getCompletedAt(),
+                            c == null ? null : c.getType().name().toLowerCase(Locale.ROOT),
+                            c == null ? null : c.getGoalKind().name().toLowerCase(Locale.ROOT),
+                            c == null ? null : c.getDailyTarget(), c == null ? null : c.getRequiredDays());
                 })
                 .toList();
         return new FamilyDetail(f.getId(), f.getCreatedAt(), f.isLeaderboardOptIn(), f.getPublicNickname(),
@@ -137,7 +153,7 @@ public class AdminFamilyService {
         audit.record("familyapp.points.adjust", "AppFamily", familyId,
                 "{\"delta\":" + delta + ",\"ledgerId\":\"" + e.getId() + "\"}");
         return new LedgerRow(e.getId(), e.getDelta(), e.getReason().name().toLowerCase(Locale.ROOT), null, null,
-                null, e.getNote(), e.getCreatedBy(), e.getCreatedAt());
+                null, e.getNote(), e.getCreatedBy(), e.getCreatedAt(), userName(e.getCreatedBy()));
     }
 
     @Transactional
@@ -145,6 +161,10 @@ public class AdminFamilyService {
         families.lockById(familyId).orElseThrow(() -> ApiException.notFound("Rodina nenalezena"));
         deletion.deleteFamily(familyId);
         audit.record("familyapp.family.delete", "AppFamily", familyId);
+    }
+
+    private String userName(String userId) {
+        return userId == null ? null : users.findById(userId).map(User::getName).orElse(null);
     }
 
     private List<String> emails(String familyId) {

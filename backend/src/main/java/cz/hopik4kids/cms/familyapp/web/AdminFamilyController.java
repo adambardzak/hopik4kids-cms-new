@@ -31,8 +31,10 @@ public class AdminFamilyController {
     }
 
     @GetMapping
-    public PageResponse<FamilyRow> search(@RequestParam(required = false) String email) {
-        return PageResponse.ofAll(service.search(email));
+    public PageResponse<FamilyRow> search(@RequestParam(required = false) String email,
+                                          @RequestParam(required = false) Integer page,
+                                          @RequestParam(required = false) Integer pageSize) {
+        return service.search(email, page, pageSize);
     }
 
     @GetMapping("/{id}")
