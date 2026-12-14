@@ -72,6 +72,10 @@ app:
     daily-points-cap: ${FAMILY_DAILY_POINTS_CAP:100}
     # Days to pick up a physical reward (phase 3).
     pickup-days: ${FAMILY_PICKUP_DAYS:14}
+    # Admin scans (QR or short code) per user per minute.
+    pickup-scan-per-minute: ${FAMILY_PICKUP_SCAN_PER_MINUTE:30}
+    # Leaderboard hides classes/kindergartens with fewer active families (privacy).
+    leaderboard-min-families: ${FAMILY_LEADERBOARD_MIN_FAMILIES:3}
     # Nightly job that marks unfinished challenges failed after their grace period (Europe/Prague).
     fail-job-cron: ${FAMILY_FAIL_JOB_CRON:0 30 2 * * *}
     # Nightly job that expires unclaimed physical rewards and refunds their points (§4.5).

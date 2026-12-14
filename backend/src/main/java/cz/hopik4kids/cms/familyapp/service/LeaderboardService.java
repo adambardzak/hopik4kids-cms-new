@@ -3,6 +3,7 @@ package cz.hopik4kids.cms.familyapp.service;
 import cz.hopik4kids.cms.familyapp.service.FamilyActivityQueries.Membership;
 import cz.hopik4kids.cms.familyapp.web.dto.LeaderboardEntryDto;
 import cz.hopik4kids.cms.kernel.web.ApiException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,16 +21,21 @@ import java.util.Set;
  * Leaderboard (docs/family-app.md §4.9). Score of a class or kindergarten = challenge points earned in
  * the current Prague calendar month, averaged over its <b>active</b> families, rounded to a whole number,
  * so big kindergartens don't win by size alone. A family counts once in every distinct class (and
- * kindergarten) its children are in. Groups without an active family are left out. Equal scores share
- * a rank (1, 1, 3). Families are never listed.
+ * kindergarten) its children are in. Privacy: a class or kindergarten with fewer active families than
+ * {@code app.family.leaderboard-min-families} (default 3) is not shown, so one family's points can't be
+ * read off; its families still count for their kindergarten. Equal scores share a rank (1, 1, 3).
+ * Families are never listed.
  */
 @Service
 public class LeaderboardService {
 
     private final FamilyActivityQueries queries;
+    private final int minFamilies;
 
-    public LeaderboardService(FamilyActivityQueries queries) {
+    public LeaderboardService(FamilyActivityQueries queries,
+                              @Value("${app.family.leaderboard-min-families:3}") int minFamilies) {
         this.queries = queries;
+        this.minFamilies = Math.max(1, minFamilies);
     }
 
     @Transactional(readOnly = true)
@@ -61,7 +67,8 @@ public class LeaderboardService {
             }
         }
 
-        List<Group> sorted = new ArrayList<>(groups.values());
+        List<Group> sorted = new ArrayList<>(groups.values().stream()
+                .filter(g -> g.families.size() >= minFamilies).toList());
         sorted.sort(Comparator.comparingLong(Group::score).reversed()
                 .thenComparing(Comparator.comparingInt((Group g) -> g.families.size()).reversed())
                 .thenComparing(g -> g.name == null ? "" : g.name));
