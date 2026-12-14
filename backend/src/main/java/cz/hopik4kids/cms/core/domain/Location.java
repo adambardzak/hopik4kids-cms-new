@@ -35,6 +35,14 @@ public class Location extends BaseEntity {
     @Column(columnDefinition = "text")
     private String note;
 
+    /** Offered in the family mobile app (docs/family-app.md §2). */
+    @Column(name = "in_family_app", nullable = false)
+    private boolean inFamilyApp;
+
+    /** City shown next to the kindergarten name in the family app. */
+    @Column
+    private String city;
+
     public String getName() {
         return name;
     }
@@ -89,5 +97,21 @@ public class Location extends BaseEntity {
 
     public void setNote(String note) {
         this.note = note;
+    }
+
+    public boolean isInFamilyApp() {
+        return inFamilyApp;
+    }
+
+    public void setInFamilyApp(boolean inFamilyApp) {
+        this.inFamilyApp = inFamilyApp;
+    }
+
+    public String getCity() {
+        return city;
+    }
+
+    public void setCity(String city) {
+        this.city = city;
     }
 }
