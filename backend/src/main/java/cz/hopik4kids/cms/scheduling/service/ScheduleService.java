@@ -60,7 +60,12 @@ public class ScheduleService {
                     .map(ScheduleEntryDto::withoutContacts)
                     .toList();
         }
-        return forRange(from, to, locationId, SecurityUtils.isPrivileged(), SecurityUtils.currentUserId());
+        if (SecurityUtils.isPrivileged()) {
+            return forRange(from, to, locationId, true, SecurityUtils.currentUserId());
+        }
+        // Trainers/brigádníci: the whole schedule (not only programs they are tied to), minus admin-only
+        // events; venue contacts only for programs they work on.
+        return build(from, to, locationId, false, SecurityUtils.currentUserId(), true);
     }
 
     /**
@@ -70,6 +75,11 @@ public class ScheduleService {
     @Transactional(readOnly = true)
     public List<ScheduleEntryDto> forRange(LocalDate from, LocalDate to, String locationId,
                                            boolean privileged, String userId) {
+        return build(from, to, locationId, privileged, userId, false);
+    }
+
+    private List<ScheduleEntryDto> build(LocalDate from, LocalDate to, String locationId,
+                                         boolean privileged, String userId, boolean wholeSchedule) {
         // Cap the range to avoid unbounded expansion (prd §11 performance).
         if (from == null || to == null || from.isAfter(to)) {
             throw ApiException.badRequest("INVALID_RANGE", "Neplatné datumové rozmezí");
@@ -94,6 +104,7 @@ public class ScheduleService {
         // (prd §7.5) — so a brigádník sees the schedule of lessons they are attending, not only
         // programs where they are a permanent trainer. Owner/admin see all internally visible.
         List<Program> source;
+        Set<String> mineIds = new HashSet<>();
         if (privileged) {
             source = programs.findInternallyVisibleWithLocation();
         } else {
@@ -109,7 +120,8 @@ public class ScheduleService {
                 }
                 programs.findByIdWithLocation(pid).ifPresent(p -> byId.put(p.getId(), p));
             }
-            source = new ArrayList<>(byId.values());
+            mineIds.addAll(byId.keySet());
+            source = wholeSchedule ? programs.findInternallyVisibleWithLocation() : new ArrayList<>(byId.values());
         }
 
         for (Program p : source) {
@@ -200,7 +212,7 @@ public class ScheduleService {
                 continue;
             }
             // Trainers only see overrides for their programs (or program-less one-offs stay visible to all).
-            if (!privileged && p != null
+            if (!privileged && !wholeSchedule && p != null
                     && !programs.isTrainerAssigned(p.getId(), userId)) {
                 continue;
             }
@@ -253,6 +265,11 @@ public class ScheduleService {
         entries.sort(Comparator
                 .comparing(ScheduleEntryDto::date)
                 .thenComparing(e -> e.startTime() == null ? "" : e.startTime()));
+        if (wholeSchedule && !privileged) {
+            return entries.stream()
+                    .map(e -> e.programId() != null && !mineIds.contains(e.programId()) ? e.withoutContacts() : e)
+                    .toList();
+        }
         return entries;
     }
 
