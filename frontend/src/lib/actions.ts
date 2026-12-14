@@ -2,7 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { api, ApiRequestError } from "@/lib/api";
-import type { AdminChallengeInput, SchoolContractInput, WaitlistEntry } from "@/lib/types";
+import type {
+  AdminChallengeInput,
+  AdminRewardInput,
+  AdminSponsorInput,
+  PickupRow,
+  SchoolContractInput,
+  WaitlistEntry,
+} from "@/lib/types";
 
 export interface ActionResult {
   ok: boolean;
@@ -209,6 +216,74 @@ export async function adjustFamilyPoints(familyId: string, delta: number, note: 
 
 export async function deleteFamily(familyId: string): Promise<ActionResult> {
   return run(() => api(`/admin/api/family-app/families/${familyId}`, { method: "DELETE" }), FAMILIES_PATH);
+}
+
+const REWARDS_PATH = "/admin/aplikace/odmeny";
+const SPONSORS_PATH = "/admin/aplikace/sponzori";
+const PICKUP_PATH = "/admin/aplikace/vydej";
+
+export async function saveReward(id: string | null, body: AdminRewardInput): Promise<ActionResult> {
+  return run(
+    () =>
+      id
+        ? api(`/admin/api/family-app/rewards/${id}`, { method: "PUT", body })
+        : api(`/admin/api/family-app/rewards`, { method: "POST", body }),
+    REWARDS_PATH,
+  );
+}
+
+export async function deleteReward(id: string): Promise<ActionResult> {
+  return run(() => api(`/admin/api/family-app/rewards/${id}`, { method: "DELETE" }), REWARDS_PATH);
+}
+
+export async function saveSponsor(id: string | null, body: AdminSponsorInput): Promise<ActionResult> {
+  const res = await run(
+    () =>
+      id
+        ? api(`/admin/api/family-app/sponsors/${id}`, { method: "PUT", body })
+        : api(`/admin/api/family-app/sponsors`, { method: "POST", body }),
+    SPONSORS_PATH,
+  );
+  if (res.ok) revalidatePath(REWARDS_PATH); // rewards show sponsor names
+  return res;
+}
+
+export async function deleteSponsor(id: string): Promise<ActionResult> {
+  return run(() => api(`/admin/api/family-app/sponsors/${id}`, { method: "DELETE" }), SPONSORS_PATH);
+}
+
+export interface PickupResult extends ActionResult {
+  row?: PickupRow;
+  /** Backend error code, e.g. NOT_FOUND for an unknown QR. */
+  code?: string;
+}
+
+async function pickupCall(fn: () => Promise<PickupRow>): Promise<PickupResult> {
+  try {
+    const row = await fn();
+    return { ok: true, row };
+  } catch (e) {
+    if (isRedirect(e)) throw e;
+    if (e instanceof ApiRequestError) {
+      return { ok: false, error: e.message, code: e.status === 404 ? "NOT_FOUND" : e.code };
+    }
+    return { ok: false, error: "Neočekávaná chyba" };
+  }
+}
+
+/** Read-only lookup of a scanned pickup QR. */
+export async function scanPickup(token: string): Promise<PickupResult> {
+  return pickupCall(() =>
+    api<PickupRow>("/admin/api/family-app/pickups/scan", { method: "POST", body: { token } }),
+  );
+}
+
+export async function handOverPickup(redemptionId: string): Promise<PickupResult> {
+  const res = await pickupCall(() =>
+    api<PickupRow>(`/admin/api/family-app/redemptions/${redemptionId}/hand-over`, { method: "POST" }),
+  );
+  revalidatePath(PICKUP_PATH);
+  return res;
 }
 
 // --- users ---

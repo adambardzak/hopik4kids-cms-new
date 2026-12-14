@@ -6,6 +6,9 @@ import type {
   DashboardStats,
   DocumentItem,
   AdminChallenge,
+  AdminReward,
+  AdminSponsor,
+  PickupRow,
   FamilyClass,
   FamilyDetail,
   FamilyKindergarten,
@@ -86,6 +89,19 @@ export function searchFamilies(email?: string) {
 
 export function getFamily(id: string) {
   return api<FamilyDetail>(`/admin/api/family-app/families/${encodeURIComponent(id)}`);
+}
+
+export function listRewards() {
+  return api<PageResponse<AdminReward>>("/admin/api/family-app/rewards");
+}
+
+export function listSponsors() {
+  return api<PageResponse<AdminSponsor>>("/admin/api/family-app/sponsors");
+}
+
+/** Pending pickups (newest 500). */
+export function listPendingPickups() {
+  return api<PageResponse<PickupRow>>("/admin/api/family-app/redemptions?status=pending_pickup");
 }
 
 // --- articles ---

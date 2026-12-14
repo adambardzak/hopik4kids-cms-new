@@ -211,6 +211,87 @@ export interface FamilyDetail {
   }[];
 }
 
+/** Admin "Aplikace → Odměny / Sponzoři / Výdej odměn". */
+export type RewardType = "code" | "physical";
+export type RewardStatus = "draft" | "published" | "archived";
+
+export interface AdminReward {
+  id: string;
+  type: RewardType;
+  title: string;
+  description: string;
+  imageMediaId: string | null;
+  imageUrl: string | null;
+  pricePoints: number;
+  sponsorId: string | null;
+  stockLeft: number | null; // null = unlimited
+  availableUntil: string | null; // Instant; redeemable while now < availableUntil
+  pickupDays: number | null; // physical only; null = server default
+  status: RewardStatus;
+  createdAt: string;
+  freeCodes: number;
+  usedCodes: number;
+  redemptions: number;
+}
+
+export interface AdminRewardInput {
+  type: RewardType;
+  title: string;
+  description: string;
+  imageMediaId: string | null;
+  pricePoints: number;
+  sponsorId: string | null;
+  stockLeft: number | null;
+  availableUntil: string | null;
+  pickupDays: number | null;
+  status: RewardStatus;
+}
+
+export interface AdminSponsor {
+  id: string;
+  name: string;
+  logoMediaId: string | null;
+  logoUrl: string | null;
+  websiteUrl: string | null;
+  createdAt: string;
+}
+
+export interface AdminSponsorInput {
+  name: string;
+  logoMediaId: string | null;
+  websiteUrl: string | null;
+}
+
+export interface CodesImportResult {
+  imported: number;
+  skipped: number; // duplicates in the upload or already stored
+  invalid: number;
+  freeCodes: number;
+}
+
+export type RedemptionStatus =
+  | "pending_pickup"
+  | "handed_over"
+  | "code_issued"
+  | "code_used"
+  | "expired"
+  | "cancelled";
+
+export interface PickupRow {
+  redemptionId: string;
+  rewardId: string;
+  rewardTitle: string | null;
+  rewardType: RewardType | null;
+  rewardImageUrl: string | null;
+  status: RedemptionStatus;
+  pointsSpent: number;
+  createdAt: string;
+  pickupDeadline: string | null;
+  handedOverAt: string | null;
+  children: { nickname: string; className: string | null; kindergartenName: string | null }[];
+  parentEmails: string[] | null; // null for trainers
+}
+
 export interface Registration {
   id: string;
   programId: string;

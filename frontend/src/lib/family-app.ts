@@ -1,4 +1,4 @@
-import type { AdminChallenge, ChallengeGoalKind, ChallengeType, PointsReason } from "./types";
+import type { AdminChallenge, ChallengeGoalKind, ChallengeType, PointsReason, RewardType } from "./types";
 
 /** Czech plural: 1 / 2–4 / 5+ (and 0). */
 export function plural(n: number, one: string, few: string, many: string): string {
@@ -142,3 +142,20 @@ export function dayCount(start: string, end: string): number {
 
 /** Backend default for syncGraceUntil: noon (Prague) of the day after the end, as datetime-local. */
 export const defaultGraceLocal = (endsOn: string) => `${addDays(endsOn, 1)}T12:00`;
+
+// --- rewards ---
+
+export const REWARD_TYPE_LABELS: Record<RewardType, string> = {
+  code: "Slevový kód",
+  physical: "Věcná odměna",
+};
+
+/** availableUntil is exclusive; the date input shows the last day it can still be redeemed (Prague). */
+export function lastAvailableDay(availableUntil: string): string {
+  return toPragueLocal(new Date(new Date(availableUntil).getTime() - 1)).slice(0, 10);
+}
+
+/** Last day (YYYY-MM-DD, inclusive) → exclusive instant: midnight Prague after that day. */
+export function availableUntilFromDay(day: string): string {
+  return fromPragueLocal(`${addDays(day, 1)}T00:00`);
+}
