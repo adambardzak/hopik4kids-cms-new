@@ -26,6 +26,12 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         this.jwt = jwt;
     }
 
+    /** Admin JWTs never authenticate the family app API — it has its own tokens (FamilyAuthFilter). */
+    @Override
+    protected boolean shouldNotFilter(@NonNull HttpServletRequest request) {
+        return request.getRequestURI().substring(request.getContextPath().length()).startsWith("/app/");
+    }
+
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request,
                                     @NonNull HttpServletResponse response,

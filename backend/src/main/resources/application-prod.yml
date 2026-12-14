@@ -46,3 +46,7 @@ app:
     public-base-url: ${MEDIA_BASE_URL}
   registration:
     api-key: ${REGISTRATION_API_KEY}
+  family:
+    # Store-review login, optional: no default value ships; feature is off unless both are set.
+    review-email: ${FAMILY_REVIEW_EMAIL:}
+    review-code: ${FAMILY_REVIEW_CODE:}

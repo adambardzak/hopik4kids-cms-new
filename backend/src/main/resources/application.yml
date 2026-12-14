@@ -64,6 +64,13 @@ app:
     registration:
       capacity: ${RATE_LIMIT_REGISTRATION_CAPACITY:5}
       refill-minutes: ${RATE_LIMIT_REGISTRATION_REFILL_MINUTES:1}
+  family:
+    # Family mobile app (docs/family-app.md).
+    session-ttl-days: ${FAMILY_SESSION_TTL_DAYS:90}
+    login-code-ttl-minutes: ${FAMILY_LOGIN_CODE_TTL_MINUTES:10}
+    # App Store / Google Play review login: fixed code for one e-mail. Off when either is blank.
+    review-email: ${FAMILY_REVIEW_EMAIL:}
+    review-code: ${FAMILY_REVIEW_CODE:}
   registration:
     # Shared secret the website's server must send as X-Registration-Key on POST /api/registrations.
     # Empty in dev = check disabled. Required in prod.
