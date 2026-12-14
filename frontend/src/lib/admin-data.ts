@@ -5,8 +5,11 @@ import type {
   AttendanceStats,
   DashboardStats,
   DocumentItem,
+  AdminChallenge,
   FamilyClass,
+  FamilyDetail,
   FamilyKindergarten,
+  FamilyRow,
   Invoice,
   CreditNote,
   Location,
@@ -70,6 +73,19 @@ export function listFamilyClasses(kindergartenId: string) {
   return api<PageResponse<FamilyClass>>(
     `/admin/api/family-app/kindergartens/${kindergartenId}/classes`,
   );
+}
+
+export function listChallenges() {
+  return api<PageResponse<AdminChallenge>>("/admin/api/family-app/challenges");
+}
+
+export function searchFamilies(email?: string) {
+  const qs = email ? `?email=${encodeURIComponent(email)}` : "";
+  return api<PageResponse<FamilyRow>>(`/admin/api/family-app/families${qs}`);
+}
+
+export function getFamily(id: string) {
+  return api<FamilyDetail>(`/admin/api/family-app/families/${encodeURIComponent(id)}`);
 }
 
 // --- articles ---

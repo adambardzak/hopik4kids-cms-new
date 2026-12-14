@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { api, ApiRequestError } from "@/lib/api";
-import type { SchoolContractInput, WaitlistEntry } from "@/lib/types";
+import type { AdminChallengeInput, SchoolContractInput, WaitlistEntry } from "@/lib/types";
 
 export interface ActionResult {
   ok: boolean;
@@ -173,6 +173,42 @@ export async function saveFamilyClass(
 
 export async function deleteFamilyClass(id: string): Promise<ActionResult> {
   return run(() => api(`/admin/api/family-app/classes/${id}`, { method: "DELETE" }), FAMILY_APP_PATH);
+}
+
+const CHALLENGES_PATH = "/admin/aplikace/vyzvy";
+const FAMILIES_PATH = "/admin/aplikace/rodiny";
+
+export async function saveChallenge(id: string | null, body: AdminChallengeInput): Promise<ActionResult> {
+  return run(
+    () =>
+      id
+        ? api(`/admin/api/family-app/challenges/${id}`, { method: "PUT", body })
+        : api(`/admin/api/family-app/challenges`, { method: "POST", body }),
+    CHALLENGES_PATH,
+  );
+}
+
+export async function publishChallenge(id: string): Promise<ActionResult> {
+  return run(() => api(`/admin/api/family-app/challenges/${id}/publish`, { method: "POST" }), CHALLENGES_PATH);
+}
+
+export async function archiveChallenge(id: string): Promise<ActionResult> {
+  return run(() => api(`/admin/api/family-app/challenges/${id}/archive`, { method: "POST" }), CHALLENGES_PATH);
+}
+
+export async function deleteChallenge(id: string): Promise<ActionResult> {
+  return run(() => api(`/admin/api/family-app/challenges/${id}`, { method: "DELETE" }), CHALLENGES_PATH);
+}
+
+export async function adjustFamilyPoints(familyId: string, delta: number, note: string): Promise<ActionResult> {
+  return run(
+    () => api(`/admin/api/family-app/families/${familyId}/points`, { method: "POST", body: { delta, note } }),
+    `${FAMILIES_PATH}/${familyId}`,
+  );
+}
+
+export async function deleteFamily(familyId: string): Promise<ActionResult> {
+  return run(() => api(`/admin/api/family-app/families/${familyId}`, { method: "DELETE" }), FAMILIES_PATH);
 }
 
 // --- users ---

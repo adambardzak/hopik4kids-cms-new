@@ -5,7 +5,8 @@ export type IconKey =
   | "dashboard" | "registrations" | "programs" | "locations" | "articles" | "team"
   | "schedule" | "attendance" | "billing" | "marketing" | "documents" | "shifts"
   | "waitlist" | "mail" | "worklog" | "records" | "matching"
-  | "operations" | "participants" | "content" | "settings" | "consents" | "app";
+  | "operations" | "participants" | "content" | "settings" | "consents" | "app"
+  | "challenges" | "families";
 
 export interface NavItem {
   href: string;
@@ -81,6 +82,7 @@ export const NAV_MODULES: NavModule[] = [
     icon: "app",
     items: [
       { href: "/admin/aplikace/skolky", label: "Školky a třídy", icon: "locations", roles: ["owner", "admin"] },
+      { href: "/admin/aplikace/vyzvy", label: "Výzvy", icon: "challenges", roles: ["owner", "admin"] },
     ],
   },
   {

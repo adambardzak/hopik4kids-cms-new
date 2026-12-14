@@ -120,6 +120,97 @@ export interface FamilyClass {
   childCount: number;
 }
 
+/** Admin "Aplikace → Výzvy". Distance targets are in meters. */
+export type ChallengeType = "steps" | "distance" | "manual";
+export type ChallengeGoalKind = "total" | "daily" | "manual";
+export type ChallengeStatus = "draft" | "published" | "archived";
+
+export interface AdminChallenge {
+  id: string;
+  type: ChallengeType;
+  title: string;
+  description: string;
+  goalKind: ChallengeGoalKind;
+  target: number | null;
+  dailyTarget: number | null;
+  requiredDays: number | null;
+  startsOn: string; // YYYY-MM-DD (Europe/Prague)
+  endsOn: string;
+  syncGraceUntil: string; // Instant
+  points: number;
+  sponsorId: string | null;
+  status: ChallengeStatus;
+  publishedAt: string | null;
+  createdAt: string;
+  joinedFamilies: number;
+  completedFamilies: number;
+}
+
+export interface AdminChallengeInput {
+  type: ChallengeType;
+  goalKind: ChallengeGoalKind;
+  title: string;
+  description: string;
+  target: number | null;
+  dailyTarget: number | null;
+  requiredDays: number | null;
+  startsOn: string;
+  endsOn: string;
+  syncGraceUntil: string | null; // null = backend default (noon the day after the end)
+  points: number;
+}
+
+/** Admin "Aplikace → Rodiny". */
+export interface FamilyRow {
+  id: string;
+  parentEmails: string[];
+  childCount: number;
+  balance: number;
+  createdAt: string;
+}
+
+export type PointsReason = "challenge_completed" | "redemption" | "redemption_refund" | "admin_adjustment";
+
+export interface FamilyLedgerRow {
+  id: string;
+  delta: number;
+  reason: PointsReason;
+  challengeId: string | null;
+  challengeTitle: string | null;
+  redemptionId: string | null;
+  note: string | null;
+  createdBy: string | null;
+  createdAt: string;
+}
+
+export interface FamilyDetail {
+  id: string;
+  createdAt: string;
+  leaderboardOptIn: boolean;
+  publicNickname: string | null;
+  parents: { id: string; email: string; createdAt: string; lastSeenAt: string | null }[];
+  children: {
+    id: string;
+    nickname: string;
+    avatar: string;
+    classId: string;
+    className: string | null;
+    kindergartenId: string | null;
+    kindergartenName: string | null;
+  }[];
+  points: { balance: number; totalEarned: number; earnedToday: number; dailyCap: number };
+  ledger: FamilyLedgerRow[];
+  progress: {
+    challengeId: string;
+    challengeTitle: string | null;
+    status: "in_progress" | "completed" | "failed";
+    current: number;
+    target: number;
+    completedDays: number | null;
+    completedAt: string | null;
+  }[];
+}
+
 export interface Registration {
   id: string;
   programId: string;
