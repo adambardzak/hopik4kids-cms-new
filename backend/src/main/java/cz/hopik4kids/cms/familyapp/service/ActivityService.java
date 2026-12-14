@@ -52,7 +52,7 @@ public class ActivityService {
             return;
         }
         families.lockById(p.familyId()).orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED,
-                "UNAUTHENTICATED", "Účet už neexistuje, přihlas se prosím znovu"));
+                "UNAUTHENTICATED", "Účet už neexistuje, přihlaste se prosím znovu"));
 
         Map<LocalDate, DailyActivity> existing = activity
                 .findByFamilyIdAndDateIn(p.familyId(), incoming.stream().map(DailyActivity::getDate).toList())

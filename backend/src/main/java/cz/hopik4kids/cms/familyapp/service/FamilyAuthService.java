@@ -88,18 +88,18 @@ public class FamilyAuthService {
         tx.executeWithoutResult(status -> storeCode(addr, code));
 
         String body = """
-                Ahoj,
+                Dobrý den,
 
-                tvůj přihlašovací kód do aplikace Hopík4Kids je:
+                váš přihlašovací kód do aplikace Hopík4Kids je:
 
                 %s
 
-                Kód platí %d minut. Pokud ses nepřihlašoval(a), tento e-mail ignoruj.
+                Kód platí %d minut. Pokud jste se nepřihlašovali, tento e-mail ignorujte.
                 """.formatted(code, codeTtl.toMinutes());
         // Code only in the body: subjects are stored in email_log and logged on failure.
         if (!email.send(addr, "Přihlašovací kód do aplikace Hopík4Kids", body)) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "EMAIL_FAILED",
-                    "E-mail se nepodařilo odeslat, zkus to prosím za chvíli");
+                    "E-mail se nepodařilo odeslat, zkuste to prosím za chvíli");
         }
     }
 
@@ -134,7 +134,7 @@ public class FamilyAuthService {
             if (c.getAttempts() >= MAX_ATTEMPTS) {
                 throw tooManyAttempts();
             }
-            throw ApiException.badRequest("INVALID_CODE", "Kód nesedí, zkontroluj ho prosím");
+            throw ApiException.badRequest("INVALID_CODE", "Kód nesedí, zkontrolujte ho prosím");
         }
         c.setUsedAt(Instant.now());
         codes.save(c);
@@ -149,7 +149,7 @@ public class FamilyAuthService {
         boolean ok = MessageDigest.isEqual(
                 code.getBytes(StandardCharsets.UTF_8), reviewCode.getBytes(StandardCharsets.UTF_8));
         if (!ok) {
-            throw ApiException.badRequest("INVALID_CODE", "Kód nesedí, zkontroluj ho prosím");
+            throw ApiException.badRequest("INVALID_CODE", "Kód nesedí, zkontrolujte ho prosím");
         }
         AppParent parent = parents.findByEmail(addr).orElseGet(() -> createAccount(addr));
         return sessions.issue(parent.getId());
@@ -175,17 +175,17 @@ public class FamilyAuthService {
     static String normalizeEmail(String raw) {
         String addr = raw == null ? "" : raw.trim().toLowerCase(Locale.ROOT);
         if (addr.length() > 254 || !EMAIL.matcher(addr).matches()) {
-            throw ApiException.badRequest("INVALID_EMAIL", "Zadej prosím platný e-mail");
+            throw ApiException.badRequest("INVALID_EMAIL", "Zadejte prosím platný e-mail");
         }
         return addr;
     }
 
     private static ApiException expired() {
-        return ApiException.badRequest("CODE_EXPIRED", "Kód už neplatí, nech si poslat nový");
+        return ApiException.badRequest("CODE_EXPIRED", "Kód už neplatí, nechte si poslat nový");
     }
 
     private static ApiException tooManyAttempts() {
         return new ApiException(HttpStatus.TOO_MANY_REQUESTS, "TOO_MANY_ATTEMPTS",
-                "Příliš mnoho pokusů, nech si poslat nový kód");
+                "Příliš mnoho pokusů, nechte si poslat nový kód");
     }
 }

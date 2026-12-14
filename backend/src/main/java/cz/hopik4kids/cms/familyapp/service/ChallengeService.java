@@ -61,7 +61,7 @@ public class ChallengeService {
     public ChallengeProgressDto completeManual(FamilyPrincipal p, String id) {
         Instant now = Instant.now();
         families.lockById(p.familyId()).orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED,
-                "UNAUTHENTICATED", "Účet už neexistuje, přihlas se prosím znovu"));
+                "UNAUTHENTICATED", "Účet už neexistuje, přihlaste se prosím znovu"));
         Challenge c = visible(id);
         if (c.getGoalKind() != GoalKind.MANUAL) {
             throw ApiException.conflict("NOT_MANUAL", "Tuhle výzvu nejde splnit ručně, počítá se z pohybu");

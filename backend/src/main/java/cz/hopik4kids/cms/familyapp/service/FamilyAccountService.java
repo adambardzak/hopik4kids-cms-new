@@ -72,7 +72,7 @@ public class FamilyAccountService {
         }
         String avatar = req.avatar() == null ? "" : req.avatar().trim();
         if (avatar.isEmpty() || avatar.length() > AVATAR_MAX) {
-            throw ApiException.badRequest("INVALID_AVATAR", "Vyber prosím obrázek");
+            throw ApiException.badRequest("INVALID_AVATAR", "Vyberte prosím obrázek");
         }
         KindergartenClass cls = req.classId() == null ? null : classes.findById(req.classId()).orElse(null);
         Location kg = cls == null ? null : locations.findById(cls.getLocationId()).orElse(null);
@@ -164,6 +164,6 @@ public class FamilyAccountService {
     /** The session outlived its account (deleted meanwhile). */
     private static ApiException gone() {
         return new ApiException(org.springframework.http.HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED",
-                "Účet už neexistuje, přihlas se prosím znovu");
+                "Účet už neexistuje, přihlaste se prosím znovu");
     }
 }

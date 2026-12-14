@@ -18,6 +18,6 @@ public class FamilyAuthenticationEntryPoint implements AuthenticationEntryPoint 
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
         response.getWriter().write(
-                "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Přihlášení vypršelo, přihlas se prosím znovu\"}}");
+                "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Přihlášení vypršelo, přihlaste se prosím znovu\"}}");
     }
 }

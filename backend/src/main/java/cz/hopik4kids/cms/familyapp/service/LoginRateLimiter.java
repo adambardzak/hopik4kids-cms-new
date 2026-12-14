@@ -57,6 +57,6 @@ public class LoginRateLimiter {
 
     private static ApiException tooMany() {
         return new ApiException(HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMITED",
-                "Příliš mnoho pokusů, zkus to prosím za chvíli");
+                "Příliš mnoho pokusů, zkuste to prosím za chvíli");
     }
 }
