@@ -44,7 +44,7 @@ Všechny entity dědí `BaseEntity` (string `id`, `createdAt`, `updatedAt`).
 - **`sponsor`** — `name`, `logo_media_id`, `website_url`.
 - **`reward`** — `type` (`code|physical`), `title`, `description`, `image_media_id`, `price_points`, `sponsor_id`, `stock_left` (null = neomezeně), `available_until`, `pickup_days` (lhůta na vyzvednutí), `status` (`draft|published|archived`).
 - **`reward_code`** — `reward_id`, `code`, `redemption_id` (null = volný). Kódy se nahrávají CSV v adminu.
-- **`redemption`** — `reward_id`, `family_id`, `status`, `points_spent`, `code`, `pickup_token_hash`, `pickup_deadline`, `handed_over_by`, `handed_over_at`.
+- **`redemption`** — `reward_id`, `family_id`, `status`, `points_spent`, `code`, `pickup_token_hash`, `pickup_token`, `pickup_deadline`, `handed_over_by`, `handed_over_at`. Token pro QR je uložený dvakrát: SHA-256 hash pro dohledání při skenu a šifrovaně (AES-GCM, klíč jako u RČ), protože appka QR znovu zobrazuje z `GET /app/api/redemptions`.
 
 ## 4. Pravidla
 
@@ -58,7 +58,7 @@ Všechny entity dědí `BaseEntity` (string `id`, `createdAt`, `updatedAt`).
 3. **Ruční výzva** (`manual`): `POST /app/api/challenges/{id}/complete` → splněno, body.
 4. **Výměna odměny** v jedné transakci: kontrola zůstatku a skladu, `stock_left - 1`, záznam `redemption` v knize (záporný), u `code` přidělení volného `reward_code`, u `physical` vygenerování `pickup_token` a `pickup_deadline`.
 5. **Propadlé vyzvednutí** (noční job): `pending_pickup` po `pickup_deadline` → `expired`, vrácení bodů (`redemption_refund`), `stock_left + 1`.
-6. **Smazání účtu** (`DELETE /app/api/me`): smaže rodiče, sezení, push tokeny, děti a denní aktivitu. Pokud v rodině nezůstane rodič, smaže i rodinu a knihu bodů. Nevyzvednuté odměny propadnou. Zapíše se do `audit_log` (bez osobních údajů).
+6. **Smazání účtu** (`DELETE /app/api/me`): smaže rodiče, sezení, push tokeny, děti a denní aktivitu. Pokud v rodině nezůstane rodič, smaže i rodinu a knihu bodů. Nevyzvednuté odměny propadnou (vrátí se na sklad). Záznamy o výměnách zůstanou kvůli účetnictví, ale bez vazby na rodinu (`family_id` a token se vymažou). Zapíše se do `audit_log` (bez osobních údajů).
 7. **Rate limit**: `request-code` max 1× za 30 s a 5× za hodinu na e-mail, 20× za hodinu na IP. `verify` max 5 pokusů na kód.
 8. **Přihlášení pro recenzenty App Store / Google Play**: `app.family.review-email` + `app.family.review-code` (env `FAMILY_REVIEW_EMAIL` / `FAMILY_REVIEW_CODE`, volitelné, bez výchozí hodnoty; prázdné = vypnuto). Pro tento e-mail `request-code` nic neposílá (odpověď stejná), `verify` přijme pevný kód (porovnání v konstantním čase, max 10 pokusů za hodinu), rate limity platí. Kód se nikdy neloguje.
 9. **Žebříček** (`GET /app/api/leaderboard?scope=class|kindergarten`): skóre = průměr bodů získaných v aktuálním měsíci na **aktivní** rodinu (rodina s alespoň jedním záznamem aktivity v měsíci). Rodiny se nezobrazují, jen třídy a školky.

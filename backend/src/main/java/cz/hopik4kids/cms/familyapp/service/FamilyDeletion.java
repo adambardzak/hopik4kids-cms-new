@@ -1,6 +1,8 @@
 package cz.hopik4kids.cms.familyapp.service;
 
 import cz.hopik4kids.cms.familyapp.domain.AppParent;
+import cz.hopik4kids.cms.familyapp.domain.Redemption;
+import cz.hopik4kids.cms.familyapp.domain.RedemptionStatus;
 import cz.hopik4kids.cms.familyapp.repository.AppChildRepository;
 import cz.hopik4kids.cms.familyapp.repository.AppFamilyRepository;
 import cz.hopik4kids.cms.familyapp.repository.AppLoginCodeRepository;
@@ -10,6 +12,8 @@ import cz.hopik4kids.cms.familyapp.repository.AppSessionRepository;
 import cz.hopik4kids.cms.familyapp.repository.ChallengeProgressRepository;
 import cz.hopik4kids.cms.familyapp.repository.DailyActivityRepository;
 import cz.hopik4kids.cms.familyapp.repository.PointsLedgerRepository;
+import cz.hopik4kids.cms.familyapp.repository.RedemptionRepository;
+import cz.hopik4kids.cms.familyapp.repository.RewardRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,11 +31,14 @@ public class FamilyDeletion {
     private final ChallengeProgressRepository progress;
     private final DailyActivityRepository activity;
     private final PointsLedgerRepository ledger;
+    private final RedemptionRepository redemptions;
+    private final RewardRepository rewards;
 
     public FamilyDeletion(AppFamilyRepository families, AppParentRepository parents, AppChildRepository children,
                           AppSessionRepository sessions, AppPushTokenRepository pushTokens,
                           AppLoginCodeRepository loginCodes, ChallengeProgressRepository progress,
-                          DailyActivityRepository activity, PointsLedgerRepository ledger) {
+                          DailyActivityRepository activity, PointsLedgerRepository ledger,
+                          RedemptionRepository redemptions, RewardRepository rewards) {
         this.families = families;
         this.parents = parents;
         this.children = children;
@@ -41,6 +48,8 @@ public class FamilyDeletion {
         this.progress = progress;
         this.activity = activity;
         this.ledger = ledger;
+        this.redemptions = redemptions;
+        this.rewards = rewards;
     }
 
     /** Parent with sessions, push tokens and pending codes. Returns true if the family was left empty and deleted. */
@@ -71,11 +80,36 @@ public class FamilyDeletion {
         deleteFamilyData(familyId);
     }
 
+    /**
+     * Redemptions stay for accounting (which reward and code went out, when, for how many points) but
+     * lose the link to the family (privacy page: "bez vazby na vaši osobu"). Unclaimed physical rewards
+     * expire (§4.6) and go back to stock; no refund, the ledger is deleted with the family.
+     */
+    private void anonymiseRedemptions(String familyId) {
+        for (Redemption r : redemptions.findByFamilyIdOrderByCreatedAtDesc(familyId)) {
+            if (r.getStatus() == RedemptionStatus.PENDING_PICKUP) {
+                r.setStatus(RedemptionStatus.EXPIRED);
+                rewards.lockById(r.getRewardId()).ifPresent(reward -> {
+                    if (reward.getStockLeft() != null) {
+                        reward.setStockLeft(reward.getStockLeft() + 1);
+                        rewards.save(reward);
+                    }
+                });
+            }
+            r.setFamilyId(null);
+            r.setPickupToken(null);
+            r.setPickupTokenHash(null);
+            redemptions.save(r);
+        }
+        redemptions.flush();
+    }
+
     private void deleteFamilyData(String familyId) {
         children.deleteByFamilyId(familyId);
         children.flush();
         progress.deleteAllByFamilyId(familyId);
         activity.deleteAllByFamilyId(familyId);
+        anonymiseRedemptions(familyId);
         ledger.deleteAllByFamilyId(familyId);
         families.deleteById(familyId);
         families.flush();
