@@ -19,6 +19,10 @@
 
     <properties>
         <java.version>21</java.version>
+        <!-- 1.20.x (Boot 3.4 default) can't talk to Docker Engine 29+ (API version too old). -->
+        <testcontainers.version>1.21.4</testcontainers.version>
+        <!-- Mockito's Byte Buddy from Boot 3.4 stops at Java 24; this one also runs tests on JDK 25. -->
+        <byte-buddy.version>1.17.7</byte-buddy.version>
     </properties>
 
     <dependencies>
@@ -116,6 +120,21 @@
         <dependency>
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-testcontainers</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>postgresql</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
