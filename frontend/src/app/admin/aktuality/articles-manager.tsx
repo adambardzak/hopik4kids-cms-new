@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Plus, Pencil, Trash2 } from "lucide-react";
-import type { Article, Media } from "@/lib/types";
+import type { Article } from "@/lib/types";
+import { uploadMedia } from "@/lib/upload-media";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -89,20 +90,10 @@ export function ArticlesManager({
   async function uploadCover(file: File) {
     setUploading(true);
     setError(null);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch("/api/media", { method: "POST", body: fd });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data?.error ?? "Nahrání obrázku selhalo");
-        return;
-      }
-      const media = data as Media;
-      setForm((f) => ({ ...f, coverId: media.id, coverUrl: media.url }));
-    } finally {
-      setUploading(false);
-    }
+    const result = await uploadMedia(file, "Nahrání obrázku selhalo");
+    if (result.ok) setForm((f) => ({ ...f, coverId: result.media.id, coverUrl: result.media.url }));
+    else setError(result.error);
+    setUploading(false);
   }
 
   function submit(publish: boolean) {

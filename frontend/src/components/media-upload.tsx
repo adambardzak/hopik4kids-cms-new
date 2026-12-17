@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { ImageUp, X } from "lucide-react";
 import type { Media } from "@/lib/types";
 import { Button } from "@/components/ui/button";
+import { uploadMedia } from "@/lib/upload-media";
 
 /** Image picker backed by the Media upload (`/api/media`). Reports the uploaded media, or null when removed. */
 export function MediaUpload({
@@ -27,23 +28,11 @@ export function MediaUpload({
   async function upload(file: File) {
     setUploading(true);
     setError(null);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch("/api/media", { method: "POST", body: fd });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        setError(data?.error ?? "Nahrání obrázku selhalo");
-        return;
-      }
-      const media = data as Media;
-      onChange({ id: media.id, url: media.url });
-    } catch {
-      setError("Nahrání obrázku selhalo");
-    } finally {
-      setUploading(false);
-      if (input.current) input.current.value = "";
-    }
+    const result = await uploadMedia(file, "Nahrání obrázku selhalo");
+    if (result.ok) onChange({ id: result.media.id, url: result.media.url });
+    else setError(result.error);
+    setUploading(false);
+    if (input.current) input.current.value = "";
   }
 
   return (

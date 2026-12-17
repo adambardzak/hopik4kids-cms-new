@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { Plus, Search, FileText, ExternalLink, Pencil, Trash2, ChevronDown, ChevronRight, BookOpen } from "lucide-react";
 import type { DocumentCategory, DocumentItem } from "@/lib/types";
+import { uploadMedia } from "@/lib/upload-media";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -66,20 +67,11 @@ export function DocumentsView({ documents, canEdit, canSetAdminVisibility }: { d
   async function uploadFile(file: File) {
     setUploading(true);
     setError(null);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("alt", file.name);
-      const res = await fetch("/api/media", { method: "POST", body: fd });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data?.error ?? "Nahrání souboru selhalo");
-        return;
-      }
-      setForm((f) => ({ ...f, fileId: data.id, fileUrl: data.url, fileName: file.name }));
-    } finally {
-      setUploading(false);
-    }
+    const result = await uploadMedia(file, "Nahrání souboru selhalo", { alt: file.name });
+    if (result.ok) {
+      setForm((f) => ({ ...f, fileId: result.media.id, fileUrl: result.media.url, fileName: file.name }));
+    } else setError(result.error);
+    setUploading(false);
   }
 
   function submit() {
