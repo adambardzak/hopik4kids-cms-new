@@ -98,6 +98,19 @@ export default async function FamilyAppOverviewPage() {
           )}
         </Section>
 
+        <Section title="Party">
+          <dl className="grid grid-cols-2 gap-3">
+            <Stat label="Part" value={s.crewsTotal} />
+            <Stat label="Rodin v partě" value={s.familiesInCrews} />
+          </dl>
+          <Link
+            href="/admin/aplikace/party"
+            className="mt-3 inline-flex items-center gap-1 text-sm font-medium underline"
+          >
+            Otevřít party <ArrowRight className="h-4 w-4" />
+          </Link>
+        </Section>
+
         <Section title="Předplatné">
           <dl className="grid grid-cols-2 gap-3">
             <Stat label="Zaplaceno v obchodě" value={s.storeSubscriptionsActive} />

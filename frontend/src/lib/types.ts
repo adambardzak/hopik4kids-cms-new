@@ -102,23 +102,73 @@ export interface Location {
   inFamilyApp?: boolean;
 }
 
-/** Admin "Aplikace → Školky a třídy": a location with its family-app settings. */
-export interface FamilyKindergarten {
+/** Admin "Aplikace → Školy": kindergartens and primary schools from the MŠMT register (docs/family-app.md §11). */
+export type SchoolKind = "kindergarten" | "primary";
+
+export interface SchoolImport {
   id: string;
-  name: string;
-  kind: Location["kind"];
-  address: string | null;
-  city: string | null;
-  inFamilyApp: boolean;
-  classCount: number;
+  source: "register" | "upload";
+  status: "running" | "succeeded" | "failed";
+  /** e.g. "kindergarten,primary" */
+  kinds: string;
+  startedAt: string;
+  finishedAt: string | null;
+  kindergartens: number | null;
+  primarySchools: number | null;
+  inserted: number | null;
+  updated: number | null;
+  deactivated: number | null;
+  message: string | null;
 }
 
-export interface FamilyClass {
+export interface SchoolsSummary {
+  kindergartens: number;
+  primarySchools: number;
+  /** Places gone from the register; children keep them. */
+  inactive: number;
+  childrenWithSchool: number;
+  lastImport: SchoolImport | null;
+  lastSuccess: SchoolImport | null;
+  running: boolean;
+}
+
+export interface AdminSchoolRow {
   id: string;
-  kindergartenId: string;
+  kind: SchoolKind;
   name: string;
+  street: string | null;
+  city: string;
+  district: string;
   active: boolean;
   childCount: number;
+}
+
+/** Admin "Aplikace → Party" (docs/family-app.md §4.11). */
+export interface AdminCrewRow {
+  id: string;
+  name: string;
+  inviteCode: string;
+  memberCount: number;
+  ownerFamilyId: string;
+  createdAt: string;
+}
+
+export interface AdminCrewMember {
+  familyId: string;
+  isOwner: boolean;
+  joinedAt: string;
+  children: { nickname: string; avatar: string }[];
+  /** Challenge points this month (Prague). */
+  points: number;
+}
+
+export interface AdminCrewDetail {
+  id: string;
+  name: string;
+  inviteCode: string;
+  createdAt: string;
+  maxMembers: number;
+  members: AdminCrewMember[];
 }
 
 /** Admin "Aplikace → Výzvy". Distance targets are in meters. */
@@ -226,11 +276,14 @@ export interface FamilyDetail {
     id: string;
     nickname: string;
     avatar: string;
-    classId: string;
-    className: string | null;
-    kindergartenId: string | null;
-    kindergartenName: string | null;
+    /** School fields are null when the child has none. */
+    schoolId: string | null;
+    schoolName: string | null;
+    schoolKind: SchoolKind | null;
+    schoolStreet: string | null;
+    schoolCity: string | null;
   }[];
+  crews: { id: string; name: string; isOwner: boolean; memberCount: number }[];
   points: { balance: number; totalEarned: number; earnedToday: number; dailyCap: number };
   ledger: FamilyLedgerRow[];
   progress: {
@@ -330,10 +383,9 @@ export interface PickupRow {
   handedOverAt: string | null;
   children: {
     nickname: string;
-    className: string | null;
-    kindergartenName: string | null;
-    kindergartenId: string | null;
-    classId: string | null;
+    schoolId: string | null;
+    schoolName: string | null;
+    schoolCity: string | null;
   }[];
   parentEmails: string[] | null; // null for trainers
 }
@@ -355,6 +407,9 @@ export interface FamilyAppStats {
   subscriptionsRequired: boolean;
   storeSubscriptionsActive: number;
   manualGrantsActive: number;
+  crewsTotal: number;
+  /** Families in at least one crew. */
+  familiesInCrews: number;
 }
 
 export interface Registration {

@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Select } from "@/components/ui/select";
 import { EmptyState } from "@/components/page-header";
 import { handOverPickup, scanPickup } from "@/lib/actions";
 import { useToast } from "@/components/ui/toast";
@@ -43,16 +42,12 @@ export function PickupView({
   limit,
   maxLimit,
   step,
-  kindergartenId,
-  kindergartens,
 }: {
   pending: PickupRow[];
   total: number;
   limit: number;
   maxLimit: number;
   step: number;
-  kindergartenId: string;
-  kindergartens: { id: string; name: string }[];
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -192,8 +187,6 @@ export function PickupView({
         limit={limit}
         maxLimit={maxLimit}
         step={step}
-        kindergartenId={kindergartenId}
-        kindergartens={kindergartens}
       />
     </div>
   );
@@ -284,10 +277,10 @@ function RewardCard({ row: r, showDeadline = true }: { row: PickupRow; showDeadl
             r.children.map((c, i) => (
               <li key={i} className="text-base">
                 <span className="font-medium">{c.nickname}</span>
-                {(c.className || c.kindergartenName) && (
+                {c.schoolName && (
                   <span className="text-[var(--muted-foreground)]">
                     {" "}
-                    · {[c.className, c.kindergartenName].filter(Boolean).join(", ")}
+                    · {[c.schoolName, c.schoolCity].filter(Boolean).join(", ")}
                   </span>
                 )}
               </li>
@@ -349,25 +342,20 @@ function PendingList({
   limit,
   maxLimit,
   step,
-  kindergartenId,
-  kindergartens,
 }: {
   pending: PickupRow[];
   total: number;
   limit: number;
   maxLimit: number;
   step: number;
-  kindergartenId: string;
-  kindergartens: { id: string; name: string }[];
 }) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [loading, startTransition] = useTransition();
   const now = Date.now();
 
-  const go = (params: { skolka?: string; pocet?: number }) => {
+  const go = (params: { pocet?: number }) => {
     const p = new URLSearchParams();
-    if (params.skolka) p.set("skolka", params.skolka);
     if (params.pocet && params.pocet > step) p.set("pocet", String(params.pocet));
     const qs = p.toString();
     startTransition(() => router.replace(qs ? `${BASE}?${qs}` : BASE, { scroll: false }));
@@ -394,24 +382,6 @@ function PendingList({
         </span>
       </h2>
       <div className="flex flex-col gap-2 sm:flex-row">
-        {kindergartens.length > 0 && (
-          <div className="sm:w-64">
-            <Select
-              aria-label="Školka"
-              className="h-12 sm:h-10"
-              value={kindergartenId}
-              onChange={(e) => go({ skolka: e.target.value })}
-              disabled={loading}
-            >
-              <option value="">Všechny školky</option>
-              {kindergartens.map((k) => (
-                <option key={k.id} value={k.id}>
-                  {k.name}
-                </option>
-              ))}
-            </Select>
-          </div>
-        )}
         {pending.length > 0 && (
           <div className="relative sm:w-64">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted-foreground)]" />
@@ -433,9 +403,7 @@ function PendingList({
           message={
             pending.length > 0
               ? "Nic neodpovídá hledání."
-              : kindergartenId
-                ? "V téhle školce nikdo na odměnu nečeká."
-                : "Nikdo teď na odměnu nečeká."
+              : "Nikdo teď na odměnu nečeká."
           }
         />
       ) : (
@@ -476,7 +444,7 @@ function PendingList({
           variant="outline"
           size="lg"
           className="w-full sm:w-auto"
-          onClick={() => go({ skolka: kindergartenId, pocet: Math.min(maxLimit, limit + step) })}
+          onClick={() => go({ pocet: Math.min(maxLimit, limit + step) })}
           disabled={loading}
         >
           {loading ? "Načítám…" : `Načíst další (zobrazeno ${pending.length} z ${total})`}
@@ -484,7 +452,7 @@ function PendingList({
       ) : (
         pending.length < total && (
           <p className="text-sm text-[var(--muted-foreground)]">
-            Zobrazeno prvních {pending.length} z {total}. Zbytek najdeš po výběru školky.
+            Zobrazeno nejnovějších {pending.length} z {total}.
           </p>
         )
       )}

@@ -101,7 +101,9 @@ export default async function FamilyDetailPage({ params }: { params: Promise<{ i
                 <li key={c.id}>
                   <div className="text-sm font-medium">{c.nickname}</div>
                   <div className="text-xs text-[var(--muted-foreground)]">
-                    {[c.className ?? "Třída nenalezena", c.kindergartenName].filter(Boolean).join(" · ")}
+                    {c.schoolName
+                      ? [c.schoolName, c.schoolStreet, c.schoolCity].filter(Boolean).join(" · ")
+                      : "Nechodí do školy ani školky"}
                   </div>
                 </li>
               ))}
@@ -109,6 +111,29 @@ export default async function FamilyDetailPage({ params }: { params: Promise<{ i
           )}
         </Section>
       </div>
+
+      <Section title={`Party (${family.crews.length})`}>
+        {family.crews.length === 0 ? (
+          <Muted>Rodina není v žádné partě.</Muted>
+        ) : (
+          <ul className="flex flex-wrap gap-2">
+            {family.crews.map((c) => (
+              <li key={c.id}>
+                <Link
+                  href={`/admin/aplikace/party/${c.id}`}
+                  className="inline-flex items-center gap-2 rounded-md border border-[var(--border)] px-3 py-1.5 text-sm hover:bg-[var(--muted)]"
+                >
+                  <span className="font-medium">{c.name}</span>
+                  <span className="text-[var(--muted-foreground)]">
+                    {c.memberCount} {plural(c.memberCount, "člen", "členové", "členů")}
+                  </span>
+                  {c.isOwner && <Badge variant="info">Zakladatel</Badge>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
 
       <Section title="Předplatné">
         {!sub.required && (

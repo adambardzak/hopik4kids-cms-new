@@ -152,34 +152,23 @@ export async function deleteLocation(id: string): Promise<ActionResult> {
 }
 
 // --- family app ---
-const FAMILY_APP_PATH = "/admin/aplikace/skolky";
+const SCHOOLS_PATH = "/admin/aplikace/skoly";
+const CREWS_PATH = "/admin/aplikace/party";
 
-export async function updateFamilyKindergarten(
-  id: string,
-  body: { inFamilyApp?: boolean; city?: string | null },
-): Promise<ActionResult> {
-  return run(
-    () => api(`/admin/api/family-app/kindergartens/${id}`, { method: "PUT", body }),
-    FAMILY_APP_PATH,
-  );
+/** Starts the register download in the background; the page shows progress via the summary. */
+export async function startSchoolImport(): Promise<ActionResult> {
+  return run(() => api(`/admin/api/family-app/schools/import`, { method: "POST" }), SCHOOLS_PATH);
 }
 
-export async function saveFamilyClass(
-  kindergartenId: string,
-  id: string | null,
-  body: { name?: string; active?: boolean },
-): Promise<ActionResult> {
-  return run(
-    () =>
-      id
-        ? api(`/admin/api/family-app/classes/${id}`, { method: "PUT", body })
-        : api(`/admin/api/family-app/kindergartens/${kindergartenId}/classes`, { method: "POST", body }),
-    FAMILY_APP_PATH,
-  );
+export async function deleteCrew(id: string): Promise<ActionResult> {
+  return run(() => api(`/admin/api/family-app/crews/${id}`, { method: "DELETE" }), CREWS_PATH);
 }
 
-export async function deleteFamilyClass(id: string): Promise<ActionResult> {
-  return run(() => api(`/admin/api/family-app/classes/${id}`, { method: "DELETE" }), FAMILY_APP_PATH);
+export async function removeCrewMember(crewId: string, familyId: string): Promise<ActionResult> {
+  return run(
+    () => api(`/admin/api/family-app/crews/${crewId}/members/${familyId}`, { method: "DELETE" }),
+    CREWS_PATH,
+  );
 }
 
 const CHALLENGES_PATH = "/admin/aplikace/vyzvy";

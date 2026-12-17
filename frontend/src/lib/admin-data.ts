@@ -10,9 +10,11 @@ import type {
   AdminSponsor,
   FamilyAppStats,
   PickupRow,
-  FamilyClass,
   FamilyDetail,
-  FamilyKindergarten,
+  AdminCrewDetail,
+  AdminCrewRow,
+  AdminSchoolRow,
+  SchoolsSummary,
   FamilyRow,
   Invoice,
   CreditNote,
@@ -69,14 +71,26 @@ export function listLocations() {
   return api<PageResponse<Location>>("/admin/api/locations");
 }
 // --- family app ---
-export function listFamilyKindergartens() {
-  return api<PageResponse<FamilyKindergarten>>("/admin/api/family-app/kindergartens");
+export function getSchoolsSummary() {
+  return api<SchoolsSummary>("/admin/api/family-app/schools/summary");
 }
 
-export function listFamilyClasses(kindergartenId: string) {
-  return api<PageResponse<FamilyClass>>(
-    `/admin/api/family-app/kindergartens/${kindergartenId}/classes`,
-  );
+/** Search by name, street or city (diacritics ignored); schools with most children first. */
+export function searchSchools(params: { q?: string; page?: number; pageSize?: number } = {}) {
+  const query = new URLSearchParams();
+  if (params.q) query.set("q", params.q);
+  if (params.page) query.set("page", String(params.page));
+  if (params.pageSize) query.set("pageSize", String(params.pageSize));
+  const qs = query.toString();
+  return api<PageResponse<AdminSchoolRow>>(`/admin/api/family-app/schools${qs ? `?${qs}` : ""}`);
+}
+
+export function listCrews() {
+  return api<PageResponse<AdminCrewRow>>("/admin/api/family-app/crews");
+}
+
+export function getCrew(id: string) {
+  return api<AdminCrewDetail>(`/admin/api/family-app/crews/${encodeURIComponent(id)}`);
 }
 
 export function listChallenges() {
@@ -109,9 +123,8 @@ export function listSponsors() {
 }
 
 /** Pending pickups, newest first; pageSize max 200. */
-export function listPendingPickups(params: { kindergartenId?: string; pageSize?: number } = {}) {
+export function listPendingPickups(params: { pageSize?: number } = {}) {
   const query = new URLSearchParams({ status: "pending_pickup" });
-  if (params.kindergartenId) query.set("kindergartenId", params.kindergartenId);
   if (params.pageSize) query.set("pageSize", String(params.pageSize));
   return api<PageResponse<PickupRow>>(`/admin/api/family-app/redemptions?${query}`);
 }
