@@ -143,23 +143,31 @@ export interface AdminSchoolRow {
   childCount: number;
 }
 
-/** Admin "Aplikace → Party" (docs/family-app.md §4.11). */
+/** Who moves in the app (docs/app-v2.md §1). */
+export type ProfileKind = "adult" | "kindergarten" | "school";
+
+/** Admin "Aplikace → Party" (docs/family-app.md §4.11); members are profiles since v2. */
 export interface AdminCrewRow {
   id: string;
   name: string;
   inviteCode: string;
   memberCount: number;
-  ownerFamilyId: string;
+  ownerProfileId: string;
+  ownerFamilyId: string | null;
   createdAt: string;
 }
 
 export interface AdminCrewMember {
+  profileId: string;
   familyId: string;
+  nickname: string;
+  avatar: string;
+  kind: ProfileKind;
   isOwner: boolean;
   joinedAt: string;
-  children: { nickname: string; avatar: string }[];
   /** Challenge points this month (Prague). */
   points: number;
+  xpThisMonth: number;
 }
 
 export interface AdminCrewDetail {
@@ -172,7 +180,15 @@ export interface AdminCrewDetail {
 }
 
 /** Admin "Aplikace → Výzvy". Distance targets are in meters. */
-export type ChallengeType = "steps" | "distance" | "manual";
+export type ChallengeType =
+  | "steps"
+  | "distance"
+  | "manual"
+  | "workout_count"
+  | "workout_minutes"
+  | "workout_distance";
+export type WorkoutType = "run" | "ride" | "walk" | "hike" | "gym" | "other";
+export type WorkoutSource = "healthkit" | "health_connect" | "app";
 export type ChallengeGoalKind = "total" | "daily" | "manual";
 export type ChallengeStatus = "draft" | "published" | "archived";
 
@@ -193,8 +209,12 @@ export interface AdminChallenge {
   status: ChallengeStatus;
   publishedAt: string | null;
   createdAt: string;
+  /** Profiles (v1: families) that took part / completed. */
   joinedFamilies: number;
   completedFamilies: number;
+  audiences: ProfileKind[];
+  /** workout_* only; null = every type. */
+  workoutTypes: WorkoutType[] | null;
 }
 
 export interface AdminChallengeInput {
@@ -209,16 +229,19 @@ export interface AdminChallengeInput {
   endsOn: string;
   syncGraceUntil: string | null; // null = backend default (noon the day after the end)
   points: number;
+  audiences: ProfileKind[];
+  workoutTypes: WorkoutType[] | null;
 }
 
 /** Where active access comes from: paid in the store (RevenueCat) or granted in the admin. */
 export type SubscriptionSource = "store" | "manual";
 
-/** Admin "Aplikace → Rodiny". */
+/** Admin "Aplikace → Domácnosti". */
 export interface FamilyRow {
   id: string;
   parentEmails: string[];
   childCount: number;
+  profileCount: number;
   balance: number;
   createdAt: string;
   /** Always true while subscriptions are switched off; use subscriptionSource for a real grant. */
@@ -254,6 +277,8 @@ export type PointsReason = "challenge_completed" | "redemption" | "redemption_re
 
 export interface FamilyLedgerRow {
   id: string;
+  profileId: string;
+  profileNickname: string | null;
   delta: number;
   reason: PointsReason;
   challengeId: string | null;
@@ -272,21 +297,22 @@ export interface FamilyDetail {
   leaderboardOptIn: boolean;
   publicNickname: string | null;
   parents: { id: string; email: string; createdAt: string; lastSeenAt: string | null }[];
-  children: {
+  profiles: FamilyProfileRow[];
+  crews: {
     id: string;
-    nickname: string;
-    avatar: string;
-    /** School fields are null when the child has none. */
-    schoolId: string | null;
-    schoolName: string | null;
-    schoolKind: SchoolKind | null;
-    schoolStreet: string | null;
-    schoolCity: string | null;
+    name: string;
+    profileId: string;
+    profileNickname: string | null;
+    isOwner: boolean;
+    memberCount: number;
   }[];
-  crews: { id: string; name: string; isOwner: boolean; memberCount: number }[];
-  points: { balance: number; totalEarned: number; earnedToday: number; dailyCap: number };
+  /** All profiles together. */
+  balance: number;
   ledger: FamilyLedgerRow[];
+  workouts: AdminWorkoutRow[];
   progress: {
+    profileId: string;
+    profileNickname: string | null;
     challengeId: string;
     challengeTitle: string | null;
     status: "in_progress" | "completed" | "failed";
@@ -302,6 +328,121 @@ export interface FamilyDetail {
   }[];
   subscription: FamilySubscription;
   subscriptionEvents: SubscriptionEventRow[];
+}
+
+export interface PointsSummary {
+  balance: number;
+  totalEarned: number;
+  earnedToday: number;
+  dailyCap: number;
+}
+
+/** A profile of the household; parentEmail = whose adult profile it is. School fields null without a school. */
+export interface FamilyProfileRow {
+  id: string;
+  kind: ProfileKind;
+  nickname: string;
+  avatar: string;
+  parentEmail: string | null;
+  schoolId: string | null;
+  schoolName: string | null;
+  schoolKind: SchoolKind | null;
+  schoolStreet: string | null;
+  schoolCity: string | null;
+  xp: number;
+  level: number;
+  nextLevelXp: number;
+  points: PointsSummary;
+  workoutCount: number;
+  createdAt: string;
+}
+
+/** Admin "Aplikace → Tréninky" (docs/app-v2.md §5). */
+export interface AdminWorkoutRow {
+  id: string;
+  familyId: string;
+  type: WorkoutType;
+  source: WorkoutSource;
+  startedAt: string;
+  durationSec: number;
+  distanceM: number | null;
+  title: string | null;
+  /** Nicknames. */
+  participants: string[];
+  photoCount: number;
+  hasRoute: boolean;
+  deletedAt: string | null;
+  createdAt: string;
+}
+
+export type ReportReason = "inappropriate" | "spam" | "privacy" | "other";
+export type ReportStatus = "open" | "removed" | "dismissed";
+
+export interface AdminReportRow {
+  id: string;
+  workoutId: string;
+  /** null = the whole workout was reported. */
+  photoId: string | null;
+  photoUrl: string | null;
+  reason: ReportReason;
+  note: string | null;
+  status: ReportStatus;
+  createdAt: string;
+  resolvedAt: string | null;
+  resolvedByName: string | null;
+  workoutTitle: string | null;
+  workoutType: WorkoutType | null;
+  workoutStartedAt: string | null;
+  workoutFamilyId: string | null;
+  participants: string[];
+}
+
+export interface AdminWorkoutDetail {
+  id: string;
+  familyId: string;
+  type: WorkoutType;
+  source: WorkoutSource;
+  externalId: string | null;
+  startedAt: string;
+  endedAt: string;
+  durationSec: number;
+  movingSec: number | null;
+  distanceM: number | null;
+  elevationGainM: number | null;
+  avgHeartRate: number | null;
+  maxHeartRate: number | null;
+  calories: number | null;
+  title: string | null;
+  /** Full route as stored: Google encoded polyline, precision 5. */
+  route: string | null;
+  /** [minLat, minLng, maxLat, maxLng] */
+  routeBbox: number[] | null;
+  participants: { profileId: string; nickname: string; avatar: string; kind: ProfileKind; xp: number }[];
+  photos: { id: string; url: string | null; removedAt: string | null }[];
+  reactions: { strong: number; fire: number; clap: number };
+  reports: AdminReportRow[];
+  deletedAt: string | null;
+  createdAt: string;
+}
+
+export type WardrobeSlot = "hat" | "glasses" | "scarf" | "shirt" | "shoes" | "color";
+
+/** Admin "Aplikace → Šatník" (docs/app-v2.md §6). */
+export interface WardrobeItem {
+  id: string;
+  key: string;
+  slot: WardrobeSlot;
+  name: string;
+  unlockLevel: number;
+  active: boolean;
+}
+
+export interface WardrobeItemInput {
+  key?: string;
+  slot: WardrobeSlot;
+  name: string;
+  unlockLevel: number;
+  active: boolean;
 }
 
 /** Admin "Aplikace → Odměny / Sponzoři / Výdej odměn". */
@@ -408,8 +549,15 @@ export interface FamilyAppStats {
   storeSubscriptionsActive: number;
   manualGrantsActive: number;
   crewsTotal: number;
-  /** Families in at least one crew. */
-  familiesInCrews: number;
+  /** Profiles in at least one crew. */
+  profilesInCrews: number;
+  adultProfiles: number;
+  childProfiles: number;
+  /** Completed a challenge or took part in a workout this week. */
+  activeAdultProfilesWeek: number;
+  activeChildProfilesWeek: number;
+  workoutsWeek: number;
+  openReports: number;
 }
 
 export interface Registration {

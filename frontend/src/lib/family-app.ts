@@ -3,8 +3,13 @@ import type {
   ChallengeGoalKind,
   ChallengeType,
   PointsReason,
+  ProfileKind,
+  ReportReason,
   RewardType,
   SubscriptionSource,
+  WardrobeSlot,
+  WorkoutSource,
+  WorkoutType,
 } from "./types";
 
 /** Czech plural: 1 / 2–4 / 5+ (and 0). */
@@ -23,7 +28,66 @@ export const CHALLENGE_TYPE_LABELS: Record<ChallengeType, string> = {
   steps: "Kroky",
   distance: "Vzdálenost",
   manual: "Ruční",
+  workout_count: "Počet tréninků",
+  workout_minutes: "Minuty tréninků",
+  workout_distance: "Vzdálenost tréninků",
 };
+
+export const isWorkoutChallenge = (t: ChallengeType) =>
+  t === "workout_count" || t === "workout_minutes" || t === "workout_distance";
+
+// --- v2: profiles, workouts, wardrobe (docs/app-v2.md) ---
+
+export const PROFILE_KIND_LABELS: Record<ProfileKind, string> = {
+  adult: "Dospělý",
+  kindergarten: "Školkový",
+  school: "Školní",
+};
+
+/** Audience of a challenge in the plural ("pro dospělé"). */
+export const AUDIENCE_LABELS: Record<ProfileKind, string> = {
+  adult: "Dospělí",
+  kindergarten: "Školkové děti",
+  school: "Školní děti",
+};
+
+export const WORKOUT_TYPE_LABELS: Record<WorkoutType, string> = {
+  run: "Běh",
+  ride: "Kolo",
+  walk: "Chůze",
+  hike: "Túra",
+  gym: "Posilovna",
+  other: "Jiný",
+};
+
+export const WORKOUT_SOURCE_LABELS: Record<WorkoutSource, string> = {
+  healthkit: "Apple Zdraví",
+  health_connect: "Health Connect",
+  app: "Nahráno v appce",
+};
+
+export const REPORT_REASON_LABELS: Record<ReportReason, string> = {
+  inappropriate: "Nevhodný obsah",
+  spam: "Spam",
+  privacy: "Soukromí",
+  other: "Jiné",
+};
+
+export const WARDROBE_SLOT_LABELS: Record<WardrobeSlot, string> = {
+  hat: "Pokrývka hlavy",
+  glasses: "Brýle",
+  scarf: "Šála",
+  shirt: "Tričko a doplňky",
+  shoes: "Boty",
+  color: "Barva Hopíka",
+};
+
+/** Seconds → "1 h 05 min" / "42 min". */
+export function formatDuration(sec: number): string {
+  const min = Math.round(sec / 60);
+  const h = Math.floor(min / 60);
+  return h > 0 ? `${h} h ${String(min % 60).padStart(2, "0")} min` : `${min} min`;
+}
 
 export const POINTS_REASON_LABELS: Record<PointsReason, string> = {
   challenge_completed: "Splněná výzva",
@@ -37,7 +101,9 @@ export const daysLabel = (n: number) => `${n} ${plural(n, "den", "dny", "dní")}
 
 /** Amount of the challenge metric in words: "10 000 kroků" / "2,5 km". Distance is in meters. */
 export function metricAmount(type: ChallengeType, value: number): string {
-  if (type === "distance") return `${metersToKm(value)} km`;
+  if (type === "distance" || type === "workout_distance") return `${metersToKm(value)} km`;
+  if (type === "workout_count") return `${formatNumber(value)} ${plural(value, "trénink", "tréninky", "tréninků")}`;
+  if (type === "workout_minutes") return `${formatNumber(value)} min`;
   return `${formatNumber(value)} ${plural(value, "krok", "kroky", "kroků")}`;
 }
 
@@ -49,13 +115,13 @@ export function goalText(c: {
   dailyTarget: number | null;
   requiredDays: number | null;
 }): string {
-  if (c.goalKind === "manual" || c.type === "manual") return "Splnění potvrdí rodič v aplikaci";
+  if (c.goalKind === "manual" || c.type === "manual") return "Splnění potvrdí v aplikaci";
   if (c.goalKind === "total") return c.target ? `celkem ${metricAmount(c.type, c.target)}` : "—";
   if (!c.dailyTarget || !c.requiredDays) return "—";
   return `${metricAmount(c.type, c.dailyTarget)} denně, ${daysLabel(c.requiredDays)}`;
 }
 
-/** Progress of one family in words (current/target are steps, meters, days or 0/1 depending on the goal). */
+/** Progress of one profile in words (current/target are steps, meters, days or 0/1 depending on the goal). */
 export function progressText(
   c: Pick<AdminChallenge, "type" | "goalKind"> | undefined,
   current: number,
@@ -64,7 +130,9 @@ export function progressText(
   if (!c) return `${formatNumber(current)} / ${formatNumber(target)}`;
   if (c.goalKind === "manual") return current >= target ? "Potvrzeno" : "Nepotvrzeno";
   if (c.goalKind === "daily") return `splněné dny ${current} / ${target}`;
-  if (c.type === "distance") return `${metersToKm(current)} / ${metersToKm(target)} km`;
+  if (c.type === "distance" || c.type === "workout_distance")
+    return `${metersToKm(current)} / ${metersToKm(target)} km`;
+  if (c.type === "workout_minutes") return `${formatNumber(current)} / ${formatNumber(target)} min`;
   return `${formatNumber(current)} / ${formatNumber(target)}`;
 }
 
@@ -196,3 +264,35 @@ export const STORE_LABELS: Record<string, string> = {
   MAC_APP_STORE: "App Store",
   PLAY_STORE: "Google Play",
 };
+
+// --- routes (Google encoded polyline, precision 5; docs/app-v2.md §2) ---
+
+/** Decodes an encoded polyline into [lat, lng] pairs; an invalid string gives what was read so far. */
+export function decodePolyline(encoded: string): [number, number][] {
+  const out: [number, number][] = [];
+  let index = 0;
+  let lat = 0;
+  let lng = 0;
+  const next = (): number | null => {
+    let result = 0;
+    let shift = 0;
+    let b: number;
+    do {
+      if (index >= encoded.length) return null;
+      b = encoded.charCodeAt(index++) - 63;
+      if (b < 0 || b > 63) return null;
+      result |= (b & 0x1f) << shift;
+      shift += 5;
+    } while (b >= 0x20);
+    return result & 1 ? ~(result >> 1) : result >> 1;
+  };
+  while (index < encoded.length) {
+    const dLat = next();
+    const dLng = next();
+    if (dLat == null || dLng == null) break;
+    lat += dLat;
+    lng += dLng;
+    out.push([lat / 1e5, lng / 1e5]);
+  }
+  return out;
+}

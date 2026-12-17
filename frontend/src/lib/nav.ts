@@ -6,7 +6,8 @@ export type IconKey =
   | "schedule" | "attendance" | "billing" | "marketing" | "documents" | "shifts"
   | "waitlist" | "mail" | "worklog" | "records" | "matching"
   | "operations" | "participants" | "content" | "settings" | "consents" | "app"
-  | "challenges" | "families" | "rewards" | "sponsors" | "pickup" | "schools" | "crews";
+  | "challenges" | "families" | "rewards" | "sponsors" | "pickup" | "schools" | "crews"
+  | "workouts" | "reports" | "wardrobe";
 
 export interface NavItem {
   href: string;
@@ -84,10 +85,13 @@ export const NAV_MODULES: NavModule[] = [
       { href: "/admin/aplikace", label: "Přehled", icon: "dashboard", roles: ["owner", "admin"] },
       { href: "/admin/aplikace/skoly", label: "Školy", icon: "schools", roles: ["owner", "admin"] },
       { href: "/admin/aplikace/vyzvy", label: "Výzvy", icon: "challenges", roles: ["owner", "admin"] },
-      { href: "/admin/aplikace/rodiny", label: "Rodiny", icon: "families", roles: ["owner", "admin"] },
+      { href: "/admin/aplikace/rodiny", label: "Domácnosti", icon: "families", roles: ["owner", "admin"] },
+      { href: "/admin/aplikace/treninky", label: "Tréninky", icon: "workouts", roles: ["owner", "admin"] },
+      { href: "/admin/aplikace/nahlaseni", label: "Nahlášený obsah", icon: "reports", roles: ["owner", "admin"] },
       { href: "/admin/aplikace/party", label: "Party", icon: "crews", roles: ["owner", "admin"] },
       { href: "/admin/aplikace/odmeny", label: "Odměny", icon: "rewards", roles: ["owner", "admin"] },
       { href: "/admin/aplikace/sponzori", label: "Sponzoři", icon: "sponsors", roles: ["owner", "admin"] },
+      { href: "/admin/aplikace/satnik", label: "Šatník", icon: "wardrobe", roles: ["owner", "admin"] },
       { href: "/admin/aplikace/vydej", label: "Výdej odměn", icon: "pickup", roles: ["owner", "admin"] },
     ],
   },

@@ -18,7 +18,7 @@ export function DeleteCrewButton({ crewId, name }: { crewId: string; name: strin
   async function onDelete() {
     const ok = await confirm({
       title: `Smazat partu ${name}?`,
-      message: "Rodiny z ní vypadnou a přestanou se navzájem vidět. Body jim zůstanou.",
+      message: "Členové z ní vypadnou a přestanou vidět své tréninky. Body a XP jim zůstanou.",
       confirmLabel: "Smazat partu",
       danger: true,
     });
@@ -43,13 +43,13 @@ export function DeleteCrewButton({ crewId, name }: { crewId: string; name: strin
 
 export function RemoveMemberButton({
   crewId,
-  familyId,
+  profileId,
   label,
   isOwner,
   last,
 }: {
   crewId: string;
-  familyId: string;
+  profileId: string;
   label: string;
   isOwner: boolean;
   last: boolean;
@@ -63,21 +63,21 @@ export function RemoveMemberButton({
     const ok = await confirm({
       title: `Odebrat ${label} z party?`,
       message: last
-        ? "Je to poslední rodina, parta se tím smaže."
+        ? "Je to poslední člen, parta se tím smaže."
         : isOwner
-          ? "Zakládá ji tahle rodina, správa party přejde na rodinu, která je v ní nejdéle."
-          : "Rodina z party vypadne. Může se vrátit, když dostane zvací kód.",
+          ? "Zakládal ji tenhle profil, správa party přejde na člena, který je v ní nejdéle."
+          : "Profil z party vypadne. Může se vrátit, když dostane zvací kód.",
       confirmLabel: "Odebrat",
       danger: true,
     });
     if (!ok) return;
     startTransition(async () => {
-      const res = await removeCrewMember(crewId, familyId);
+      const res = await removeCrewMember(crewId, profileId);
       if (!res.ok) {
         toast.error(res.error ?? "Odebrání selhalo");
         return;
       }
-      toast.success("Rodina odebraná z party");
+      toast.success("Člen odebraný z party");
       if (last) router.push("/admin/aplikace/party");
       else router.refresh();
     });

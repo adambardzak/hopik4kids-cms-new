@@ -7,7 +7,7 @@ import type { AdminCrewDetail } from "@/lib/types";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatDate, formatNumber } from "@/lib/family-app";
+import { PROFILE_KIND_LABELS, formatDate, formatNumber } from "@/lib/family-app";
 import { DeleteCrewButton, RemoveMemberButton } from "./crew-actions";
 
 export default async function CrewDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -31,7 +31,7 @@ export default async function CrewDetailPage({ params }: { params: Promise<{ id:
         </Link>
         <PageHeader
           title={crew.name}
-          description={`Založena ${formatDate(crew.createdAt)} · ${crew.members.length} z ${crew.maxMembers} rodin · zvací kód ${crew.inviteCode}`}
+          description={`Založena ${formatDate(crew.createdAt)} · ${crew.members.length} z ${crew.maxMembers} členů · zvací kód ${crew.inviteCode}`}
           action={<DeleteCrewButton crewId={crew.id} name={crew.name} />}
         />
       </div>
@@ -40,18 +40,20 @@ export default async function CrewDetailPage({ params }: { params: Promise<{ id:
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Děti v rodině</TableHead>
+              <TableHead>Člen</TableHead>
+              <TableHead>Profil</TableHead>
               <TableHead className="text-right">Body tento měsíc</TableHead>
+              <TableHead className="text-right">XP tento měsíc</TableHead>
               <TableHead>V partě od</TableHead>
               <TableHead className="w-0" />
             </TableRow>
           </TableHeader>
           <TableBody>
             {crew.members.map((m) => (
-              <TableRow key={m.familyId}>
+              <TableRow key={m.profileId}>
                 <TableCell>
                   <Link href={`/admin/aplikace/rodiny/${m.familyId}`} className="font-medium hover:underline">
-                    {m.children.length > 0 ? m.children.map((c) => c.nickname).join(", ") : "Bez dětí"}
+                    {m.nickname}
                   </Link>
                   {m.isOwner && (
                     <Badge variant="info" className="ml-2 align-middle">
@@ -59,13 +61,15 @@ export default async function CrewDetailPage({ params }: { params: Promise<{ id:
                     </Badge>
                   )}
                 </TableCell>
+                <TableCell className="text-sm">{PROFILE_KIND_LABELS[m.kind]}</TableCell>
                 <TableCell className="text-right">{formatNumber(m.points)}</TableCell>
+                <TableCell className="text-right">{formatNumber(m.xpThisMonth)}</TableCell>
                 <TableCell className="whitespace-nowrap text-sm">{formatDate(m.joinedAt)}</TableCell>
                 <TableCell>
                   <RemoveMemberButton
                     crewId={crew.id}
-                    familyId={m.familyId}
-                    label={m.children.map((c) => c.nickname).join(", ") || "rodinu bez dětí"}
+                    profileId={m.profileId}
+                    label={m.nickname}
                     isOwner={m.isOwner}
                     last={crew.members.length === 1}
                   />

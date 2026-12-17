@@ -27,24 +27,66 @@ export default async function FamilyAppOverviewPage() {
     <div className="space-y-4">
       <PageHeader
         title="Aplikace"
-        description={`Jak rodiny používají mobilní aplikaci. Týden počítám od pondělí ${formatDay(s.weekStart)}, měsíc od ${formatDay(s.monthStart)}.`}
+        description={`Jak domácnosti používají aplikaci Hopík. Týden počítám od pondělí ${formatDay(s.weekStart)}, měsíc od ${formatDay(s.monthStart)}.`}
       />
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Section title="Rodiny">
+        <Section title="Domácnosti">
           <dl className="grid grid-cols-3 gap-3">
             <Stat label="Celkem" value={s.familiesTotal} />
             <Stat label="Aktivní tento týden" value={s.activeFamiliesWeek} />
             <Stat label="Aktivní tento měsíc" value={s.activeFamiliesMonth} />
           </dl>
           <p className="mt-3 text-xs text-[var(--muted-foreground)]">
-            Aktivní = nahrála pohyb nebo splnila výzvu.
+            Aktivní = nahrála pohyb, trénink nebo splnila výzvu.
           </p>
+        </Section>
+
+        <Section title="Profily">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-[var(--muted-foreground)]">
+                <th className="pb-2 font-medium"></th>
+                <th className="pb-2 text-right font-medium">Celkem</th>
+                <th className="pb-2 text-right font-medium">Aktivní tento týden</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr className="border-t border-[var(--border)]">
+                <td className="py-2">Dospělí</td>
+                <td className="py-2 text-right text-base font-semibold">{formatNumber(s.adultProfiles)}</td>
+                <td className="py-2 text-right text-base font-semibold">{formatNumber(s.activeAdultProfilesWeek)}</td>
+              </tr>
+              <tr className="border-t border-[var(--border)]">
+                <td className="py-2">Děti</td>
+                <td className="py-2 text-right text-base font-semibold">{formatNumber(s.childProfiles)}</td>
+                <td className="py-2 text-right text-base font-semibold">{formatNumber(s.activeChildProfilesWeek)}</td>
+              </tr>
+            </tbody>
+          </table>
+          <p className="mt-3 text-xs text-[var(--muted-foreground)]">
+            Aktivní = trénoval nebo splnil výzvu.
+          </p>
+        </Section>
+
+        <Section title="Tréninky a nahlášený obsah">
+          <dl className="grid grid-cols-2 gap-3">
+            <Stat label="Tréninků tento týden" value={s.workoutsWeek} />
+            <Stat label="Nahlášení k vyřízení" value={s.openReports} />
+          </dl>
+          <div className="mt-3 flex flex-wrap gap-4">
+            <Link href="/admin/aplikace/treninky" className="inline-flex items-center gap-1 text-sm font-medium underline">
+              Tréninky <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link href="/admin/aplikace/nahlaseni" className="inline-flex items-center gap-1 text-sm font-medium underline">
+              Nahlášený obsah <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
         </Section>
 
         <Section title="Čeká na vyzvednutí">
           <p className="text-3xl font-bold">{formatNumber(s.pendingPickups)}</p>
-          <p className="text-sm text-[var(--muted-foreground)]">věcných odměn, které si děti ještě nevzaly</p>
+          <p className="text-sm text-[var(--muted-foreground)]">věcných odměn, které si ještě nikdo nevzal</p>
           <Link
             href="/admin/aplikace/vydej"
             className="mt-3 inline-flex items-center gap-1 text-sm font-medium underline"
@@ -101,7 +143,7 @@ export default async function FamilyAppOverviewPage() {
         <Section title="Party">
           <dl className="grid grid-cols-2 gap-3">
             <Stat label="Part" value={s.crewsTotal} />
-            <Stat label="Rodin v partě" value={s.familiesInCrews} />
+            <Stat label="Profilů v partě" value={s.profilesInCrews} />
           </dl>
           <Link
             href="/admin/aplikace/party"

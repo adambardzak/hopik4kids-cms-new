@@ -9,6 +9,8 @@ import type {
   ChallengeGoalKind,
   ChallengeStatus,
   ChallengeType,
+  ProfileKind,
+  WorkoutType,
 } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,7 +25,10 @@ import { archiveChallenge, deleteChallenge, publishChallenge, saveChallenge } fr
 import { useToast } from "@/components/ui/toast";
 import { useConfirm } from "@/components/ui/confirm";
 import {
+  AUDIENCE_LABELS,
   CHALLENGE_TYPE_LABELS,
+  WORKOUT_TYPE_LABELS,
+  isWorkoutChallenge,
   addDays,
   dayCount,
   daysLabel,
@@ -41,6 +46,10 @@ const MAX_DAYS = 92;
 const MAX_POINTS = 10_000;
 const MAX_TARGET = 10_000_000;
 
+const AUDIENCES: ProfileKind[] = ["adult", "kindergarten", "school"];
+const WORKOUT_TYPES: WorkoutType[] = ["run", "ride", "walk", "hike", "gym", "other"];
+const isKm = (t: ChallengeType) => t === "distance" || t === "workout_distance";
+
 const TABS: { status: ChallengeStatus; label: string }[] = [
   { status: "published", label: "Zveřejněné" },
   { status: "draft", label: "Koncepty" },
@@ -48,7 +57,7 @@ const TABS: { status: ChallengeStatus; label: string }[] = [
 ];
 
 const EMPTY_MESSAGES: Record<ChallengeStatus, string> = {
-  published: "Žádná zveřejněná výzva. Rodiny v aplikaci teď nemají co plnit.",
+  published: "Žádná zveřejněná výzva. V aplikaci teď nikdo nemá co plnit.",
   draft: "Žádné koncepty. Novou výzvu připravíš tlačítkem Nová výzva.",
   archived: "Archiv je prázdný.",
 };
@@ -90,7 +99,7 @@ export function ChallengesManager({ challenges }: { challenges: AdminChallenge[]
     const ok = await confirm({
       title: "Zveřejnit výzvu",
       message:
-        `Rodiny uvidí „${c.title}" v aplikaci od ${formatDay(c.startsOn)}. ` +
+        `Profily z publika uvidí „${c.title}" v aplikaci od ${formatDay(c.startsOn)}. ` +
         "Zveřejněnou výzvu už nepůjde upravit ani smazat, jen archivovat.",
       confirmLabel: "Zveřejnit",
     });
@@ -102,7 +111,7 @@ export function ChallengesManager({ challenges }: { challenges: AdminChallenge[]
       title: "Archivovat výzvu",
       message:
         `„${c.title}" zmizí z aplikace a přestane se vyhodnocovat. ` +
-        "Body, které už rodiny za výzvu dostaly, jim zůstanou.",
+        "Body, které už profily za výzvu dostaly, jim zůstanou.",
       confirmLabel: "Archivovat",
       danger: c.status === "published" && c.endsOn >= today,
     });
@@ -141,7 +150,7 @@ export function ChallengesManager({ challenges }: { challenges: AdminChallenge[]
                 <TableHead>Cíl</TableHead>
                 <TableHead>Termín</TableHead>
                 <TableHead className="text-right">Body</TableHead>
-                <TableHead>Rodiny</TableHead>
+                <TableHead>Profily</TableHead>
                 <TableHead></TableHead>
               </TableRow>
             </TableHeader>
@@ -150,7 +159,14 @@ export function ChallengesManager({ challenges }: { challenges: AdminChallenge[]
                 <TableRow key={c.id}>
                   <TableCell>
                     <div className="font-medium">{c.title}</div>
-                    <div className="text-xs text-[var(--muted-foreground)]">{CHALLENGE_TYPE_LABELS[c.type]}</div>
+                    <div className="text-xs text-[var(--muted-foreground)]">
+                      {CHALLENGE_TYPE_LABELS[c.type]}
+                      {c.workoutTypes && ` (${c.workoutTypes.map((t) => WORKOUT_TYPE_LABELS[t]).join(", ")})`}
+                      {" · "}
+                      {c.audiences.length === AUDIENCES.length
+                        ? "pro všechny"
+                        : c.audiences.map((a) => AUDIENCE_LABELS[a]).join(", ")}
+                    </div>
                   </TableCell>
                   <TableCell className="text-sm">{goalText(c)}</TableCell>
                   <TableCell className="whitespace-nowrap text-sm">
@@ -282,6 +298,9 @@ interface FormState {
   customGrace: boolean;
   /** datetime-local value, Prague wall time. */
   grace: string;
+  audiences: ProfileKind[];
+  /** workout_* only; empty = every type. */
+  workoutTypes: WorkoutType[];
 }
 
 function emptyForm(): FormState {
@@ -299,11 +318,13 @@ function emptyForm(): FormState {
     points: "",
     customGrace: false,
     grace: "",
+    audiences: [...AUDIENCES],
+    workoutTypes: [],
   };
 }
 
 const toDisplay = (type: ChallengeType, v: number | null) =>
-  v == null ? "" : type === "distance" ? String(v / 1000) : String(v);
+  v == null ? "" : isKm(type) ? String(v / 1000) : String(v);
 
 function toForm(c: AdminChallenge): FormState {
   const grace = toPragueLocal(c.syncGraceUntil);
@@ -321,6 +342,8 @@ function toForm(c: AdminChallenge): FormState {
     points: String(c.points),
     customGrace: grace !== defaultGraceLocal(c.endsOn),
     grace,
+    audiences: c.audiences?.length ? c.audiences : [...AUDIENCES],
+    workoutTypes: c.workoutTypes ?? [],
   };
 }
 
@@ -335,9 +358,9 @@ function parseCount(s: string): number | null {
   return s.trim() && Number.isInteger(n) && n > 0 ? n : null;
 }
 
-/** Target in API units (meters for distance), or null when missing/invalid. */
+/** Target in API units (meters for distances), or null when missing/invalid. */
 function parseTarget(type: ChallengeType, s: string): number | null {
-  if (type !== "distance") return parseCount(s);
+  if (!isKm(type)) return parseCount(s);
   const km = Number(s.trim().replace(",", "."));
   if (!s.trim() || !Number.isFinite(km) || km <= 0) return null;
   return Math.round(km * 1000);
@@ -355,6 +378,7 @@ function validate(f: FormState): { error: string } | { body: AdminChallengeInput
   if (days > MAX_DAYS) return { error: `Výzva může trvat nejvýš ${MAX_DAYS} dní` };
   const points = parseCount(f.points);
   if (points == null || points > MAX_POINTS) return { error: `Body musí být mezi 1 a ${MAX_POINTS}` };
+  if (f.audiences.length === 0) return { error: "Vyber, pro koho výzva je" };
 
   let target: number | null = null;
   let dailyTarget: number | null = null;
@@ -393,6 +417,8 @@ function validate(f: FormState): { error: string } | { body: AdminChallengeInput
       endsOn: f.endsOn,
       syncGraceUntil,
       points,
+      audiences: f.audiences,
+      workoutTypes: isWorkoutChallenge(f.type) && f.workoutTypes.length > 0 ? f.workoutTypes : null,
     },
   };
 }
@@ -421,8 +447,9 @@ function ChallengeDialog({
       type,
       // Manual type ⇄ manual goal; steps/distance keep total or daily.
       goalKind: type === "manual" ? "manual" : s.goalKind === "manual" ? "daily" : s.goalKind,
-      // Steps and kilometres don't convert; start the targets over.
+      // Steps, minutes and kilometres don't convert; start the targets over.
       ...(type !== s.type ? { target: "", dailyTarget: "" } : {}),
+      workoutTypes: isWorkoutChallenge(type) ? s.workoutTypes : [],
     }));
   }
 
@@ -445,8 +472,25 @@ function ChallengeDialog({
   }
 
   const days = dayCount(f.startsOn, f.endsOn);
-  const unit = f.type === "distance" ? "km" : "kroků";
-  const late = f.type === "manual" ? "Potvrzení od rodiče" : "Pohyb nahraný z telefonu";
+  const UNITS: Record<ChallengeType, { total: string; daily: string; placeholder: string; dailyPlaceholder: string }> = {
+    steps: { total: "kroků", daily: "Kroků denně", placeholder: "Např. 100000", dailyPlaceholder: "Např. 10000" },
+    distance: { total: "km", daily: "Km denně", placeholder: "Např. 20", dailyPlaceholder: "Např. 2" },
+    manual: { total: "", daily: "", placeholder: "", dailyPlaceholder: "" },
+    workout_count: { total: "tréninků", daily: "Tréninků denně", placeholder: "Např. 5", dailyPlaceholder: "Např. 1" },
+    workout_minutes: { total: "minut", daily: "Minut denně", placeholder: "Např. 300", dailyPlaceholder: "Např. 30" },
+    workout_distance: { total: "km", daily: "Km denně", placeholder: "Např. 100", dailyPlaceholder: "Např. 5" },
+  };
+  const u = UNITS[f.type];
+  const late =
+    f.type === "manual"
+      ? "Potvrzení v aplikaci"
+      : isWorkoutChallenge(f.type)
+        ? "Trénink nahraný"
+        : "Pohyb nahraný z telefonu";
+
+  function toggle<T>(list: T[], value: T): T[] {
+    return list.includes(value) ? list.filter((x) => x !== value) : [...list, value];
+  }
   const previewGoal = goalText({
     type: f.type,
     goalKind: f.goalKind,
@@ -478,9 +522,12 @@ function ChallengeDialog({
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="ch-type">Typ</Label>
                 <Select id="ch-type" value={f.type} onChange={(e) => setType(e.target.value as ChallengeType)}>
-                  <option value="steps">Kroky</option>
-                  <option value="distance">Vzdálenost</option>
-                  <option value="manual">Ruční (potvrdí rodič)</option>
+                  <option value="steps">Kroky (z telefonu dospělého)</option>
+                  <option value="distance">Vzdálenost (z telefonu dospělého)</option>
+                  <option value="workout_count">Počet tréninků</option>
+                  <option value="workout_minutes">Minuty tréninků</option>
+                  <option value="workout_distance">Vzdálenost tréninků</option>
+                  <option value="manual">Ruční (potvrdí se v aplikaci)</option>
                 </Select>
               </div>
               <div className="flex flex-col gap-1.5">
@@ -492,7 +539,7 @@ function ChallengeDialog({
                   disabled={f.type === "manual"}
                 >
                   {f.type === "manual" ? (
-                    <option value="manual">Bez čísla, rodič potvrdí splnění</option>
+                    <option value="manual">Bez čísla, splnění se potvrdí v aplikaci</option>
                   ) : (
                     <>
                       <option value="daily">Každý den aspoň…</option>
@@ -503,16 +550,59 @@ function ChallengeDialog({
               </div>
             </div>
 
+            <div className="flex flex-col gap-1.5">
+              <span className="text-sm font-medium">Pro koho</span>
+              <div className="flex flex-wrap gap-x-5 gap-y-2">
+                {AUDIENCES.map((a) => (
+                  <label key={a} className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={f.audiences.includes(a)}
+                      onChange={() => set("audiences", toggle(f.audiences, a))}
+                    />
+                    {AUDIENCE_LABELS[a]}
+                  </label>
+                ))}
+              </div>
+              {(f.type === "steps" || f.type === "distance") && !f.audiences.includes("adult") && (
+                <p className="text-xs text-[var(--muted-foreground)]">
+                  Kroky a vzdálenost posílá telefon dospělého, dětem se nezapočítají. Pro děti použij tréninky nebo
+                  ruční výzvu.
+                </p>
+              )}
+            </div>
+
+            {isWorkoutChallenge(f.type) && (
+              <div className="flex flex-col gap-1.5">
+                <span className="text-sm font-medium">Které tréninky se počítají</span>
+                <div className="flex flex-wrap gap-x-5 gap-y-2">
+                  {WORKOUT_TYPES.map((t) => (
+                    <label key={t} className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={f.workoutTypes.includes(t)}
+                        onChange={() => set("workoutTypes", toggle(f.workoutTypes, t))}
+                      />
+                      {WORKOUT_TYPE_LABELS[t]}
+                    </label>
+                  ))}
+                </div>
+                <p className="text-xs text-[var(--muted-foreground)]">
+                  {f.workoutTypes.length === 0 ? "Nic nevybráno = všechny tréninky." : "Jen vybrané druhy."}
+                </p>
+              </div>
+            )}
+
             {f.goalKind === "total" && (
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="ch-target">Celkem {unit}</Label>
+                <Label htmlFor="ch-target">Celkem {u.total}</Label>
                 <Input
                   id="ch-target"
                   type="number"
-                  inputMode={f.type === "distance" ? "decimal" : "numeric"}
-                  min={f.type === "distance" ? 0.1 : 1}
-                  step={f.type === "distance" ? 0.1 : 1}
-                  placeholder={f.type === "distance" ? "Např. 20" : "Např. 100000"}
+                  inputMode={isKm(f.type) ? "decimal" : "numeric"}
+                  min={isKm(f.type) ? 0.1 : 1}
+                  step={isKm(f.type) ? 0.1 : 1}
+                  placeholder={u.placeholder}
                   value={f.target}
                   onChange={(e) => set("target", e.target.value)}
                 />
@@ -521,14 +611,14 @@ function ChallengeDialog({
             {f.goalKind === "daily" && (
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="ch-daily">{f.type === "distance" ? "Km denně" : "Kroků denně"}</Label>
+                  <Label htmlFor="ch-daily">{u.daily}</Label>
                   <Input
                     id="ch-daily"
                     type="number"
-                    inputMode={f.type === "distance" ? "decimal" : "numeric"}
-                    min={f.type === "distance" ? 0.1 : 1}
-                    step={f.type === "distance" ? 0.1 : 1}
-                    placeholder={f.type === "distance" ? "Např. 2" : "Např. 10000"}
+                    inputMode={isKm(f.type) ? "decimal" : "numeric"}
+                    min={isKm(f.type) ? 0.1 : 1}
+                    step={isKm(f.type) ? 0.1 : 1}
+                    placeholder={u.dailyPlaceholder}
                     value={f.dailyTarget}
                     onChange={(e) => set("dailyTarget", e.target.value)}
                   />
@@ -611,7 +701,7 @@ function ChallengeDialog({
                 id="ch-desc"
                 className="min-h-24 rounded-md border border-[var(--border)] bg-transparent px-3 py-2 text-sm disabled:opacity-50"
                 maxLength={2000}
-                placeholder="Co má rodina udělat a proč. Uvidí to v aplikaci u výzvy."
+                placeholder="Co je potřeba udělat a proč. Zobrazí se v aplikaci u výzvy."
                 value={f.description}
                 onChange={(e) => set("description", e.target.value)}
               />

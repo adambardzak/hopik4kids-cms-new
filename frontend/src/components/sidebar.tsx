@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, LayoutDashboard, Users2, CalendarDays, CalendarClock, ClipboardCheck, FileText, TrendingUp, BookOpen, CalendarPlus, MapPin, Newspaper, ClipboardList, Menu, X, Hourglass, Clock, Receipt, ArrowLeftRight, CalendarRange, FileEdit, Settings, Mail, Camera, Smartphone, Trophy, House, Gift, Handshake, QrCode, School, UsersRound, type LucideIcon } from "lucide-react";
+import { LogOut, LayoutDashboard, Users2, CalendarDays, CalendarClock, ClipboardCheck, FileText, TrendingUp, BookOpen, CalendarPlus, MapPin, Newspaper, ClipboardList, Menu, X, Hourglass, Clock, Receipt, ArrowLeftRight, CalendarRange, FileEdit, Settings, Mail, Camera, Smartphone, Trophy, House, Gift, Handshake, QrCode, School, UsersRound, Activity, Flag, Shirt, type LucideIcon } from "lucide-react";
 import type { IconKey, NavModule } from "@/lib/nav";
 import { activeItemHref, moduleForPath } from "@/lib/nav";
 import type { Session } from "@/lib/types";
@@ -44,6 +44,9 @@ const ICONS: Record<IconKey, LucideIcon> = {
   pickup: QrCode,
   schools: School,
   crews: UsersRound,
+  workouts: Activity,
+  reports: Flag,
+  wardrobe: Shirt,
 };
 
 const ROLE_LABELS: Record<string, string> = {

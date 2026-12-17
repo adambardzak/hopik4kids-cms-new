@@ -63,14 +63,14 @@ export function FamiliesSearch({
 
       <p className="text-sm text-[var(--muted-foreground)]">
         {q
-          ? `${formatNumber(total)} ${plural(total, "rodina", "rodiny", "rodin")}, kde e-mail rodiče obsahuje „${q}".`
-          : `Celkem ${formatNumber(total)} ${plural(total, "rodina", "rodiny", "rodin")}, nejnovější nahoře.`}
+          ? `${formatNumber(total)} ${plural(total, "domácnost", "domácnosti", "domácností")}, kde e-mail rodiče obsahuje „${q}".`
+          : `Celkem ${formatNumber(total)} ${plural(total, "domácnost", "domácnosti", "domácností")}, nejnovější nahoře.`}
       </p>
 
       {items.length === 0 ? (
         <EmptyState
           icon={House}
-          message={q ? "Žádná rodina s takovým e-mailem." : "Zatím se v aplikaci nepřihlásila žádná rodina."}
+          message={q ? "Žádná domácnost s takovým e-mailem." : "Zatím se v aplikaci nepřihlásila žádná domácnost."}
         />
       ) : (
         <div className="rounded-lg border border-[var(--border)] bg-[var(--background)]">
@@ -78,7 +78,7 @@ export function FamiliesSearch({
             <TableHeader>
               <TableRow>
                 <TableHead>Rodiče</TableHead>
-                <TableHead className="text-right">Děti</TableHead>
+                <TableHead className="text-right">Profily (děti)</TableHead>
                 <TableHead className="text-right">Body</TableHead>
                 <TableHead>V aplikaci od</TableHead>
               </TableRow>
@@ -109,7 +109,9 @@ export function FamiliesSearch({
                       </div>
                     ))}
                   </TableCell>
-                  <TableCell className="text-right">{f.childCount}</TableCell>
+                  <TableCell className="text-right">
+                    {f.profileCount} ({f.childCount})
+                  </TableCell>
                   <TableCell className="text-right">{formatNumber(f.balance)}</TableCell>
                   <TableCell className="whitespace-nowrap text-sm">{formatDate(f.createdAt)}</TableCell>
                 </TableRow>

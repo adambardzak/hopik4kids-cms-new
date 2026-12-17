@@ -16,6 +16,10 @@ import type {
   AdminSchoolRow,
   SchoolsSummary,
   FamilyRow,
+  AdminWorkoutRow,
+  AdminWorkoutDetail,
+  AdminReportRow,
+  WardrobeItem,
   Invoice,
   CreditNote,
   Location,
@@ -120,6 +124,34 @@ export function listRewards() {
 
 export function listSponsors() {
   return api<PageResponse<AdminSponsor>>("/admin/api/family-app/sponsors");
+}
+
+/** Admin "Tréninky": filters by type, source and Prague days of the start; deleted ones only with deleted=true. */
+export function listWorkouts(
+  params: { type?: string; source?: string; from?: string; to?: string; deleted?: boolean; page?: number } = {},
+) {
+  const query = new URLSearchParams();
+  if (params.type) query.set("type", params.type);
+  if (params.source) query.set("source", params.source);
+  if (params.from) query.set("from", params.from);
+  if (params.to) query.set("to", params.to);
+  if (params.deleted) query.set("deleted", "true");
+  if (params.page) query.set("page", String(params.page));
+  const qs = query.toString();
+  return api<PageResponse<AdminWorkoutRow>>(`/admin/api/family-app/workouts${qs ? `?${qs}` : ""}`);
+}
+
+export function getWorkout(id: string) {
+  return api<AdminWorkoutDetail>(`/admin/api/family-app/workouts/${encodeURIComponent(id)}`);
+}
+
+/** Status open (default), removed, dismissed or all. */
+export function listReports(status: "open" | "removed" | "dismissed" | "all" = "open") {
+  return api<PageResponse<AdminReportRow>>(`/admin/api/family-app/reports?status=${status}`);
+}
+
+export function listWardrobe() {
+  return api<WardrobeItem[]>("/admin/api/family-app/wardrobe");
 }
 
 /** Pending pickups, newest first; pageSize max 200. */

@@ -8,6 +8,7 @@ import type {
   AdminSponsorInput,
   PickupRow,
   SchoolContractInput,
+  WardrobeItemInput,
   WaitlistEntry,
 } from "@/lib/types";
 
@@ -164,9 +165,9 @@ export async function deleteCrew(id: string): Promise<ActionResult> {
   return run(() => api(`/admin/api/family-app/crews/${id}`, { method: "DELETE" }), CREWS_PATH);
 }
 
-export async function removeCrewMember(crewId: string, familyId: string): Promise<ActionResult> {
+export async function removeCrewMember(crewId: string, profileId: string): Promise<ActionResult> {
   return run(
-    () => api(`/admin/api/family-app/crews/${crewId}/members/${familyId}`, { method: "DELETE" }),
+    () => api(`/admin/api/family-app/crews/${crewId}/members/${profileId}`, { method: "DELETE" }),
     CREWS_PATH,
   );
 }
@@ -196,9 +197,16 @@ export async function deleteChallenge(id: string): Promise<ActionResult> {
   return run(() => api(`/admin/api/family-app/challenges/${id}`, { method: "DELETE" }), CHALLENGES_PATH);
 }
 
-export async function adjustFamilyPoints(familyId: string, delta: number, note: string): Promise<ActionResult> {
+/** Points belong to a profile of the household (docs/app-v2.md §1). */
+export async function adjustFamilyPoints(
+  familyId: string,
+  profileId: string,
+  delta: number,
+  note: string,
+): Promise<ActionResult> {
   return run(
-    () => api(`/admin/api/family-app/families/${familyId}/points`, { method: "POST", body: { delta, note } }),
+    () =>
+      api(`/admin/api/family-app/families/${familyId}/points`, { method: "POST", body: { profileId, delta, note } }),
     `${FAMILIES_PATH}/${familyId}`,
   );
 }
@@ -217,6 +225,35 @@ export async function setFamilyPremium(
 
 export async function deleteFamily(familyId: string): Promise<ActionResult> {
   return run(() => api(`/admin/api/family-app/families/${familyId}`, { method: "DELETE" }), FAMILIES_PATH);
+}
+
+const WORKOUTS_PATH = "/admin/aplikace/treninky";
+const REPORTS_PATH = "/admin/aplikace/nahlaseni";
+const WARDROBE_PATH = "/admin/aplikace/satnik";
+
+/** Soft delete with XP and challenge recalculation (docs/app-v2.md §3.6). */
+export async function deleteWorkout(id: string): Promise<ActionResult> {
+  return run(() => api(`/admin/api/family-app/workouts/${id}`, { method: "DELETE" }), WORKOUTS_PATH);
+}
+
+/** "Odstranit": hides the reported photo, or the whole workout when no photo was reported. */
+export async function removeReportedContent(id: string): Promise<ActionResult> {
+  return run(() => api(`/admin/api/family-app/reports/${id}/remove`, { method: "POST" }), REPORTS_PATH);
+}
+
+export async function dismissReport(id: string): Promise<ActionResult> {
+  return run(() => api(`/admin/api/family-app/reports/${id}/dismiss`, { method: "POST" }), REPORTS_PATH);
+}
+
+/** `key` only on create; it never changes afterwards (the app draws items by key). */
+export async function saveWardrobeItem(id: string | null, body: WardrobeItemInput): Promise<ActionResult> {
+  return run(
+    () =>
+      id
+        ? api(`/admin/api/family-app/wardrobe/${id}`, { method: "PUT", body })
+        : api(`/admin/api/family-app/wardrobe`, { method: "POST", body }),
+    WARDROBE_PATH,
+  );
 }
 
 const REWARDS_PATH = "/admin/aplikace/odmeny";

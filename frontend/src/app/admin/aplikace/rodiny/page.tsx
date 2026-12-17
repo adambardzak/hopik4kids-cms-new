@@ -17,8 +17,8 @@ export default async function FamiliesPage({
   return (
     <div>
       <PageHeader
-        title="Rodiny"
-        description="Rodiny přihlášené v mobilní aplikaci. Hledej podle e-mailu rodiče, v detailu upravíš body nebo rodinu smažeš."
+        title="Domácnosti"
+        description="Domácnosti přihlášené v aplikaci Hopík. Hledej podle e-mailu rodiče, v detailu jsou profily, tréninky a body; tam body upravíš nebo domácnost smažeš."
       />
       <FamiliesSearch
         items={result.items}

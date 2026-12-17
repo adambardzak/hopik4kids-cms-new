@@ -8,6 +8,11 @@ import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
+  PROFILE_KIND_LABELS,
+  WORKOUT_SOURCE_LABELS,
+  WORKOUT_TYPE_LABELS,
+  formatDuration,
+  metersToKm,
   POINTS_REASON_LABELS,
   STORE_LABELS,
   SUBSCRIPTION_EVENT_LABELS,
@@ -37,9 +42,9 @@ export default async function FamilyDetailPage({ params }: { params: Promise<{ i
     if (e instanceof ApiRequestError && e.status === 404) notFound();
     throw e;
   }
-  const p = family.points;
   const sub = family.subscription;
-  const title = family.parents[0]?.email ?? "Rodina";
+  const title = family.parents[0]?.email ?? "Domácnost";
+  const children = family.profiles.filter((x) => x.kind !== "adult").length;
 
   return (
     <div className="space-y-6">
@@ -48,7 +53,7 @@ export default async function FamilyDetailPage({ params }: { params: Promise<{ i
           href="/admin/aplikace/rodiny"
           className="mb-3 inline-flex items-center gap-1 text-sm text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
         >
-          <ArrowLeft className="h-4 w-4" /> Rodiny
+          <ArrowLeft className="h-4 w-4" /> Domácnosti
         </Link>
         <PageHeader
           title={title}
@@ -57,21 +62,27 @@ export default async function FamilyDetailPage({ params }: { params: Promise<{ i
               ? `v žebříčku jako „${family.publicNickname ?? "bez přezdívky"}"`
               : "není v žebříčku"
           }`}
-          action={<FamilyActions familyId={family.id} balance={p.balance} parentEmails={family.parents.map((x) => x.email)} />}
+          action={
+            <FamilyActions
+              familyId={family.id}
+              profiles={family.profiles.map((x) => ({ id: x.id, nickname: x.nickname, balance: x.points.balance }))}
+              parentEmails={family.parents.map((x) => x.email)}
+            />
+          }
         />
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
         <Section title="Body">
-          <p className="text-3xl font-bold">{formatNumber(p.balance)}</p>
-          <p className="text-sm text-[var(--muted-foreground)]">zůstatek</p>
+          <p className="text-3xl font-bold">{formatNumber(family.balance)}</p>
+          <p className="text-sm text-[var(--muted-foreground)]">zůstatek všech profilů dohromady</p>
           <dl className="mt-3 grid grid-cols-2 gap-y-1 text-sm">
-            <dt className="text-[var(--muted-foreground)]">Získáno celkem</dt>
-            <dd className="text-right">{formatNumber(p.totalEarned)}</dd>
-            <dt className="text-[var(--muted-foreground)]">Dnes</dt>
+            <dt className="text-[var(--muted-foreground)]">Profily</dt>
             <dd className="text-right">
-              {formatNumber(p.earnedToday)} z {formatNumber(p.dailyCap)}
+              {family.profiles.length} ({children} {plural(children, "dítě", "děti", "dětí")})
             </dd>
+            <dt className="text-[var(--muted-foreground)]">Tréninky (posledních 50)</dt>
+            <dd className="text-right">{family.workouts.length}</dd>
           </dl>
         </Section>
 
@@ -91,39 +102,110 @@ export default async function FamilyDetailPage({ params }: { params: Promise<{ i
             </ul>
           )}
         </Section>
-
-        <Section title={`Děti (${family.children.length})`}>
-          {family.children.length === 0 ? (
-            <Muted>Rodina zatím nepřidala žádné dítě.</Muted>
-          ) : (
-            <ul className="space-y-2">
-              {family.children.map((c) => (
-                <li key={c.id}>
-                  <div className="text-sm font-medium">{c.nickname}</div>
-                  <div className="text-xs text-[var(--muted-foreground)]">
-                    {c.schoolName
-                      ? [c.schoolName, c.schoolStreet, c.schoolCity].filter(Boolean).join(" · ")
-                      : "Nechodí do školy ani školky"}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Section>
       </div>
+
+      <Section title={`Profily (${family.profiles.length})`}>
+        {family.profiles.length === 0 ? (
+          <Muted>Domácnost zatím nezaložila žádný profil.</Muted>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Profil</TableHead>
+                <TableHead>Škola / rodič</TableHead>
+                <TableHead className="text-right">Úroveň</TableHead>
+                <TableHead className="text-right">XP</TableHead>
+                <TableHead className="text-right">Body</TableHead>
+                <TableHead className="text-right">Dnes / strop</TableHead>
+                <TableHead className="text-right">Tréninky</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {family.profiles.map((x) => (
+                <TableRow key={x.id}>
+                  <TableCell>
+                    <div className="font-medium">{x.nickname}</div>
+                    <div className="text-xs text-[var(--muted-foreground)]">{PROFILE_KIND_LABELS[x.kind]}</div>
+                  </TableCell>
+                  <TableCell className="text-sm">
+                    {x.kind === "adult"
+                      ? (x.parentEmail ?? "—")
+                      : x.schoolName
+                        ? [x.schoolName, x.schoolStreet, x.schoolCity].filter(Boolean).join(" · ")
+                        : "Bez školy"}
+                  </TableCell>
+                  <TableCell className="text-right">{x.level}</TableCell>
+                  <TableCell className="whitespace-nowrap text-right text-sm">
+                    {formatNumber(x.xp)}
+                    <div className="text-xs text-[var(--muted-foreground)]">další úroveň od {formatNumber(x.nextLevelXp)}</div>
+                  </TableCell>
+                  <TableCell className="text-right font-medium">{formatNumber(x.points.balance)}</TableCell>
+                  <TableCell className="whitespace-nowrap text-right text-sm">
+                    {formatNumber(x.points.earnedToday)} / {formatNumber(x.points.dailyCap)}
+                  </TableCell>
+                  <TableCell className="text-right">{formatNumber(x.workoutCount)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </Section>
+
+      <Section title="Tréninky">
+        {family.workouts.length === 0 ? (
+          <Muted>Domácnost zatím nemá žádný trénink.</Muted>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Kdy</TableHead>
+                <TableHead>Trénink</TableHead>
+                <TableHead>Kdo</TableHead>
+                <TableHead className="text-right">Délka</TableHead>
+                <TableHead className="text-right">Vzdálenost</TableHead>
+                <TableHead>Zdroj</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {family.workouts.map((w) => (
+                <TableRow key={w.id}>
+                  <TableCell className="whitespace-nowrap text-sm">{formatDateTime(w.startedAt)}</TableCell>
+                  <TableCell>
+                    <Link href={`/admin/aplikace/treninky/${w.id}`} className="font-medium hover:underline">
+                      {w.title ?? WORKOUT_TYPE_LABELS[w.type]}
+                    </Link>
+                    {w.deletedAt && (
+                      <Badge variant="danger" className="ml-2 align-middle">
+                        Smazaný
+                      </Badge>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-sm">{w.participants.join(", ")}</TableCell>
+                  <TableCell className="whitespace-nowrap text-right text-sm">{formatDuration(w.durationSec)}</TableCell>
+                  <TableCell className="whitespace-nowrap text-right text-sm">
+                    {w.distanceM != null ? `${metersToKm(w.distanceM)} km` : "—"}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-sm">{WORKOUT_SOURCE_LABELS[w.source]}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </Section>
 
       <Section title={`Party (${family.crews.length})`}>
         {family.crews.length === 0 ? (
-          <Muted>Rodina není v žádné partě.</Muted>
+          <Muted>Žádný profil domácnosti není v partě.</Muted>
         ) : (
           <ul className="flex flex-wrap gap-2">
             {family.crews.map((c) => (
-              <li key={c.id}>
+              <li key={`${c.id}-${c.profileId}`}>
                 <Link
                   href={`/admin/aplikace/party/${c.id}`}
                   className="inline-flex items-center gap-2 rounded-md border border-[var(--border)] px-3 py-1.5 text-sm hover:bg-[var(--muted)]"
                 >
                   <span className="font-medium">{c.name}</span>
+                  <span className="text-[var(--muted-foreground)]">{c.profileNickname}</span>
                   <span className="text-[var(--muted-foreground)]">
                     {c.memberCount} {plural(c.memberCount, "člen", "členové", "členů")}
                   </span>
@@ -138,7 +220,7 @@ export default async function FamilyDetailPage({ params }: { params: Promise<{ i
       <Section title="Předplatné">
         {!sub.required && (
           <p className="mb-3 text-sm text-[var(--muted-foreground)]">
-            Předplatné je vypnuté, všechny rodiny mají plný přístup. Údaje níž se jen evidují.
+            Předplatné je vypnuté, všechny domácnosti mají plný přístup. Údaje níž se jen evidují.
           </p>
         )}
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -207,12 +289,13 @@ export default async function FamilyDetailPage({ params }: { params: Promise<{ i
 
       <Section title="Výzvy">
         {family.progress.length === 0 ? (
-          <Muted>Rodina se zatím nezapojila do žádné výzvy.</Muted>
+          <Muted>Domácnost se zatím nezapojila do žádné výzvy.</Muted>
         ) : (
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Výzva</TableHead>
+                <TableHead>Profil</TableHead>
                 <TableHead>Stav</TableHead>
                 <TableHead>Postup</TableHead>
                 <TableHead>Splněno</TableHead>
@@ -222,8 +305,9 @@ export default async function FamilyDetailPage({ params }: { params: Promise<{ i
               {family.progress.map((r) => {
                 const badge = PROGRESS_BADGES[r.status];
                 return (
-                  <TableRow key={r.challengeId}>
+                  <TableRow key={`${r.challengeId}-${r.profileId}`}>
                     <TableCell className="font-medium">{r.challengeTitle ?? "Smazaná výzva"}</TableCell>
+                    <TableCell className="text-sm">{r.profileNickname ?? "—"}</TableCell>
                     <TableCell>
                       <Badge variant={badge.variant}>{badge.label}</Badge>
                     </TableCell>
@@ -258,6 +342,7 @@ export default async function FamilyDetailPage({ params }: { params: Promise<{ i
             <TableHeader>
               <TableRow>
                 <TableHead>Kdy</TableHead>
+                <TableHead>Profil</TableHead>
                 <TableHead className="text-right">Body</TableHead>
                 <TableHead>Důvod</TableHead>
                 <TableHead>Podrobnosti</TableHead>
@@ -267,6 +352,7 @@ export default async function FamilyDetailPage({ params }: { params: Promise<{ i
               {family.ledger.map((e) => (
                 <TableRow key={e.id}>
                   <TableCell className="whitespace-nowrap text-sm">{formatDateTime(e.createdAt)}</TableCell>
+                  <TableCell className="text-sm">{e.profileNickname ?? "—"}</TableCell>
                   <TableCell
                     className={`whitespace-nowrap text-right font-medium ${
                       e.delta < 0 ? "text-[var(--destructive)]" : "text-[var(--success-fg)]"

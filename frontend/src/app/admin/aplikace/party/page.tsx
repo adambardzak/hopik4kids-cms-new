@@ -12,7 +12,7 @@ export default async function CrewsPage() {
     <div>
       <PageHeader
         title="Party"
-        description="Skupiny rodin, které se v aplikaci spojily přes zvací kód a vidí navzájem přezdívky dětí a svůj žebříček. Rodina může být až v 5 partách, parta má nejvýš 30 rodin."
+        description="Skupiny profilů, které se v aplikaci spojily přes zvací kód: vidí navzájem přezdívky, tréninky a svůj žebříček. Profil může být až v 5 partách, parta má nejvýš 30 profilů."
       />
       {items.length === 0 ? (
         <EmptyState icon={UsersRound} message="Zatím si nikdo partu nezaložil." />
