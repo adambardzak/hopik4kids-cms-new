@@ -8,17 +8,18 @@
 
 ## 1. Co modul dělá
 
-Rodiny s dětmi ze školek plní týdenní pohybové výzvy (kroky, vzdálenost, ruční odškrtnutí),
-sbírají body a mění je za odměny od Hopíka a sponzorů. Tým Hopíka v adminu zakládá výzvy,
-odměny, sponzory a třídy školek, předává fyzické odměny a řeší rodiny.
+Rodiny s dětmi plní týdenní pohybové výzvy (kroky, vzdálenost, ruční odškrtnutí), sbírají body a
+mění je za odměny od Hopíka a sponzorů. Dítě může mít vybranou mateřskou nebo základní školu (ze
+všech v ČR), rodiny se mohou spojit do part a soutěžit spolu. Tým Hopíka v adminu zakládá výzvy,
+odměny a sponzory, předává fyzické odměny, hlídá import škol a řeší rodiny a party.
 
 ## 2. Rozhodnutí
 
 | Téma | Rozhodnutí | Proč |
 |---|---|---|
-| Kde | Nový modul `cz.hopik4kids.cms.familyapp` v CMS | Sdílí školky (`location`), e-maily, RBAC, audit, deploy. Jedna administrace. |
-| Třída | **Skutečná třída ve školce** (např. Berušky), nová entita `kindergarten_class` | Dítě má v žebříčku svoje kamarády. Spravuje se v adminu u školky. |
-| Školka | Existující `location`, nový příznak `in_family_app` | Do appky se nabízejí jen školky, kde Hopík funguje. |
+| Kde | Nový modul `cz.hopik4kids.cms.familyapp` v CMS | Sdílí e-maily, RBAC, audit, deploy. Jedna administrace. |
+| Škola dítěte | **Všechny MŠ a ZŠ z rejstříku škol MŠMT** (tabulka `school`), nebo „nechodí do školy“ (`null`). Výběr v appce: město → škola | Seznamy tříd nejde udržovat; rejstřík je úplný a veřejný. Hopíkova `location` slouží dál jen Hopíkovi, appka ji nepoužívá. |
+| Parta | Rodina založí nebo se přidá (zvací kód) do až 5 part po max. 30 rodinách | Kamarádi, sousedi… vidí přezdívky dětí a vlastní žebříček. Bez chatu, nic k moderování. |
 | Rodič v appce | Vlastní tabulky `app_*`, **odděleně** od `parent`/`child` z registrací | Jiný účel zpracování (GDPR), jiné údaje. Registrace obsahují RČ, appka jen přezdívky. |
 | Přihlášení | E-mail + jednorázový 6místný kód, bez hesla | Shoda s appkou. |
 | Token appky | Náhodný neprůhledný token (256 bitů), v DB jen SHA-256 hash, platnost 90 dní, prodlužuje se použitím | Jde okamžitě zneplatnit (odhlášení, smazání účtu). Nikdy se nezamění s admin JWT. |
@@ -29,11 +30,21 @@ odměny, sponzory a třídy školek, předává fyzické odměny a řeší rodin
 
 Všechny entity dědí `BaseEntity` (string `id`, `createdAt`, `updatedAt`).
 
-- **`location`** (existující) + `in_family_app boolean not null default false`, `city varchar`.
-- **`kindergarten_class`** — `location_id`, `name`, `active`. Unikátní (`location_id`, `name`).
+- **`school`** — místo výuky MŠ/ZŠ z rejstříku škol. `id` = ID místa z rejstříku (`p_izo`, stabilní mezi
+  importy i prostředími), `kind` (`KINDERGARTEN|PRIMARY`), `izo`, `red_izo`, `name`, `street`, `city`,
+  `district` (okres), `city_key` (kód okresu + slug města, např. `CZ0323-plzen`; celá Praha `CZ0100-praha`),
+  `search_text` (název + ulice + město bez diakritiky pro hledání v adminu), `active`. Nikdy se nemaže. Žádné osobní
+  údaje (ředitel, telefony, e-maily se neimportují). Viz §11.
+- **`school_import`** — běh importu: `source` (`REGISTER|UPLOAD`), `status` (`RUNNING|SUCCEEDED|FAILED`), `kinds`,
+  počty (`kindergartens`, `primary_schools`, `inserted`, `updated`, `deactivated`), `message`, `triggered_by`.
+- **`app_crew`** — parta: `name` (jen ze seznamu 30 jmen), `invite_code` (6 znaků bez 0/O/1/I/L, unikátní),
+  `owner_family_id`.
+- **`app_crew_member`** — `crew_id` (smazání party maže členy), `family_id`, `created_at` = kdy se přidala.
+  Unikátní (`crew_id`, `family_id`).
 - **`app_family`** — `leaderboard_opt_in`, `public_nickname`.
 - **`app_parent`** — `family_id`, `email` (unikátní, malými písmeny), `last_seen_at`.
-- **`app_child`** — `family_id`, `nickname` (max 24), `avatar`, `class_id`. **Žádné jméno, datum narození ani RČ.**
+- **`app_child`** — `family_id`, `nickname` (max 24), `avatar`, `school_id` (null = nechodí do školy / neuvedeno).
+  **Žádné jméno, datum narození ani RČ.**
 - **`app_login_code`** — `email`, `code_hash`, `expires_at` (10 min), `attempts` (max 5), `used_at`.
 - **`app_session`** — `parent_id`, `token_hash` (unikátní), `expires_at`, `last_used_at`.
 - **`app_push_token`** — `parent_id`, `token` (Expo push token, unikátní), `platform`.
@@ -59,16 +70,53 @@ Všechny entity dědí `BaseEntity` (string `id`, `createdAt`, `updatedAt`).
 3. **Ruční výzva** (`manual`): `POST /app/api/challenges/{id}/complete` → splněno, body.
 4. **Výměna odměny** v jedné transakci: kontrola zůstatku a skladu, `stock_left - 1`, záznam `redemption` v knize (záporný), u `code` přidělení volného `reward_code`, u `physical` vygenerování `pickup_token` a `pickup_deadline`.
 5. **Propadlé vyzvednutí** (noční job): `pending_pickup` po `pickup_deadline` → `expired`, vrácení bodů (`redemption_refund`), `stock_left + 1`.
-6. **Smazání účtu** (`DELETE /app/api/me`): smaže rodiče, sezení, push tokeny, děti a denní aktivitu. Pokud v rodině nezůstane rodič, smaže i rodinu a knihu bodů. Nevyzvednuté odměny propadnou (vrátí se na sklad). Záznamy o výměnách zůstanou kvůli účetnictví, ale bez vazby na rodinu (`family_id` a token se vymažou). Zapíše se do `audit_log` (bez osobních údajů).
+6. **Smazání účtu** (`DELETE /app/api/me`): smaže rodiče, sezení, push tokeny, děti a denní aktivitu; rodina opustí všechny party (pravidla viz 11). Pokud v rodině nezůstane rodič, smaže i rodinu a knihu bodů. Nevyzvednuté odměny propadnou (vrátí se na sklad). Záznamy o výměnách zůstanou kvůli účetnictví, ale bez vazby na rodinu (`family_id` a token se vymažou). Zapíše se do `audit_log` (bez osobních údajů).
 7. **Rate limit**: `request-code` max 1× za 30 s a 5× za hodinu na e-mail, 20× za hodinu na IP. `verify` max 5 pokusů na kód.
 8. **Přihlášení pro recenzenty App Store / Google Play**: `app.family.review-email` + `app.family.review-code` (env `FAMILY_REVIEW_EMAIL` / `FAMILY_REVIEW_CODE`, volitelné, bez výchozí hodnoty; prázdné = vypnuto). Pro tento e-mail `request-code` nic neposílá (odpověď stejná), `verify` přijme pevný kód (porovnání v konstantním čase, max 10 pokusů za hodinu), rate limity platí. Kód se nikdy neloguje.
-9. **Žebříček** (`GET /app/api/leaderboard?scope=class|kindergarten`): skóre = průměr bodů za výzvy (`challenge_completed`, po denním stropu) získaných v aktuálním kalendářním měsíci (Europe/Prague) na **aktivní** rodinu. Aktivní = v měsíci má aspoň jeden záznam `daily_activity` nebo splněnou výzvu. Rodina se počítá celá v každé třídě, kde má dítě (dvě děti ve dvou třídách = rodina v obou třídách); ve školce jen jednou. Třídy jen aktivní, školky jen `in_family_app`; skrytá třída se do své školky počítá dál. **Soukromí:** třída nebo školka s méně než `app.family.leaderboard-min-families` (výchozí 3) aktivními rodinami se v žebříčku nezobrazí, aby z průměru nešly vyčíst body jedné rodiny; její rodiny se ale dál počítají do školky, pokud ta práh splní. Skóre se zaokrouhlí na celé body, stejné skóre = stejné pořadí (1, 1, 3). Rodiny se nikdy nezobrazují.
+9. **Žebříček** (`GET /app/api/leaderboard?scope=school` nebo `?scope=crew&crewId=`), odpověď
+   `{ scope, title, entries: [{ rank, id, name, subtitle, score, activeFamilies, isMine }] }`. Body = body za výzvy
+   (`challenge_completed`, po denním stropu) v aktuálním kalendářním měsíci (Europe/Prague). Stejné skóre = stejné
+   pořadí (1, 1, 3).
+   - **`school`**: školy (MŠ i ZŠ dohromady) ve městě (`city_key`) prvního dítěte rodiny, které má školu; `title` =
+     město, bez školy `title: null, entries: []`. Skóre školy = průměr bodů na **aktivní** rodinu (aktivní = v měsíci
+     má aspoň jeden záznam `daily_activity` nebo splněnou výzvu), zaokrouhlený na celé body. Rodina se počítá v každé
+     škole, kam chodí některé její dítě (dvě děti ve dvou školách = v obou). `subtitle` = ulice, `isMine` = škola
+     některého mého dítěte. **Soukromí:** škola s méně než `app.family.leaderboard-min-families` (výchozí 3)
+     aktivními rodinami se nezobrazí, aby z průměru nešly vyčíst body jedné rodiny. Rodiny se nikdy nezobrazují.
+   - **`crew`**: `crewId` je povinné, rodina musí být v partě (jinak 404 `CREW_NOT_FOUND`). Jeden řádek na členskou
+     rodinu: `name` = přezdívky dětí spojené „, “ (bez dětí „Člen party“), `subtitle` null, skóre = body rodiny,
+     `activeFamilies` 1, `title` = jméno party. **Bez prahu** — členové se sdílet rozhodli.
 10. **Archivace běžící výzvy**: rodinám výzva hned zmizí, proto se jejich nesplněný postup ve stejné transakci označí jako `failed` (splněný zůstává). Zapíše se do `audit_log` i s počtem.
+11. **Party** (`app.family.crew-max-per-family`, výchozí 5; max. 30 rodin v partě):
+    - Založit jde jen se jménem ze seznamu (`GET /app/api/crews/names`, 30 jmen), jinak 400 `INVALID_CREW_NAME`.
+      Zakladatel je vlastník. Rodina už v 5 partách → 409 `CREW_LIMIT` (při založení i přidání).
+    - Přidání zvacím kódem: velikost písmen, mezery a pomlčky se ignorují. Neznámý kód 404 `CREW_NOT_FOUND`, už člen
+      té party 409 `ALREADY_IN_CREW`, plná parta 409 `CREW_FULL`. Náhled i přidání dohromady max. 10× za minutu na
+      rodinu (`app.family.crew-code-per-minute`, pak 429), aby nešly kódy hádat.
+    - Členové vidí u ostatních jen přezdívky a avatary dětí a jejich body za měsíc (stejné jako v žebříčku).
+      Člen bez dětí má `children: []`.
+    - Odejde-li vlastník, vlastníkem se stane člen, který je v partě nejdéle; odejde-li poslední, parta se smaže.
+      Stejně se chová smazání účtu (rodina opustí všechny party) a odebrání člena v adminu.
+    - Jen vlastník odebírá členy (sám sebe ne, 400 `CANNOT_REMOVE_SELF`) a mění zvací kód (starý přestane platit);
+      jinak 403 `NOT_CREW_OWNER`. Kdo v partě není, dostane na její endpointy 404 `CREW_NOT_FOUND`.
 
 ## 5. API pro appku — `/app/api/**`
 
 Autentizace hlavičkou `Authorization: Bearer <token>`, filtr `FamilyAuthFilter` jen na `/app/api/**`
 kromě `/app/api/auth/**`. Chyby `{ error: { code, message } }`. Kolekce vrací **pole** (appka nepotřebuje stránkování).
+
+Tvary dat:
+
+- **Child** (všude, i v `GET /app/api/me`): `{ id, familyId, nickname, avatar, schoolId: string|null,
+  school: { id, kind: "kindergarten"|"primary", name, street: string|null, city } | null }`. Škola musí existovat a
+  být aktivní (400 `INVALID_SCHOOL`); dítě, které už má školu mezitím zmizelou z rejstříku, si ji při úpravě může nechat.
+- **Města:** shoda bez ohledu na velikost písmen a diakritiku, každé slovo dotazu musí být začátkem některého slova
+  názvu („plz“ → Plzeň, „hradec“ i „kral“ → Hradec Králové). Nejdřív města začínající dotazem, pak podle počtu škol.
+  Prázdné `q` = 20 měst s nejvíc školami. `id` = `city_key`, `district` = okres (rozliší stejnojmenné vesnice).
+- **Školy města:** jen aktivní, MŠ i ZŠ dohromady, podle názvu (česká collation), celé město najednou (Praha ~1 100).
+  Neznámé `cityId` = prázdné pole.
+- **Crew:** `{ id, name, inviteCode, isOwner, memberCount, maxMembers: 30, members: [{ familyId, isMe, isOwner,
+  children: [{ nickname, avatar }], points }] }`, členové podle bodů sestupně.
 
 | Metoda | Cesta | Appka (`ApiClient`) |
 |---|---|---|
@@ -77,11 +125,20 @@ kromě `/app/api/auth/**`. Chyby `{ error: { code, message } }`. Kolekce vrací 
 | POST | `/app/api/auth/sign-out` | `auth.signOut` |
 | DELETE | `/app/api/me` | `auth.deleteAccount` |
 | GET | `/app/api/me` → `{parent, family, children}`, `family.subscription` viz §10 | `me.get` |
-| POST | `/app/api/me/children` | `me.addChild` |
+| POST | `/app/api/me/children` `{nickname, avatar, schoolId}` → Child (201) | `me.addChild` |
+| PUT | `/app/api/me/children/{id}` `{nickname, avatar, schoolId}` → Child (jen vlastní dítě, jinak 404) | `me.updateChild` |
 | DELETE | `/app/api/me/children/{id}` | `me.removeChild` |
 | PUT | `/app/api/me/leaderboard` `{optIn, publicNickname}` | `me.setLeaderboardOptIn` |
-| GET | `/app/api/kindergartens` | `directory.kindergartens` |
-| GET | `/app/api/kindergartens/{id}/classes` | `directory.classes` |
+| GET | `/app/api/cities?q=` → `[{id, name, district, schoolCount}]` (max 20) | `directory.cities` |
+| GET | `/app/api/schools?cityId=` → `[{id, kind, name, street, city}]` | `directory.schools` |
+| GET | `/app/api/crews` → `Crew[]` (naposledy přidaná poslední) | `crews.list` |
+| GET | `/app/api/crews/names` → `string[]` | `crews.names` |
+| POST | `/app/api/crews` `{name}` → Crew (201) | `crews.create` |
+| GET | `/app/api/crews/preview?code=` → `{name, memberCount, maxMembers}` | `crews.preview` |
+| POST | `/app/api/crews/join` `{code}` → Crew | `crews.join` |
+| POST | `/app/api/crews/{id}/leave` → 204 | `crews.leave` |
+| DELETE | `/app/api/crews/{id}/members/{familyId}` → 204 (vlastník) | `crews.removeMember` |
+| POST | `/app/api/crews/{id}/invite-code` → Crew s novým kódem (vlastník) | `crews.rotateInviteCode` |
 | GET | `/app/api/challenges` (aktivní) | `challenges.listActive` |
 | GET | `/app/api/challenges/{id}` | `challenges.get` |
 | GET | `/app/api/challenges/{id}/progress` | `challenges.progress` |
@@ -93,23 +150,32 @@ kromě `/app/api/auth/**`. Chyby `{ error: { code, message } }`. Kolekce vrací 
 | POST | `/app/api/rewards/{id}/redeem` | `rewards.redeem` |
 | GET | `/app/api/redemptions` | `rewards.redemptions` |
 | GET | `/app/api/sponsors/{id}` | `sponsors.get` |
-| GET | `/app/api/leaderboard?scope=` | `leaderboard.get` |
+| GET | `/app/api/leaderboard?scope=school` / `?scope=crew&crewId=` (§4.9) | `leaderboard.get` |
 | POST | `/app/api/push-tokens` `{token, platform}` | `notifications.registerPushToken` |
 
 ## 6. Administrace — `/admin/api/family-app/**` + sekce v Next.js adminu
 
 | Sekce | Co umí | Role |
 |---|---|---|
-| **Školky a třídy** | Zapnout školku pro appku, spravovat třídy | owner, admin |
+| **Školy** | Počty MŠ/ZŠ, poslední import a jeho výsledek, „Aktualizovat z rejstříku“ (na pozadí), nahrání CSV z isv.gov.cz/rssz po druzích, hledání (název/ulice/město bez diakritiky) s počtem dětí v appce | owner, admin |
+| **Party** | Seznam part (jméno, členové, založení), detail s rodinami (přezdívky dětí, odkaz na rodinu, body za měsíc), smazání party, odebrání člena | owner, admin |
 | **Výzvy** | Koncept → zveřejnit → archivovat, náhled, počet zapojených a splněných rodin | owner, admin |
 | **Odměny** | CRUD, obrázek (Media), sklad, import kódů z CSV, počet volných kódů | owner, admin |
 | **Sponzoři** | CRUD s logem | owner, admin |
 | **Výdej odměn** | Seznam čekajících, naskenování QR z appky / zadání kódu → předáno | owner, admin, trainer |
-| **Rodiny** | Hledání podle e-mailu, děti, body, ruční úprava bodů s poznámkou, smazání | owner, admin |
+| **Rodiny** | Hledání podle e-mailu, děti a jejich školy, party rodiny, body, ruční úprava bodů s poznámkou, smazání | owner, admin |
 | **Předplatné** (v detailu rodiny) | Stav, přístup zdarma do data s poznámkou, zrušení, posledních 10 událostí z obchodu | owner, admin |
 | **Přehled** (`GET /admin/api/family-app/stats`) | Rodiny celkem, aktivní za týden/měsíc, splněné výzvy a udělené body za týden/měsíc, výměny za měsíc podle stavu, čekající výdeje, aktivní předplatná z obchodu a přístupy zdarma | owner, admin |
 
-Každý zápis jde do `audit_log`. Trenér nevidí e-maily rodin, jen přezdívku dítěte a třídu u výdeje.
+Každý zápis jde do `audit_log` (import škol `familyapp.schools.import`, party `familyapp.crew.delete` a
+`familyapp.crew.remove_member`). Výdej odměn ukazuje u dítěte přezdívku a školu. Hopíkova správa míst (`location`)
+se appky netýká.
+
+Admin API: `GET /admin/api/family-app/schools/summary`, `GET /admin/api/family-app/schools?q=&page=&pageSize=`,
+`POST /admin/api/family-app/schools/import` (202, 409 `IMPORT_RUNNING`), `POST /admin/api/family-app/schools/import/upload`
+(multipart `file` + `kind` kindergarten|primary; odmítnutý soubor 400 `IMPORT_FAILED`), `GET /admin/api/family-app/crews`,
+`GET|DELETE /admin/api/family-app/crews/{id}`, `DELETE /admin/api/family-app/crews/{id}/members/{familyId}`.
+Detail rodiny má `crews: [{id, name, isOwner, memberCount}]` a u dětí `schoolId/schoolName/schoolKind/schoolStreet/schoolCity`.
 
 ## 7. Notifikace (Expo Push)
 
@@ -127,16 +193,18 @@ Texty vykají. Upozornění „odměna připravena k vyzvednutí“ zatím není
 
 ## 8. Fáze
 
-1. **Základ:** migrace, přihlášení kódem, sezení, `me`, děti, školky a třídy, admin „Školky a třídy“. Appka přepne auth/me/directory na skutečné API.
+1. **Základ:** migrace, přihlášení kódem, sezení, `me`, děti, výběr školy. Appka přepne auth/me/directory na skutečné API.
+   (Ve V38 nahradil původní výběr Hopíkových školek rejstřík škol a party.)
 2. **Výzvy a body:** výzvy, nahrávání aktivity, vyhodnocení, kniha bodů, noční job, admin „Výzvy“ a „Rodiny“.
 3. **Odměny:** sponzoři, odměny, kódy, výměna, výdej QR, propadání, admin „Odměny“, „Sponzoři“, „Výdej“.
 4. **Doladění:** žebříček, push notifikace, přehled, smazání účtu end-to-end, zátěžové a bezpečnostní testy.
 
 ## 9. Otevřené otázky
 
-- Kdo předává fyzické odměny, když „třída“ je třída školky (trenér na lekci, učitelka, nebo výdejní místo)? Výdej zatím umí trenér i admin.
+- Kde se předávají fyzické odměny, když děti chodí do libovolných škol? Výdej je zatím jen v kanceláři (owner, admin).
 - Hodnota denního stropu bodů a délka lhůty na vyzvednutí.
-- Kdo zakládá třídy: tým Hopíka v adminu, nebo si je mohou založit rodiče („Moje třída tu chybí“)?
+- Zkrácené názvy z rejstříku jsou často obecné („Mateřská škola“, „Základní škola a mateřská škola“ u ~60 % míst);
+  appka je rozlišuje ulicí. Stačí to, nebo brát plný název?
 
 ## 10. Předplatné (RevenueCat)
 
@@ -175,3 +243,29 @@ rozhodnuté).
   `app.family.premium.revenuecat-webhook-secret` (`REVENUECAT_WEBHOOK_SECRET`, prázdné = webhook vypnutý).
   V RevenueCat: Integrations → Webhooks → URL `https://<api>/app/api/subscriptions/revenuecat`,
   Authorization header `Bearer <secret>`.
+
+## 11. Import rejstříku škol (MŠMT)
+
+Zdroj: veřejné (nedokumentované) API za https://isv.gov.cz/rssz/ (`app.family.schools.register-url`).
+
+1. `GET /lov/druh-ssz` → id druhu podle kódu (`A00` Mateřská škola, `B00` Základní škola; bere se platná položka).
+2. `POST /sub/export/MISTA_VYUKY/CSV` s `{"druhSkoly":["<id>"],"zobrazit":"PLATNE"}`, jednou za druh (~11 MB, UTF-8 s BOM,
+   `;`, všechna pole v uvozovkách, uvnitř mohou být i konce řádků). Export obsahuje i jiná zařízení téže organizace
+   (jídelna L11, družina…) a u „ZŠ a MŠ“ i místa druhého druhu; bere se jen řádek, jehož `Druh/Typ` je kód
+   importovaného druhu.
+3. Jeden řádek `school` na místo výuky (`ID místa (p_izo)`; duplicitní řádky se slijí). `name` = zkrácený název
+   organizace, jinak plný (bílé znaky se srovnají). `street` = `Místo - Ulice` + č.p./č.or. („Lazaretní 1290/25“), bez
+   ulice `Místo - Část obce` + číslo. `city` = `Místo - Obec` bez upřesnění za čárkou nebo „ - “ („Praha 9 - Vinoř“,
+   „Hradec Králové - katastrální území Kluky“), bez „obec “ a římské části („Děčín VIII“ → Děčín); nesmyslné hodnoty
+   (parcely, k.ú.) nahradí obec školy. Cokoli v pražských obvodech CZ0101–CZ010A je **Praha** (jedno město, okres
+   „Hlavní město Praha“). `district` = název okresu podle kódu `Území` (statická tabulka 77 okresů z `/lov/okres`).
+4. Upsert podle id v jedné transakci; místa druhu, která v novém importu chybí, dostanou `active=false` (děti si je
+   nechají, v appce se už nenabízí).
+5. **Pojistka:** druh s méně než `app.family.schools.min-rows-per-kind` (výchozí 1 000) místy nebo jiná hlavička CSV →
+   import se zruší bez jediné změny a zapíše se jako `FAILED` s důvodem.
+
+Kdy běží: při startu, když je tabulka prázdná (na pozadí, start serveru nečeká; `app.family.schools.import-on-startup`),
+měsíčně cronem `FAMILY_SCHOOLS_IMPORT_CRON` (výchozí `0 0 4 1 * *`, 1. den v měsíci ve 4:00 Europe/Prague) a z adminu
+(„Aktualizovat z rejstříku“). Když API nejde, admin nahraje CSV vyexportované ručně z isv.gov.cz/rssz (stejný formát,
+jeden druh na soubor; limit uploadu 25 MB). Běží vždy jen jeden import; běh přerušený restartem se při startu označí
+`FAILED`. Ověřeno 17. 12. 2026: 7 162 MŠ + 5 796 ZŠ, 3 646 měst, import do prázdné databáze ~10 s.
