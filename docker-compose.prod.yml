@@ -6,6 +6,8 @@ services:
     image: postgres:16-alpine
     container_name: hopik-cms-postgres
     restart: unless-stopped
+    # The VPS is shared with other projects: cap each container so one can't starve the rest.
+    mem_limit: 1g
     environment:
       POSTGRES_DB: ${DB_NAME}
       POSTGRES_USER: ${DB_USER}
@@ -25,11 +27,14 @@ services:
       context: ./backend
     container_name: hopik-cms-backend
     restart: unless-stopped
+    mem_limit: 1536m
     depends_on:
       postgres:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: prod
+      # Heap sized from the container limit; on OOM exit so Docker restarts a clean JVM.
+      JAVA_OPTS: -XX:MaxRAMPercentage=70 -XX:+ExitOnOutOfMemoryError
       DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME}
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
