@@ -9,6 +9,9 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   POINTS_REASON_LABELS,
+  STORE_LABELS,
+  SUBSCRIPTION_EVENT_LABELS,
+  SUBSCRIPTION_SOURCE_LABELS,
   formatDate,
   formatDateTime,
   formatNumber,
@@ -17,6 +20,7 @@ import {
   progressText,
 } from "@/lib/family-app";
 import { FamilyActions } from "./family-actions";
+import { SubscriptionActions } from "./subscription-actions";
 
 const PROGRESS_BADGES: Record<FamilyDetail["progress"][number]["status"], { label: string; variant: "info" | "success" | "danger" }> = {
   in_progress: { label: "Probíhá", variant: "info" },
@@ -34,6 +38,7 @@ export default async function FamilyDetailPage({ params }: { params: Promise<{ i
     throw e;
   }
   const p = family.points;
+  const sub = family.subscription;
   const title = family.parents[0]?.email ?? "Rodina";
 
   return (
@@ -104,6 +109,76 @@ export default async function FamilyDetailPage({ params }: { params: Promise<{ i
           )}
         </Section>
       </div>
+
+      <Section title="Předplatné">
+        {!sub.required && (
+          <p className="mb-3 text-sm text-[var(--muted-foreground)]">
+            Předplatné je vypnuté, všechny rodiny mají plný přístup. Údaje níž se jen evidují.
+          </p>
+        )}
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant={sub.source ? "success" : "default"}>{sub.source ? "Aktivní" : "Neaktivní"}</Badge>
+              {sub.source && (
+                <span className="text-sm text-[var(--muted-foreground)]">
+                  {SUBSCRIPTION_SOURCE_LABELS[sub.source]} · do {formatDate(sub.until)}
+                </span>
+              )}
+            </div>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
+              <dt className="text-[var(--muted-foreground)]">Zaplaceno v obchodě do</dt>
+              <dd>{formatDate(sub.storeUntil)}</dd>
+              <dt className="text-[var(--muted-foreground)]">Zdarma do</dt>
+              <dd>{formatDate(sub.manualUntil)}</dd>
+              {sub.manualNote && (
+                <>
+                  <dt className="text-[var(--muted-foreground)]">Poznámka</dt>
+                  <dd className="whitespace-pre-line">{sub.manualNote}</dd>
+                </>
+              )}
+            </dl>
+          </div>
+          <SubscriptionActions familyId={family.id} manualUntil={sub.manualUntil} manualNote={sub.manualNote} />
+        </div>
+
+        <h3 className="mb-2 mt-5 text-sm font-medium">Události z obchodu</h3>
+        {family.subscriptionEvents.length === 0 ? (
+          <Muted>Z obchodu zatím nic nepřišlo.</Muted>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Kdy</TableHead>
+                <TableHead>Událost</TableHead>
+                <TableHead>Produkt</TableHead>
+                <TableHead>Obchod</TableHead>
+                <TableHead>Platí do</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {family.subscriptionEvents.map((e) => (
+                <TableRow key={e.id}>
+                  <TableCell className="whitespace-nowrap text-sm">{formatDateTime(e.receivedAt)}</TableCell>
+                  <TableCell className="text-sm">
+                    {SUBSCRIPTION_EVENT_LABELS[e.type] ?? e.type}
+                    {e.environment === "SANDBOX" && (
+                      <Badge className="ml-2" variant="warning">
+                        Test
+                      </Badge>
+                    )}
+                  </TableCell>
+                  <TableCell className="break-all text-sm">{e.productId ?? "—"}</TableCell>
+                  <TableCell className="whitespace-nowrap text-sm">
+                    {e.store ? (STORE_LABELS[e.store] ?? e.store) : "—"}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-sm">{formatDateTime(e.expiresAt)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </Section>
 
       <Section title="Výzvy">
         {family.progress.length === 0 ? (

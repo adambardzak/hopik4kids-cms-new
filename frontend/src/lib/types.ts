@@ -161,6 +161,9 @@ export interface AdminChallengeInput {
   points: number;
 }
 
+/** Where active access comes from: paid in the store (RevenueCat) or granted in the admin. */
+export type SubscriptionSource = "store" | "manual";
+
 /** Admin "Aplikace → Rodiny". */
 export interface FamilyRow {
   id: string;
@@ -168,6 +171,33 @@ export interface FamilyRow {
   childCount: number;
   balance: number;
   createdAt: string;
+  /** Always true while subscriptions are switched off; use subscriptionSource for a real grant. */
+  subscriptionActive: boolean;
+  subscriptionSource: SubscriptionSource | null;
+}
+
+/** Family subscription (docs/family-app.md §10). manualUntil = end of the picked day (Prague). */
+export interface FamilySubscription {
+  active: boolean;
+  /** Paywall switched on (FAMILY_PREMIUM_ENABLED). */
+  required: boolean;
+  /** The later of storeUntil and manualUntil, may be in the past. */
+  until: string | null;
+  source: SubscriptionSource | null;
+  storeUntil: string | null;
+  manualUntil: string | null;
+  manualNote: string | null;
+}
+
+/** RevenueCat webhook event as stored. */
+export interface SubscriptionEventRow {
+  id: string;
+  type: string;
+  productId: string | null;
+  store: string | null;
+  environment: string | null;
+  expiresAt: string | null;
+  receivedAt: string;
 }
 
 export type PointsReason = "challenge_completed" | "redemption" | "redemption_refund" | "admin_adjustment";
@@ -217,6 +247,8 @@ export interface FamilyDetail {
     dailyTarget: number | null;
     requiredDays: number | null;
   }[];
+  subscription: FamilySubscription;
+  subscriptionEvents: SubscriptionEventRow[];
 }
 
 /** Admin "Aplikace → Odměny / Sponzoři / Výdej odměn". */
@@ -319,6 +351,10 @@ export interface FamilyAppStats {
   pendingPickups: number;
   weekStart: string;
   monthStart: string;
+  /** Paywall switched on; when false everyone has full access. */
+  subscriptionsRequired: boolean;
+  storeSubscriptionsActive: number;
+  manualGrantsActive: number;
 }
 
 export interface Registration {

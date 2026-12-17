@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { House } from "lucide-react";
 import type { FamilyRow } from "@/lib/types";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -93,6 +94,15 @@ export function FamiliesSearch({
                     >
                       {f.parentEmails[0] ?? "Bez rodiče"}
                     </Link>
+                    {f.subscriptionSource && (
+                      <Badge
+                        className="ml-2 align-middle"
+                        variant="success"
+                        title={f.subscriptionSource === "store" ? "Předplatné z obchodu" : "Přístup zdarma"}
+                      >
+                        {f.subscriptionSource === "store" ? "Předplatné" : "Zdarma"}
+                      </Badge>
+                    )}
                     {f.parentEmails.slice(1).map((e) => (
                       <div key={e} className="text-sm text-[var(--muted-foreground)]">
                         {e}

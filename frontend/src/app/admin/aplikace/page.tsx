@@ -97,6 +97,18 @@ export default async function FamilyAppOverviewPage() {
             </dl>
           )}
         </Section>
+
+        <Section title="Předplatné">
+          <dl className="grid grid-cols-2 gap-3">
+            <Stat label="Zaplaceno v obchodě" value={s.storeSubscriptionsActive} />
+            <Stat label="Přístup zdarma" value={s.manualGrantsActive} />
+          </dl>
+          <p className="mt-3 text-xs text-[var(--muted-foreground)]">
+            {s.subscriptionsRequired
+              ? "Rodiny s platným předplatným nebo přístupem zdarma právě teď."
+              : "Předplatné je vypnuté, všechny rodiny mají plný přístup."}
+          </p>
+        </Section>
       </div>
     </div>
   );

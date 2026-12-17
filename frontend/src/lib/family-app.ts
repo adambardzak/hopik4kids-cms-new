@@ -1,4 +1,11 @@
-import type { AdminChallenge, ChallengeGoalKind, ChallengeType, PointsReason, RewardType } from "./types";
+import type {
+  AdminChallenge,
+  ChallengeGoalKind,
+  ChallengeType,
+  PointsReason,
+  RewardType,
+  SubscriptionSource,
+} from "./types";
 
 /** Czech plural: 1 / 2–4 / 5+ (and 0). */
 export function plural(n: number, one: string, few: string, many: string): string {
@@ -159,3 +166,33 @@ export function lastAvailableDay(availableUntil: string): string {
 export function availableUntilFromDay(day: string): string {
   return fromPragueLocal(`${addDays(day, 1)}T00:00`);
 }
+
+// --- subscriptions (docs/family-app.md §10) ---
+
+export const SUBSCRIPTION_SOURCE_LABELS: Record<SubscriptionSource, string> = {
+  store: "Obchod",
+  manual: "Ručně",
+};
+
+/** RevenueCat event types; unknown ones are shown as they come. */
+export const SUBSCRIPTION_EVENT_LABELS: Record<string, string> = {
+  INITIAL_PURCHASE: "Nákup",
+  RENEWAL: "Obnovení",
+  CANCELLATION: "Vypnuté obnovování",
+  UNCANCELLATION: "Obnovování zase zapnuté",
+  EXPIRATION: "Vypršelo",
+  BILLING_ISSUE: "Problém s platbou",
+  PRODUCT_CHANGE: "Změna produktu",
+  NON_RENEWING_PURCHASE: "Jednorázový nákup",
+  SUBSCRIPTION_EXTENDED: "Prodlouženo",
+  TEMPORARY_ENTITLEMENT_GRANT: "Dočasný přístup",
+  SUBSCRIPTION_PAUSED: "Pozastaveno",
+  TRANSFER: "Převod",
+  TEST: "Test",
+};
+
+export const STORE_LABELS: Record<string, string> = {
+  APP_STORE: "App Store",
+  MAC_APP_STORE: "App Store",
+  PLAY_STORE: "Google Play",
+};

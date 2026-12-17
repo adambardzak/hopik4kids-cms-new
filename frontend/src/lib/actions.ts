@@ -214,6 +214,18 @@ export async function adjustFamilyPoints(familyId: string, delta: number, note: 
   );
 }
 
+/** Free access through `until` (YYYY-MM-DD, inclusive); `until: null` revokes it. */
+export async function setFamilyPremium(
+  familyId: string,
+  until: string | null,
+  note: string | null,
+): Promise<ActionResult> {
+  return run(
+    () => api(`/admin/api/family-app/families/${familyId}/premium`, { method: "PUT", body: { until, note } }),
+    `${FAMILIES_PATH}/${familyId}`,
+  );
+}
+
 export async function deleteFamily(familyId: string): Promise<ActionResult> {
   return run(() => api(`/admin/api/family-app/families/${familyId}`, { method: "DELETE" }), FAMILIES_PATH);
 }
