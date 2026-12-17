@@ -1,17 +1,15 @@
 package cz.hopik4kids.cms.familyapp.service;
 
-import cz.hopik4kids.cms.core.domain.Location;
-import cz.hopik4kids.cms.core.repository.LocationRepository;
 import cz.hopik4kids.cms.familyapp.domain.AppParent;
-import cz.hopik4kids.cms.familyapp.domain.KindergartenClass;
 import cz.hopik4kids.cms.familyapp.domain.Redemption;
 import cz.hopik4kids.cms.familyapp.domain.RedemptionStatus;
 import cz.hopik4kids.cms.familyapp.domain.Reward;
+import cz.hopik4kids.cms.familyapp.domain.School;
 import cz.hopik4kids.cms.familyapp.repository.AppChildRepository;
 import cz.hopik4kids.cms.familyapp.repository.AppParentRepository;
-import cz.hopik4kids.cms.familyapp.repository.KindergartenClassRepository;
 import cz.hopik4kids.cms.familyapp.repository.RedemptionRepository;
 import cz.hopik4kids.cms.familyapp.repository.RewardRepository;
+import cz.hopik4kids.cms.familyapp.repository.SchoolRepository;
 import cz.hopik4kids.cms.familyapp.web.dto.PickupDtos.ChildInfo;
 import cz.hopik4kids.cms.familyapp.web.dto.PickupDtos.PickupRow;
 import cz.hopik4kids.cms.kernel.crypto.TokenGenerator;
@@ -37,22 +35,19 @@ public class PickupService {
     private final RewardRepository rewards;
     private final AppChildRepository children;
     private final AppParentRepository parents;
-    private final KindergartenClassRepository classes;
-    private final LocationRepository locations;
+    private final SchoolRepository schools;
     private final MediaUrls mediaUrls;
     private final AuditService audit;
     private final PickupScanLimiter scanLimiter;
 
     public PickupService(RedemptionRepository redemptions, RewardRepository rewards, AppChildRepository children,
-                         AppParentRepository parents, KindergartenClassRepository classes,
-                         LocationRepository locations, MediaUrls mediaUrls, AuditService audit,
+                         AppParentRepository parents, SchoolRepository schools, MediaUrls mediaUrls, AuditService audit,
                          PickupScanLimiter scanLimiter) {
         this.redemptions = redemptions;
         this.rewards = rewards;
         this.children = children;
         this.parents = parents;
-        this.classes = classes;
-        this.locations = locations;
+        this.schools = schools;
         this.mediaUrls = mediaUrls;
         this.audit = audit;
         this.scanLimiter = scanLimiter;
@@ -105,17 +100,15 @@ public class PickupService {
         return toRow(r);
     }
 
-    /** Status defaults to pending pickup; optional kindergarten filter runs in SQL. {@code page} is 1-based. */
+    /** Status defaults to pending pickup, newest first. {@code page} is 1-based. */
     @Transactional(readOnly = true)
-    public PageResponse<PickupRow> list(String status, String kindergartenId, Integer page, Integer pageSize) {
+    public PageResponse<PickupRow> list(String status, Integer page, Integer pageSize) {
         RedemptionStatus st = status == null || status.isBlank() ? RedemptionStatus.PENDING_PICKUP
                 : EnumParser.parse(RedemptionStatus.class, status, "status");
         int size = pageSize == null ? 50 : Math.max(1, Math.min(200, pageSize));
         int pg = page == null ? 1 : Math.max(1, page);
         PageRequest req = PageRequest.of(pg - 1, size);
-        Page<Redemption> result = kindergartenId == null || kindergartenId.isBlank()
-                ? redemptions.findByStatusOrderByCreatedAtDesc(st, req)
-                : redemptions.findByStatusAndKindergarten(st, kindergartenId, req);
+        Page<Redemption> result = redemptions.findByStatusOrderByCreatedAtDesc(st, req);
         return new PageResponse<>(result.getContent().stream().map(this::toRow).toList(),
                 result.getTotalElements(), pg, size);
     }
@@ -124,12 +117,11 @@ public class PickupService {
         Reward reward = rewards.findById(r.getRewardId()).orElse(null);
         List<ChildInfo> kids = r.getFamilyId() == null ? List.of()
                 : children.findByFamilyIdOrderByCreatedAtAsc(r.getFamilyId()).stream().map(c -> {
-                    KindergartenClass cls = classes.findById(c.getClassId()).orElse(null);
-                    Location kg = cls == null ? null : locations.findById(cls.getLocationId()).orElse(null);
-                    return new ChildInfo(c.getNickname(), cls == null ? null : cls.getName(),
-                            kg == null ? null : kg.getName(), kg == null ? null : kg.getId(), c.getClassId());
+                    School s = c.getSchoolId() == null ? null : schools.findById(c.getSchoolId()).orElse(null);
+                    return new ChildInfo(c.getNickname(), c.getSchoolId(), s == null ? null : s.getName(),
+                            s == null ? null : s.getCity());
                 }).toList();
-        // Trainers hand over by child nickname and class; e-mails only for owner/admin.
+        // Trainers hand over by child nickname and school; e-mails only for owner/admin.
         List<String> emails = !SecurityUtils.isPrivileged() || r.getFamilyId() == null ? null
                 : parents.findByFamilyIdOrderByCreatedAtAsc(r.getFamilyId()).stream().map(AppParent::getEmail).toList();
         return new PickupRow(r.getId(), r.getRewardId(), reward == null ? null : reward.getTitle(),

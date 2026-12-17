@@ -208,18 +208,18 @@ class FamilyAuthTest extends FamilyAppTestBase {
     void adminJwtDoesNotAuthenticateTheAppApi() throws Exception {
         String jwt = adminJwt();
         // Sanity: the JWT is valid on /admin.
-        mvc.perform(get("/admin/api/family-app/kindergartens").header("Authorization", bearer(jwt)))
+        mvc.perform(get("/admin/api/family-app/schools/summary").header("Authorization", bearer(jwt)))
                 .andExpect(status().isOk());
         mvc.perform(get("/app/api/me").header("Authorization", bearer(jwt)))
                 .andExpect(status().isUnauthorized());
-        mvc.perform(get("/app/api/kindergartens").header("Authorization", bearer(jwt)))
+        mvc.perform(get("/app/api/cities").header("Authorization", bearer(jwt)))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
     void familyTokenDoesNotAuthenticateTheAdminApi() throws Exception {
         String token = signIn(uniqueEmail());
-        int adminStatus = mvc.perform(get("/admin/api/family-app/kindergartens").header("Authorization", bearer(token)))
+        int adminStatus = mvc.perform(get("/admin/api/family-app/schools/summary").header("Authorization", bearer(token)))
                 .andReturn().getResponse().getStatus();
         assertThat(adminStatus).isIn(401, 403);
         int meStatus = mvc.perform(get("/admin/api/users").header("Authorization", bearer(token)))

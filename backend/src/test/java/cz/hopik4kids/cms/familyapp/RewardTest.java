@@ -1,7 +1,6 @@
 package cz.hopik4kids.cms.familyapp;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import cz.hopik4kids.cms.core.domain.Location;
 import cz.hopik4kids.cms.core.domain.Media;
 import cz.hopik4kids.cms.core.repository.MediaRepository;
 import cz.hopik4kids.cms.familyapp.domain.PointsLedgerEntry;
@@ -295,10 +294,8 @@ class RewardTest extends FamilyAppTestBase {
         String email = uniqueEmail();
         String token = signIn(email);
         grant(familyId(token), 100);
-        Location kg = kindergarten(true);
-        var cls = kgClass(kg, "Berušky", true);
         mvc.perform(post("/app/api/me/children").header("Authorization", bearer(token)).contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(new NewChildRequest("Kuba", "fox", kg.getId(), cls.getId()))));
+                .content(json.writeValueAsString(new NewChildRequest("Kuba", "fox", ZS_PODMOSTNI))));
         Reward r = reward(RewardType.PHYSICAL, 50, 5);
         JsonNode red = read(redeem(token, r.getId()));
         String redemptionId = red.get("id").asText();
@@ -309,8 +306,8 @@ class RewardTest extends FamilyAppTestBase {
         // Reward pickup is for the office (owner/admin) only; trainers have no access to it.
         mvc.perform(post("/admin/api/family-app/pickups/scan").header("Authorization", trainer)
                 .contentType(MediaType.APPLICATION_JSON).content(scanBody)).andExpect(status().isForbidden());
-        mvc.perform(get("/admin/api/family-app/redemptions").param("kindergartenId", kg.getId())
-                .header("Authorization", trainer)).andExpect(status().isForbidden());
+        mvc.perform(get("/admin/api/family-app/redemptions").header("Authorization", trainer))
+                .andExpect(status().isForbidden());
         mvc.perform(post("/admin/api/family-app/redemptions/" + redemptionId + "/hand-over").header("Authorization", trainer))
                 .andExpect(status().isForbidden());
 
@@ -321,15 +318,11 @@ class RewardTest extends FamilyAppTestBase {
                 .andExpect(jsonPath("$.rewardTitle").value(r.getTitle()))
                 .andExpect(jsonPath("$.status").value("pending_pickup"))
                 .andExpect(jsonPath("$.children[0].nickname").value("Kuba"))
-                .andExpect(jsonPath("$.children[0].className").value("Berušky"));
+                .andExpect(jsonPath("$.children[0].schoolName").value("Základní škola"));
 
-        mvc.perform(get("/admin/api/family-app/redemptions").param("kindergartenId", kg.getId())
-                        .header("Authorization", admin))
+        mvc.perform(get("/admin/api/family-app/redemptions").header("Authorization", admin))
                 .andExpect(jsonPath("$.items[0].redemptionId").value(redemptionId))
-                .andExpect(jsonPath("$.items[0].parentEmails[0]").value(email))
-                .andExpect(jsonPath("$.total").value(1));
-        mvc.perform(get("/admin/api/family-app/redemptions").param("kindergartenId", "jina-skolka")
-                .header("Authorization", admin)).andExpect(jsonPath("$.total").value(0));
+                .andExpect(jsonPath("$.items[0].parentEmails[0]").value(email));
         // Trainers can't manage rewards.
         mvc.perform(get("/admin/api/family-app/rewards").header("Authorization", trainer)).andExpect(status().isForbidden());
 

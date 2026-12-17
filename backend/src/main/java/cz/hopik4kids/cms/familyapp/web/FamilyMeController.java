@@ -51,6 +51,12 @@ public class FamilyMeController {
         return account.addChild(p, req);
     }
 
+    @PutMapping("/me/children/{id}")
+    public ChildDto updateChild(@AuthenticationPrincipal FamilyPrincipal p, @PathVariable String id,
+                                @RequestBody NewChildRequest req) {
+        return account.updateChild(p, id, req);
+    }
+
     @DeleteMapping("/me/children/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void removeChild(@AuthenticationPrincipal FamilyPrincipal p, @PathVariable String id) {

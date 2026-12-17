@@ -1,15 +1,16 @@
 package cz.hopik4kids.cms.familyapp.web;
 
+import cz.hopik4kids.cms.familyapp.security.FamilyPrincipal;
 import cz.hopik4kids.cms.familyapp.service.LeaderboardService;
-import cz.hopik4kids.cms.familyapp.web.dto.LeaderboardEntryDto;
+import cz.hopik4kids.cms.familyapp.web.dto.LeaderboardDto;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Instant;
-import java.util.List;
 
-/** {@code GET /app/api/leaderboard?scope=class|kindergarten} (docs/family-app.md §4.9). */
+/** {@code GET /app/api/leaderboard?scope=school} or {@code ?scope=crew&crewId=} (docs/family-app.md §4.9). */
 @RestController
 public class FamilyLeaderboardController {
 
@@ -20,7 +21,9 @@ public class FamilyLeaderboardController {
     }
 
     @GetMapping("/app/api/leaderboard")
-    public List<LeaderboardEntryDto> leaderboard(@RequestParam(defaultValue = "class") String scope) {
-        return leaderboard.leaderboard(scope, Instant.now());
+    public LeaderboardDto leaderboard(@AuthenticationPrincipal FamilyPrincipal p,
+                                      @RequestParam(defaultValue = "school") String scope,
+                                      @RequestParam(required = false) String crewId) {
+        return leaderboard.leaderboard(p.familyId(), scope, crewId, Instant.now());
     }
 }

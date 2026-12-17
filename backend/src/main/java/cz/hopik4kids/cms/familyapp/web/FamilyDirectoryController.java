@@ -1,33 +1,33 @@
 package cz.hopik4kids.cms.familyapp.web;
 
-import cz.hopik4kids.cms.familyapp.service.FamilyDirectoryService;
-import cz.hopik4kids.cms.familyapp.web.dto.KindergartenClassDto;
-import cz.hopik4kids.cms.familyapp.web.dto.KindergartenDto;
+import cz.hopik4kids.cms.familyapp.service.SchoolDirectoryService;
+import cz.hopik4kids.cms.familyapp.web.dto.CityDto;
+import cz.hopik4kids.cms.familyapp.web.dto.SchoolDto;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/** Kindergartens and classes offered in the app. Collections are plain arrays (docs/family-app.md §5). */
+/** City → school pick when adding a child (docs/family-app.md §5). Collections are plain arrays. */
 @RestController
-@RequestMapping("/app/api/kindergartens")
+@RequestMapping("/app/api")
 public class FamilyDirectoryController {
 
-    private final FamilyDirectoryService directory;
+    private final SchoolDirectoryService directory;
 
-    public FamilyDirectoryController(FamilyDirectoryService directory) {
+    public FamilyDirectoryController(SchoolDirectoryService directory) {
         this.directory = directory;
     }
 
-    @GetMapping
-    public List<KindergartenDto> kindergartens() {
-        return directory.kindergartens();
+    @GetMapping("/cities")
+    public List<CityDto> cities(@RequestParam(required = false) String q) {
+        return directory.cities(q);
     }
 
-    @GetMapping("/{id}/classes")
-    public List<KindergartenClassDto> classes(@PathVariable String id) {
-        return directory.classes(id);
+    @GetMapping("/schools")
+    public List<SchoolDto> schools(@RequestParam(required = false) String cityId) {
+        return directory.schools(cityId);
     }
 }

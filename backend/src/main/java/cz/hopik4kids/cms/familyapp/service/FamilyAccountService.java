@@ -1,21 +1,20 @@
 package cz.hopik4kids.cms.familyapp.service;
 
-import cz.hopik4kids.cms.core.domain.Location;
-import cz.hopik4kids.cms.core.repository.LocationRepository;
 import cz.hopik4kids.cms.familyapp.domain.AppChild;
 import cz.hopik4kids.cms.familyapp.domain.AppFamily;
 import cz.hopik4kids.cms.familyapp.domain.AppParent;
-import cz.hopik4kids.cms.familyapp.domain.KindergartenClass;
+import cz.hopik4kids.cms.familyapp.domain.School;
 import cz.hopik4kids.cms.familyapp.repository.AppChildRepository;
 import cz.hopik4kids.cms.familyapp.repository.AppFamilyRepository;
 import cz.hopik4kids.cms.familyapp.repository.AppParentRepository;
-import cz.hopik4kids.cms.familyapp.repository.KindergartenClassRepository;
+import cz.hopik4kids.cms.familyapp.repository.SchoolRepository;
 import cz.hopik4kids.cms.familyapp.security.FamilyPrincipal;
 import cz.hopik4kids.cms.familyapp.web.dto.ChildDto;
 import cz.hopik4kids.cms.familyapp.web.dto.FamilyDto;
 import cz.hopik4kids.cms.familyapp.web.dto.MeDto;
 import cz.hopik4kids.cms.familyapp.web.dto.NewChildRequest;
 import cz.hopik4kids.cms.familyapp.web.dto.ParentDto;
+import cz.hopik4kids.cms.familyapp.web.dto.SchoolDto;
 import cz.hopik4kids.cms.kernel.web.ApiException;
 import cz.hopik4kids.cms.usersrbac.service.AuditService;
 import org.springframework.stereotype.Service;
@@ -25,8 +24,9 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
-/** The signed-in family's own data: profile, children, leaderboard opt-in, account deletion. */
+/** The signed-in family's own data: profile, children and their schools, leaderboard opt-in, account deletion. */
 @Service
 public class FamilyAccountService {
 
@@ -38,20 +38,18 @@ public class FamilyAccountService {
     private final AppParentRepository parents;
     private final AppFamilyRepository families;
     private final AppChildRepository children;
-    private final KindergartenClassRepository classes;
-    private final LocationRepository locations;
+    private final SchoolRepository schools;
     private final AuditService audit;
     private final FamilyDeletion deletion;
     private final FamilyPremium premium;
 
     public FamilyAccountService(AppParentRepository parents, AppFamilyRepository families,
-                                AppChildRepository children, KindergartenClassRepository classes, LocationRepository locations,
-                                AuditService audit, FamilyDeletion deletion, FamilyPremium premium) {
+                                AppChildRepository children, SchoolRepository schools, AuditService audit,
+                                FamilyDeletion deletion, FamilyPremium premium) {
         this.parents = parents;
         this.families = families;
         this.children = children;
-        this.classes = classes;
-        this.locations = locations;
+        this.schools = schools;
         this.audit = audit;
         this.deletion = deletion;
         this.premium = premium;
@@ -66,6 +64,31 @@ public class FamilyAccountService {
 
     @Transactional
     public ChildDto addChild(FamilyPrincipal p, NewChildRequest req) {
+        Input in = validate(req, null);
+        family(p);
+        if (children.countByFamilyId(p.familyId()) >= MAX_CHILDREN) {
+            throw ApiException.badRequest("TOO_MANY_CHILDREN", "Víc dětí už přidat nejde");
+        }
+        AppChild c = new AppChild();
+        c.setFamilyId(p.familyId());
+        apply(c, in);
+        return toDto(children.save(c), in.school());
+    }
+
+    /** 404 also when the child belongs to another family. A school that left the register may be kept, not picked. */
+    @Transactional
+    public ChildDto updateChild(FamilyPrincipal p, String childId, NewChildRequest req) {
+        AppChild c = children.findByIdAndFamilyId(childId, p.familyId())
+                .orElseThrow(() -> ApiException.notFound("Dítě nenalezeno"));
+        Input in = validate(req, c.getSchoolId());
+        apply(c, in);
+        return toDto(children.save(c), in.school());
+    }
+
+    private record Input(String nickname, String avatar, School school) {
+    }
+
+    private Input validate(NewChildRequest req, String currentSchoolId) {
         if (req == null) {
             throw ApiException.badRequest("VALIDATION_ERROR", "Chybí data");
         }
@@ -77,25 +100,20 @@ public class FamilyAccountService {
         if (avatar.isEmpty() || avatar.length() > AVATAR_MAX) {
             throw ApiException.badRequest("INVALID_AVATAR", "Vyberte prosím obrázek");
         }
-        KindergartenClass cls = req.classId() == null ? null : classes.findById(req.classId()).orElse(null);
-        Location kg = cls == null ? null : locations.findById(cls.getLocationId()).orElse(null);
-        if (cls == null || !cls.isActive() || kg == null || !kg.isInFamilyApp()) {
-            throw ApiException.badRequest("INVALID_CLASS", "Tuhle třídu v aplikaci nemáme");
+        School school = null;
+        String schoolId = req.schoolId() == null || req.schoolId().isBlank() ? null : req.schoolId().trim();
+        if (schoolId != null) {
+            school = schools.findById(schoolId)
+                    .filter(s -> s.isActive() || schoolId.equals(currentSchoolId))
+                    .orElseThrow(() -> ApiException.badRequest("INVALID_SCHOOL", "Tuhle školu neznáme"));
         }
-        if (req.kindergartenId() != null && !req.kindergartenId().equals(kg.getId())) {
-            throw ApiException.badRequest("INVALID_CLASS", "Třída nepatří do vybrané školky");
-        }
-        family(p);
-        if (children.countByFamilyId(p.familyId()) >= MAX_CHILDREN) {
-            throw ApiException.badRequest("TOO_MANY_CHILDREN", "Víc dětí už přidat nejde");
-        }
-        AppChild c = new AppChild();
-        c.setFamilyId(p.familyId());
-        c.setNickname(nickname);
-        c.setAvatar(avatar);
-        c.setClassId(cls.getId());
-        c = children.save(c);
-        return toDto(c, kg.getId());
+        return new Input(nickname, avatar, school);
+    }
+
+    private static void apply(AppChild c, Input in) {
+        c.setNickname(in.nickname());
+        c.setAvatar(in.avatar());
+        c.setSchoolId(in.school() == null ? null : in.school().getId());
     }
 
     /** 404 also when the child exists but belongs to another family (no ownership oracle). */
@@ -153,15 +171,16 @@ public class FamilyAccountService {
     }
 
     private List<ChildDto> childDtos(String familyId) {
-        Map<String, String> kgByClass = new HashMap<>();
-        return children.findByFamilyIdOrderByCreatedAtAsc(familyId).stream()
-                .map(c -> toDto(c, kgByClass.computeIfAbsent(c.getClassId(),
-                        id -> classes.findById(id).map(KindergartenClass::getLocationId).orElse(null))))
-                .toList();
+        List<AppChild> list = children.findByFamilyIdOrderByCreatedAtAsc(familyId);
+        Map<String, School> bySchool = new HashMap<>();
+        schools.findAllById(list.stream().map(AppChild::getSchoolId).filter(Objects::nonNull).distinct().toList())
+                .forEach(s -> bySchool.put(s.getId(), s));
+        return list.stream().map(c -> toDto(c, c.getSchoolId() == null ? null : bySchool.get(c.getSchoolId()))).toList();
     }
 
-    private static ChildDto toDto(AppChild c, String kindergartenId) {
-        return new ChildDto(c.getId(), c.getFamilyId(), c.getNickname(), c.getAvatar(), kindergartenId, c.getClassId());
+    static ChildDto toDto(AppChild c, School school) {
+        return new ChildDto(c.getId(), c.getFamilyId(), c.getNickname(), c.getAvatar(), c.getSchoolId(),
+                school == null ? null : SchoolDto.from(school));
     }
 
     /** The session outlived its account (deleted meanwhile). */

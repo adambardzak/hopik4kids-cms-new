@@ -37,9 +37,8 @@ public class AdminPickupController {
 
     @GetMapping("/redemptions")
     public PageResponse<PickupRow> list(@RequestParam(required = false) String status,
-                                        @RequestParam(required = false) String kindergartenId,
                                         @RequestParam(required = false) Integer page,
                                         @RequestParam(required = false) Integer pageSize) {
-        return pickups.list(status, kindergartenId, page, pageSize);
+        return pickups.list(status, page, pageSize);
     }
 }

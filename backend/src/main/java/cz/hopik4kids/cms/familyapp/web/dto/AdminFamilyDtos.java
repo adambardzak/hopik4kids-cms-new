@@ -1,5 +1,7 @@
 package cz.hopik4kids.cms.familyapp.web.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -18,8 +20,13 @@ public final class AdminFamilyDtos {
     public record ParentRow(String id, String email, Instant createdAt, Instant lastSeenAt) {
     }
 
-    public record ChildRow(String id, String nickname, String avatar, String classId, String className,
-                           String kindergartenId, String kindergartenName) {
+    /** School fields are null when the child has none; {@code schoolKind} kindergarten|primary. */
+    public record ChildRow(String id, String nickname, String avatar, String schoolId, String schoolName,
+                           String schoolKind, String schoolStreet, String schoolCity) {
+    }
+
+    /** One of the family's crews ("parta"). */
+    public record CrewInfo(String id, String name, @JsonProperty("isOwner") boolean isOwner, int memberCount) {
     }
 
     /** {@code createdByName}: name of the admin who made an adjustment (from app_user). */
@@ -51,7 +58,8 @@ public final class AdminFamilyDtos {
     }
 
     public record FamilyDetail(String id, Instant createdAt, boolean leaderboardOptIn, String publicNickname,
-                               List<ParentRow> parents, List<ChildRow> children, PointsSummaryDto points,
+                               List<ParentRow> parents, List<ChildRow> children, List<CrewInfo> crews,
+                               PointsSummaryDto points,
                                List<LedgerRow> ledger, List<ProgressRow> progress,
                                SubscriptionInfo subscription, List<SubscriptionEventRow> subscriptionEvents) {
     }

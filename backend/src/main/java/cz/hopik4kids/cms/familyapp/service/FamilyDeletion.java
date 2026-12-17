@@ -33,12 +33,13 @@ public class FamilyDeletion {
     private final PointsLedgerRepository ledger;
     private final RedemptionRepository redemptions;
     private final RewardRepository rewards;
+    private final CrewService crews;
 
     public FamilyDeletion(AppFamilyRepository families, AppParentRepository parents, AppChildRepository children,
                           AppSessionRepository sessions, AppPushTokenRepository pushTokens,
                           AppLoginCodeRepository loginCodes, ChallengeProgressRepository progress,
                           DailyActivityRepository activity, PointsLedgerRepository ledger,
-                          RedemptionRepository redemptions, RewardRepository rewards) {
+                          RedemptionRepository redemptions, RewardRepository rewards, CrewService crews) {
         this.families = families;
         this.parents = parents;
         this.children = children;
@@ -50,6 +51,7 @@ public class FamilyDeletion {
         this.ledger = ledger;
         this.redemptions = redemptions;
         this.rewards = rewards;
+        this.crews = crews;
     }
 
     /** Parent with sessions, push tokens and pending codes. Returns true if the family was left empty and deleted. */
@@ -67,7 +69,7 @@ public class FamilyDeletion {
         return false;
     }
 
-    /** Whole family: every parent, then children, progress, activity, ledger and the family itself. */
+    /** Whole family: every parent, then crew membership, children, progress, activity, ledger and the family itself. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void deleteFamily(String familyId) {
         for (AppParent p : parents.findByFamilyIdOrderByCreatedAtAsc(familyId)) {
@@ -106,7 +108,9 @@ public class FamilyDeletion {
         redemptions.flush();
     }
 
+    /** Leaves the crew first (ownership passes on, an empty crew is deleted), then the family's data. */
     private void deleteFamilyData(String familyId) {
+        crews.removeFamily(familyId);
         children.deleteByFamilyId(familyId);
         children.flush();
         progress.deleteAllByFamilyId(familyId);

@@ -1,21 +1,22 @@
 package cz.hopik4kids.cms.familyapp.service;
 
-import cz.hopik4kids.cms.core.domain.Location;
-import cz.hopik4kids.cms.core.repository.LocationRepository;
 import cz.hopik4kids.cms.familyapp.domain.AppFamily;
 import cz.hopik4kids.cms.familyapp.domain.AppParent;
 import cz.hopik4kids.cms.familyapp.domain.Challenge;
-import cz.hopik4kids.cms.familyapp.domain.KindergartenClass;
+import cz.hopik4kids.cms.familyapp.domain.School;
 import cz.hopik4kids.cms.familyapp.domain.PointsLedgerEntry;
 import cz.hopik4kids.cms.familyapp.repository.AppChildRepository;
+import cz.hopik4kids.cms.familyapp.repository.AppCrewMemberRepository;
+import cz.hopik4kids.cms.familyapp.repository.AppCrewRepository;
 import cz.hopik4kids.cms.familyapp.repository.AppFamilyRepository;
 import cz.hopik4kids.cms.familyapp.repository.AppParentRepository;
 import cz.hopik4kids.cms.familyapp.repository.ChallengeProgressRepository;
 import cz.hopik4kids.cms.familyapp.repository.ChallengeRepository;
-import cz.hopik4kids.cms.familyapp.repository.KindergartenClassRepository;
 import cz.hopik4kids.cms.familyapp.repository.PointsLedgerRepository;
+import cz.hopik4kids.cms.familyapp.repository.SchoolRepository;
 import cz.hopik4kids.cms.familyapp.repository.SubscriptionEventRepository;
 import cz.hopik4kids.cms.familyapp.web.dto.AdminFamilyDtos.ChildRow;
+import cz.hopik4kids.cms.familyapp.web.dto.AdminFamilyDtos.CrewInfo;
 import cz.hopik4kids.cms.familyapp.web.dto.AdminFamilyDtos.FamilyDetail;
 import cz.hopik4kids.cms.familyapp.web.dto.AdminFamilyDtos.FamilyRow;
 import cz.hopik4kids.cms.familyapp.web.dto.AdminFamilyDtos.LedgerRow;
@@ -53,8 +54,9 @@ public class AdminFamilyService {
     private final AppFamilyRepository families;
     private final AppParentRepository parents;
     private final AppChildRepository children;
-    private final KindergartenClassRepository classes;
-    private final LocationRepository locations;
+    private final SchoolRepository schools;
+    private final AppCrewMemberRepository crewMembers;
+    private final AppCrewRepository crews;
     private final ChallengeRepository challenges;
     private final ChallengeProgressRepository progress;
     private final PointsLedgerRepository ledger;
@@ -66,7 +68,7 @@ public class AdminFamilyService {
     private final SubscriptionEventRepository subscriptionEvents;
 
     public AdminFamilyService(AppFamilyRepository families, AppParentRepository parents, AppChildRepository children,
-                              KindergartenClassRepository classes, LocationRepository locations,
+                              SchoolRepository schools, AppCrewMemberRepository crewMembers, AppCrewRepository crews,
                               ChallengeRepository challenges, ChallengeProgressRepository progress,
                               PointsLedgerRepository ledger, PointsService points, FamilyDeletion deletion,
                               AuditService audit, UserRepository users, FamilyPremium premium,
@@ -74,8 +76,9 @@ public class AdminFamilyService {
         this.families = families;
         this.parents = parents;
         this.children = children;
-        this.classes = classes;
-        this.locations = locations;
+        this.schools = schools;
+        this.crewMembers = crewMembers;
+        this.crews = crews;
         this.challenges = challenges;
         this.progress = progress;
         this.ledger = ledger;
@@ -124,11 +127,16 @@ public class AdminFamilyService {
         List<ParentRow> parentRows = parents.findByFamilyIdOrderByCreatedAtAsc(id).stream()
                 .map(p -> new ParentRow(p.getId(), p.getEmail(), p.getCreatedAt(), p.getLastSeenAt())).toList();
         List<ChildRow> childRows = children.findByFamilyIdOrderByCreatedAtAsc(id).stream().map(c -> {
-            KindergartenClass cls = classes.findById(c.getClassId()).orElse(null);
-            Location kg = cls == null ? null : locations.findById(cls.getLocationId()).orElse(null);
-            return new ChildRow(c.getId(), c.getNickname(), c.getAvatar(), c.getClassId(),
-                    cls == null ? null : cls.getName(), kg == null ? null : kg.getId(), kg == null ? null : kg.getName());
+            School s = c.getSchoolId() == null ? null : schools.findById(c.getSchoolId()).orElse(null);
+            return s == null ? new ChildRow(c.getId(), c.getNickname(), c.getAvatar(), null, null, null, null, null)
+                    : new ChildRow(c.getId(), c.getNickname(), c.getAvatar(), s.getId(), s.getName(), s.getKind().api(),
+                    s.getStreet(), s.getCity());
         }).toList();
+        List<CrewInfo> crewRows = crewMembers.findByFamilyIdOrderByCreatedAtAscIdAsc(id).stream()
+                .flatMap(m -> crews.findById(m.getCrewId()).stream())
+                .map(c -> new CrewInfo(c.getId(), c.getName(), id.equals(c.getOwnerFamilyId()),
+                        (int) crewMembers.countByCrewId(c.getId())))
+                .toList();
         List<LedgerRow> ledgerRows = ledger.findByFamilyIdOrderByCreatedAtDesc(id).stream()
                 .map(e -> new LedgerRow(e.getId(), e.getDelta(), e.getReason().name().toLowerCase(Locale.ROOT),
                         e.getChallengeId(), title.apply(e.getChallengeId()), e.getRedemptionId(), e.getNote(),
@@ -152,7 +160,7 @@ public class AdminFamilyService {
                         e.getEnvironment(), e.getExpiresAt(), e.getReceivedAt()))
                 .toList();
         return new FamilyDetail(f.getId(), f.getCreatedAt(), f.isLeaderboardOptIn(), f.getPublicNickname(),
-                parentRows, childRows, points.summary(id), ledgerRows, progressRows,
+                parentRows, childRows, crewRows, points.summary(id), ledgerRows, progressRows,
                 subscriptionInfo(f, now), eventRows);
     }
 

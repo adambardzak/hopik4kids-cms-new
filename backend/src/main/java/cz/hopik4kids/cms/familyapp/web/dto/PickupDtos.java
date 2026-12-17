@@ -13,8 +13,8 @@ public final class PickupDtos {
     public record ScanRequest(String token, String code) {
     }
 
-    public record ChildInfo(String nickname, String className, String kindergartenName, String kindergartenId,
-                            String classId) {
+    /** School fields null when the child has none. */
+    public record ChildInfo(String nickname, String schoolId, String schoolName, String schoolCity) {
     }
 
     /** {@code parentEmails} is null for trainers. */

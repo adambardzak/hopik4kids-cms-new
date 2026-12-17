@@ -17,8 +17,9 @@ spring:
     locations: classpath:db/migration
   servlet:
     multipart:
-      max-file-size: 10MB
-      max-request-size: 12MB
+      # School register CSV uploaded in the admin is ~11 MB (docs/family-app.md §11).
+      max-file-size: 25MB
+      max-request-size: 26MB
   mail:
     host: ${SMTP_HOST:localhost}
     port: ${SMTP_PORT:1025}
@@ -74,8 +75,19 @@ app:
     pickup-days: ${FAMILY_PICKUP_DAYS:14}
     # Admin scans (QR or short code) per user per minute.
     pickup-scan-per-minute: ${FAMILY_PICKUP_SCAN_PER_MINUTE:30}
-    # Leaderboard hides classes/kindergartens with fewer active families (privacy).
+    # School leaderboard hides schools with fewer active families (privacy).
     leaderboard-min-families: ${FAMILY_LEADERBOARD_MIN_FAMILIES:3}
+    # Crews one family can be in at once (§4.11).
+    crew-max-per-family: ${FAMILY_CREW_MAX_PER_FAMILY:5}
+    # Crew invite code lookups (preview + join) per family per minute.
+    crew-code-per-minute: ${FAMILY_CREW_CODE_PER_MINUTE:10}
+    schools:
+      # MŠMT school register import (§11). Startup import runs only when the table is empty.
+      import-on-startup: ${FAMILY_SCHOOLS_IMPORT_ON_STARTUP:true}
+      import-cron: ${FAMILY_SCHOOLS_IMPORT_CRON:0 0 4 1 * *}
+      register-url: ${FAMILY_SCHOOLS_REGISTER_URL:https://isv.gov.cz/rssz/api/v1}
+      # Guard: a kind with fewer rows aborts the whole import (the export broke, keep what we have).
+      min-rows-per-kind: ${FAMILY_SCHOOLS_MIN_ROWS:1000}
     # Nightly job that marks unfinished challenges failed after their grace period (Europe/Prague).
     fail-job-cron: ${FAMILY_FAIL_JOB_CRON:0 30 2 * * *}
     # Nightly job that expires unclaimed physical rewards and refunds their points (§4.5).

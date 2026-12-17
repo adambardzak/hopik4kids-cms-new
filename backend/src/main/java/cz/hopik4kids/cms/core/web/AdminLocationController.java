@@ -79,11 +79,8 @@ public class AdminLocationController {
             locations.delete(l);
             locations.flush();
         } catch (DataIntegrityViolationException e) {
-            // Still referenced elsewhere (e.g. family-app classes); the FK would otherwise surface as a 500.
-            String detail = String.valueOf(e.getMostSpecificCause().getMessage());
-            throw ApiException.conflict("LOCATION_IN_USE", detail.contains("kindergarten_class")
-                    ? "Školka má třídy v rodinné aplikaci. Nejdřív je smaž, nebo školku v aplikaci jen skryj."
-                    : "Místo se ještě někde používá, proto ho nejde smazat.");
+            // Still referenced elsewhere; the FK would otherwise surface as a 500.
+            throw ApiException.conflict("LOCATION_IN_USE", "Místo se ještě někde používá, proto ho nejde smazat.");
         }
         audit.record("delete", "Location", id);
     }

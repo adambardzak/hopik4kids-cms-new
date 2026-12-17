@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import java.sql.Date;
 import java.sql.Timestamp;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -73,22 +74,35 @@ public class FamilyActivityQueries {
         return out;
     }
 
-    /** One row per (family, class) for children in classes of in-app kindergartens. */
-    public record Membership(String familyId, String classId, String className, boolean classActive,
-                             String kindergartenId, String kindergartenName) {
+    /** Challenge points in the period for the given families only (crew); families without points are absent. */
+    public Map<String, Long> challengePoints(LocalDate from, LocalDate to, Collection<String> familyIds) {
+        Map<String, Long> out = new HashMap<>();
+        if (familyIds.isEmpty()) {
+            return out;
+        }
+        jdbc.query("""
+                select family_id, sum(delta) as pts from points_ledger
+                 where reason = 'CHALLENGE_COMPLETED' and created_at >= :fromTs and created_at < :toTs
+                   and family_id in (:ids)
+                 group by family_id
+                """, period(from, to).addValue("ids", familyIds), rs -> {
+            out.put(rs.getString("family_id"), rs.getLong("pts"));
+        });
+        return out;
     }
 
-    public List<Membership> memberships() {
+    /** One row per (family, school) for children with a school in the city (inactive schools included). */
+    public record SchoolMembership(String familyId, String schoolId, String schoolName, String street) {
+    }
+
+    public List<SchoolMembership> schoolMemberships(String cityKey) {
         return jdbc.query("""
-                select distinct ch.family_id, kc.id as class_id, kc.name as class_name, kc.active,
-                       l.id as kg_id, l.name as kg_name
+                select distinct ch.family_id, s.id as school_id, s.name, s.street
                   from app_child ch
-                  join kindergarten_class kc on kc.id = ch.class_id
-                  join location l on l.id = kc.location_id
-                 where l.in_family_app = true
-                """, new MapSqlParameterSource(), (rs, i) -> new Membership(rs.getString("family_id"),
-                rs.getString("class_id"), rs.getString("class_name"), rs.getBoolean("active"),
-                rs.getString("kg_id"), rs.getString("kg_name")));
+                  join school s on s.id = ch.school_id
+                 where s.city_key = :cityKey
+                """, new MapSqlParameterSource("cityKey", cityKey), (rs, i) -> new SchoolMembership(
+                rs.getString("family_id"), rs.getString("school_id"), rs.getString("name"), rs.getString("street")));
     }
 
     private static MapSqlParameterSource period(LocalDate from, LocalDate to) {

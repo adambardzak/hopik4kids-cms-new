@@ -1,7 +1,6 @@
 package cz.hopik4kids.cms.familyapp;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import cz.hopik4kids.cms.core.domain.Location;
 import cz.hopik4kids.cms.familyapp.domain.ChallengeType;
 import cz.hopik4kids.cms.familyapp.domain.GoalKind;
 import cz.hopik4kids.cms.familyapp.repository.AppFamilyRepository;
@@ -105,10 +104,8 @@ class AdminChallengeFamilyTest extends ChallengeTestSupport {
     void familySearchDetailAdjustAndDelete() throws Exception {
         String email = uniqueEmail();
         String token = signIn(email);
-        Location kg = kindergarten(true);
-        var cls = kgClass(kg, "Berušky", true);
         mvc.perform(post("/app/api/me/children").header("Authorization", bearer(token)).contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(new NewChildRequest("Kuba", "fox", kg.getId(), cls.getId()))));
+                .content(json.writeValueAsString(new NewChildRequest("Kuba", "fox", MS_37))));
         challenge(ChallengeType.STEPS, GoalKind.TOTAL, 1_000, null, null, 25);
         upload(token, List.of(day(today, 2_000, 0)));
 
@@ -123,8 +120,10 @@ class AdminChallengeFamilyTest extends ChallengeTestSupport {
         mvc.perform(get("/admin/api/family-app/families/" + familyId).header("Authorization", jwt))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.parents[0].email").value(email))
-                .andExpect(jsonPath("$.children[0].className").value("Berušky"))
-                .andExpect(jsonPath("$.children[0].kindergartenName").value(kg.getName()))
+                .andExpect(jsonPath("$.children[0].schoolName").value("37. mateřská škola"))
+                .andExpect(jsonPath("$.children[0].schoolKind").value("kindergarten"))
+                .andExpect(jsonPath("$.children[0].schoolCity").value("Plzeň"))
+                .andExpect(jsonPath("$.crews.length()").value(0))
                 .andExpect(jsonPath("$.points.balance").value(25))
                 .andExpect(jsonPath("$.ledger[0].challengeTitle").isString())
                 .andExpect(jsonPath("$.progress[0].status").value("completed"));
@@ -153,20 +152,5 @@ class AdminChallengeFamilyTest extends ChallengeTestSupport {
         assertThat(ledger.findByFamilyIdOrderByCreatedAtDesc(familyId)).isEmpty();
         mvc.perform(get("/app/api/me").header("Authorization", bearer(token))).andExpect(status().isUnauthorized());
         assertThat(auditLog.count() - auditBefore).isEqualTo(2); // adjust + delete
-    }
-
-    @Test
-    void deletingALocationWithClassesIs409() throws Exception {
-        Location kg = kindergarten(true);
-        kgClass(kg, "Berušky", true);
-        mvc.perform(delete("/admin/api/locations/" + kg.getId()).header("Authorization", bearer(adminJwt())))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.error.code").value("LOCATION_IN_USE"))
-                .andExpect(jsonPath("$.error.message").value(org.hamcrest.Matchers.containsString("třídy")));
-        assertThat(locations.existsById(kg.getId())).isTrue();
-
-        Location empty = kindergarten(false);
-        mvc.perform(delete("/admin/api/locations/" + empty.getId()).header("Authorization", bearer(adminJwt())))
-                .andExpect(status().isNoContent());
     }
 }

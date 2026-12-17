@@ -1,6 +1,8 @@
 package cz.hopik4kids.cms.familyapp.service;
 
 import cz.hopik4kids.cms.familyapp.domain.RedemptionStatus;
+import cz.hopik4kids.cms.familyapp.repository.AppCrewMemberRepository;
+import cz.hopik4kids.cms.familyapp.repository.AppCrewRepository;
 import cz.hopik4kids.cms.familyapp.repository.AppFamilyRepository;
 import cz.hopik4kids.cms.familyapp.repository.RedemptionRepository;
 import cz.hopik4kids.cms.familyapp.web.dto.FamilyAppStatsDto;
@@ -22,13 +24,18 @@ public class FamilyAppStatsService {
     private final AppFamilyRepository families;
     private final RedemptionRepository redemptions;
     private final FamilyPremium premium;
+    private final AppCrewRepository crews;
+    private final AppCrewMemberRepository crewMembers;
 
     public FamilyAppStatsService(FamilyActivityQueries queries, AppFamilyRepository families,
-                                 RedemptionRepository redemptions, FamilyPremium premium) {
+                                 RedemptionRepository redemptions, FamilyPremium premium, AppCrewRepository crews,
+                                 AppCrewMemberRepository crewMembers) {
         this.queries = queries;
         this.families = families;
         this.redemptions = redemptions;
         this.premium = premium;
+        this.crews = crews;
+        this.crewMembers = crewMembers;
     }
 
     @Transactional(readOnly = true)
@@ -54,6 +61,8 @@ public class FamilyAppStatsService {
                 week, month,
                 premium.enabled(),
                 families.countByPremiumStoreUntilAfter(now),
-                families.countByPremiumManualUntilAfter(now));
+                families.countByPremiumManualUntilAfter(now),
+                crews.count(),
+                crewMembers.countDistinctFamilies());
     }
 }

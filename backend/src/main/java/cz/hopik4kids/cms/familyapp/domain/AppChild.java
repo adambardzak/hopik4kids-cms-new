@@ -5,7 +5,10 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 
-/** Child in the mobile app: nickname, avatar and class only. Never a name, birth date or personal id. */
+/**
+ * Child in the mobile app: nickname, avatar and school only. Never a name, birth date or personal id.
+ * {@code schoolId} null = doesn't attend a kindergarten or school (or the parent didn't say).
+ */
 @Entity
 @Table(name = "app_child")
 public class AppChild extends BaseEntity {
@@ -19,8 +22,8 @@ public class AppChild extends BaseEntity {
     @Column(nullable = false, length = 64)
     private String avatar;
 
-    @Column(name = "class_id", nullable = false)
-    private String classId;
+    @Column(name = "school_id")
+    private String schoolId;
 
     public String getFamilyId() {
         return familyId;
@@ -46,11 +49,11 @@ public class AppChild extends BaseEntity {
         this.avatar = avatar;
     }
 
-    public String getClassId() {
-        return classId;
+    public String getSchoolId() {
+        return schoolId;
     }
 
-    public void setClassId(String classId) {
-        this.classId = classId;
+    public void setSchoolId(String schoolId) {
+        this.schoolId = schoolId;
     }
 }

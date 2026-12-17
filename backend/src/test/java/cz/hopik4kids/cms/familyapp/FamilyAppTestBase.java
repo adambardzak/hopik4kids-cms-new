@@ -2,11 +2,10 @@ package cz.hopik4kids.cms.familyapp;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import cz.hopik4kids.cms.core.domain.Location;
-import cz.hopik4kids.cms.core.domain.LocationKind;
-import cz.hopik4kids.cms.core.repository.LocationRepository;
-import cz.hopik4kids.cms.familyapp.domain.KindergartenClass;
-import cz.hopik4kids.cms.familyapp.repository.KindergartenClassRepository;
+import cz.hopik4kids.cms.familyapp.domain.SchoolKind;
+import cz.hopik4kids.cms.familyapp.schools.SchoolImportService;
+import cz.hopik4kids.cms.familyapp.schools.SchoolRegisterClient;
+import cz.hopik4kids.cms.familyapp.service.CrewCodeLimiter;
 import cz.hopik4kids.cms.familyapp.service.LoginRateLimiter;
 import cz.hopik4kids.cms.kernel.email.EmailService;
 import cz.hopik4kids.cms.usersrbac.repository.UserRepository;
@@ -24,6 +23,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.testcontainers.containers.PostgreSQLContainer;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -36,7 +39,11 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Full Spring context against a real Postgres (Flyway migrations included); e-mail is mocked. */
+/**
+ * Full Spring context against a real Postgres (Flyway migrations included); e-mail and the school register
+ * are mocked. Schools come from small register fixtures in {@code src/test/resources/schools} (Plzeň,
+ * Praha, Hradec Králové, villages), imported once per class.
+ */
 @SpringBootTest
 @AutoConfigureMockMvc
 abstract class FamilyAppTestBase {
@@ -50,19 +57,28 @@ abstract class FamilyAppTestBase {
 
     @Autowired protected MockMvc mvc;
     @Autowired protected ObjectMapper json;
-    @Autowired protected LocationRepository locations;
-    @Autowired protected KindergartenClassRepository classes;
     @Autowired protected LoginRateLimiter rateLimiter;
+    @Autowired protected CrewCodeLimiter crewLimiter;
+    @Autowired protected SchoolImportService schoolImport;
     @Autowired protected cz.hopik4kids.cms.familyapp.service.PickupScanLimiter scanLimiter;
     @Autowired protected JwtService jwtService;
     @Autowired protected UserRepository users;
 
     @MockitoBean protected EmailService emailService;
+    @MockitoBean protected SchoolRegisterClient registerClient;
+
+    /** Plzeň kindergartens / primary schools from the fixtures (place ids). */
+    protected static final String MS_37 = "107543206";
+    protected static final String MS_46 = "107543214";
+    protected static final String MS_16 = "107543257";
+    protected static final String ZS_PODMOSTNI = "049777726";
 
     @BeforeEach
     void baseSetUp() {
         rateLimiter.reset();
         scanLimiter.reset();
+        crewLimiter.reset();
+        importSchoolFixtures();
         when(emailService.send(anyString(), anyString(), anyString())).thenReturn(true);
     }
 
@@ -104,21 +120,20 @@ abstract class FamilyAppTestBase {
         return jwtService.issue(new AppUserPrincipal(users.findByEmail("owner@hopik4kids.cz").orElseThrow()));
     }
 
-    protected Location kindergarten(boolean inApp) {
-        Location l = new Location();
-        l.setName("MŠ Test " + UUID.randomUUID().toString().substring(0, 8));
-        l.setKind(LocationKind.KINDERGARTEN);
-        l.setCity("Plzeň");
-        l.setInFamilyApp(inApp);
-        return locations.save(l);
+    protected static byte[] fixture(String name) {
+        try (InputStream in = FamilyAppTestBase.class.getResourceAsStream("/schools/" + name)) {
+            if (in == null) {
+                throw new IllegalArgumentException("No fixture " + name);
+            }
+            return in.readAllBytes();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
-    protected KindergartenClass kgClass(Location l, String name, boolean active) {
-        KindergartenClass c = new KindergartenClass();
-        c.setLocationId(l.getId());
-        c.setName(name);
-        c.setActive(active);
-        return classes.save(c);
+    /** Idempotent upsert of both fixtures (re-activates places a test deactivated). */
+    protected void importSchoolFixtures() {
+        schoolImport.apply(Map.of(SchoolKind.KINDERGARTEN, fixture("ms.csv"), SchoolKind.PRIMARY, fixture("zs.csv")));
     }
 
     protected static String bearer(String token) {

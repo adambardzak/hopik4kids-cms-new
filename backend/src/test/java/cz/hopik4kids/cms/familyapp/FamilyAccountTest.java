@@ -1,8 +1,6 @@
 package cz.hopik4kids.cms.familyapp;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import cz.hopik4kids.cms.core.domain.Location;
-import cz.hopik4kids.cms.familyapp.domain.KindergartenClass;
 import cz.hopik4kids.cms.familyapp.repository.AppChildRepository;
 import cz.hopik4kids.cms.familyapp.repository.AppFamilyRepository;
 import cz.hopik4kids.cms.familyapp.repository.AppParentRepository;
@@ -14,6 +12,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.util.Map;
@@ -26,7 +25,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** /app/api/me, children (incl. ownership), directory, leaderboard opt-in, push tokens, account deletion. */
+/** /app/api/me, children with schools (incl. ownership), leaderboard opt-in, push tokens, account deletion. */
 class FamilyAccountTest extends FamilyAppTestBase {
 
     @Autowired AppChildRepository children;
@@ -35,14 +34,12 @@ class FamilyAccountTest extends FamilyAppTestBase {
     @Autowired AppSessionRepository sessions;
     @Autowired AppPushTokenRepository pushTokens;
 
-    Location kg;
-    KindergartenClass berusky;
+    @Autowired JdbcTemplate jdbc;
+
     String token;
 
     @BeforeEach
     void setUp() throws Exception {
-        kg = kindergarten(true);
-        berusky = kgClass(kg, "Berušky", true);
         token = signIn(uniqueEmail());
     }
 
@@ -51,57 +48,100 @@ class FamilyAccountTest extends FamilyAppTestBase {
                 .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(req)));
     }
 
+    private ResultActions updateChild(String tok, String id, NewChildRequest req) throws Exception {
+        return mvc.perform(put("/app/api/me/children/" + id).header("Authorization", bearer(tok))
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(req)));
+    }
+
     // --- children ---------------------------------------------------------------
 
     @Test
-    void addChildReturnsMobileShapeAndShowsInMe() throws Exception {
-        JsonNode child = read(addChild(token, new NewChildRequest("  Kuba  ", "fox", kg.getId(), berusky.getId()))
+    void addChildWithSchoolReturnsMobileShapeAndShowsInMe() throws Exception {
+        JsonNode child = read(addChild(token, new NewChildRequest("  Kuba  ", "fox", MS_37))
                 .andExpect(status().isCreated()));
         assertThat(child.get("nickname").asText()).isEqualTo("Kuba");
         assertThat(child.get("avatar").asText()).isEqualTo("fox");
-        assertThat(child.get("kindergartenId").asText()).isEqualTo(kg.getId());
-        assertThat(child.get("classId").asText()).isEqualTo(berusky.getId());
+        assertThat(child.get("schoolId").asText()).isEqualTo(MS_37);
         assertThat(child.fieldNames()).toIterable()
-                .containsExactlyInAnyOrder("id", "familyId", "nickname", "avatar", "kindergartenId", "classId");
+                .containsExactlyInAnyOrder("id", "familyId", "nickname", "avatar", "schoolId", "school");
+        JsonNode school = child.get("school");
+        assertThat(school.fieldNames()).toIterable()
+                .containsExactlyInAnyOrder("id", "kind", "name", "street", "city");
+        assertThat(school.get("id").asText()).isEqualTo(MS_37);
+        assertThat(school.get("kind").asText()).isEqualTo("kindergarten");
+        assertThat(school.get("name").asText()).isEqualTo("37. mateřská škola"); // "\t\n" stripped
+        assertThat(school.get("street").asText()).isEqualTo("Barvínková 403/18");
+        assertThat(school.get("city").asText()).isEqualTo("Plzeň");
 
         mvc.perform(get("/app/api/me").header("Authorization", bearer(token)))
                 .andExpect(jsonPath("$.children[0].id").value(child.get("id").asText()))
+                .andExpect(jsonPath("$.children[0].school.name").value("37. mateřská škola"))
                 .andExpect(jsonPath("$.family.childIds[0]").value(child.get("id").asText()));
     }
 
     @Test
-    void nicknameIsLimitedTo24Chars() throws Exception {
-        addChild(token, new NewChildRequest("x".repeat(25), "fox", kg.getId(), berusky.getId()))
+    void childWithoutSchool() throws Exception {
+        JsonNode child = read(addChild(token, new NewChildRequest("Ema", "owl", null)).andExpect(status().isCreated()));
+        assertThat(child.get("schoolId").isNull()).isTrue();
+        assertThat(child.get("school").isNull()).isTrue();
+        mvc.perform(get("/app/api/me").header("Authorization", bearer(token)))
+                .andExpect(jsonPath("$.children[0].school").isEmpty());
+    }
+
+    @Test
+    void updateChildChangesSchoolAndClearsIt() throws Exception {
+        String id = read(addChild(token, new NewChildRequest("Kuba", "fox", MS_37))).get("id").asText();
+
+        JsonNode moved = read(updateChild(token, id, new NewChildRequest("Kubík", "bear", ZS_PODMOSTNI))
+                .andExpect(status().isOk()));
+        assertThat(moved.get("nickname").asText()).isEqualTo("Kubík");
+        assertThat(moved.get("avatar").asText()).isEqualTo("bear");
+        assertThat(moved.at("/school/kind").asText()).isEqualTo("primary");
+        assertThat(children.findById(id).orElseThrow().getSchoolId()).isEqualTo(ZS_PODMOSTNI);
+
+        JsonNode none = read(updateChild(token, id, new NewChildRequest("Kubík", "bear", null)).andExpect(status().isOk()));
+        assertThat(none.get("school").isNull()).isTrue();
+        assertThat(children.findById(id).orElseThrow().getSchoolId()).isNull();
+
+        updateChild(token, id, new NewChildRequest("", "bear", null))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.code").value("INVALID_NICKNAME"));
-        addChild(token, new NewChildRequest("   ", "fox", kg.getId(), berusky.getId()))
+    }
+
+    @Test
+    void nicknameIsLimitedTo24Chars() throws Exception {
+        addChild(token, new NewChildRequest("x".repeat(25), "fox", MS_37))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.code").value("INVALID_NICKNAME"));
+        addChild(token, new NewChildRequest("   ", "fox", MS_37))
                 .andExpect(status().isBadRequest());
-        addChild(token, new NewChildRequest("x".repeat(24), "fox", kg.getId(), berusky.getId()))
+        addChild(token, new NewChildRequest("x".repeat(24), "fox", MS_37))
                 .andExpect(status().isCreated());
     }
 
     @Test
-    void classMustBeActiveAndInAnAppKindergarten() throws Exception {
-        Location hidden = kindergarten(false);
-        KindergartenClass hiddenClass = kgClass(hidden, "Žabičky", true);
-        KindergartenClass inactive = kgClass(kg, "Sovičky", false);
-        Location other = kindergarten(true);
+    void schoolMustExistAndBeActiveUnlessTheChildAlreadyHasIt() throws Exception {
+        addChild(token, new NewChildRequest("Kuba", "fox", "no-such-school"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.code").value("INVALID_SCHOOL"));
 
-        addChild(token, new NewChildRequest("Kuba", "fox", hidden.getId(), hiddenClass.getId()))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.code").value("INVALID_CLASS"));
-        addChild(token, new NewChildRequest("Kuba", "fox", kg.getId(), inactive.getId()))
-                .andExpect(status().isBadRequest());
-        addChild(token, new NewChildRequest("Kuba", "fox", other.getId(), berusky.getId()))
-                .andExpect(status().isBadRequest());
-        addChild(token, new NewChildRequest("Kuba", "fox", kg.getId(), "no-such-class"))
-                .andExpect(status().isBadRequest());
+        String id = read(addChild(token, new NewChildRequest("Kuba", "fox", MS_46))).get("id").asText();
+        jdbc.update("update school set active = false where id = ?", MS_46);
+        try {
+            addChild(token, new NewChildRequest("Ema", "owl", MS_46))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.code").value("INVALID_SCHOOL"));
+            // A school that left the register stays with the child who has it.
+            updateChild(token, id, new NewChildRequest("Kubík", "fox", MS_46)).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.school.id").value(MS_46));
+        } finally {
+            jdbc.update("update school set active = true where id = ?", MS_46);
+        }
     }
 
     @Test
-    void cannotRemoveAnotherFamilysChild() throws Exception {
+    void cannotChangeOrRemoveAnotherFamilysChild() throws Exception {
         String otherToken = signIn(uniqueEmail());
-        String childId = read(addChild(otherToken, new NewChildRequest("Ema", "owl", kg.getId(), berusky.getId())))
-                .get("id").asText();
+        String childId = read(addChild(otherToken, new NewChildRequest("Ema", "owl", MS_37))).get("id").asText();
 
+        updateChild(token, childId, new NewChildRequest("Hacker", "fox", null)).andExpect(status().isNotFound());
+        assertThat(children.findById(childId).orElseThrow().getNickname()).isEqualTo("Ema");
         mvc.perform(delete("/app/api/me/children/" + childId).header("Authorization", bearer(token)))
                 .andExpect(status().isNotFound());
         assertThat(children.existsById(childId)).isTrue();
@@ -109,30 +149,6 @@ class FamilyAccountTest extends FamilyAppTestBase {
         mvc.perform(delete("/app/api/me/children/" + childId).header("Authorization", bearer(otherToken)))
                 .andExpect(status().isNoContent());
         assertThat(children.existsById(childId)).isFalse();
-    }
-
-    // --- directory ----------------------------------------------------------------
-
-    @Test
-    void directoryListsOnlyAppKindergartensAndActiveClasses() throws Exception {
-        Location hidden = kindergarten(false);
-        kgClass(kg, "Sovičky", false);
-
-        JsonNode list = read(mvc.perform(get("/app/api/kindergartens").header("Authorization", bearer(token)))
-                .andExpect(status().isOk()));
-        assertThat(list.isArray()).isTrue();
-        assertThat(list.findValuesAsText("id")).contains(kg.getId()).doesNotContain(hidden.getId());
-        JsonNode first = list.get(0);
-        assertThat(first.fieldNames()).toIterable().containsExactlyInAnyOrder("id", "name", "city");
-
-        mvc.perform(get("/app/api/kindergartens/" + kg.getId() + "/classes").header("Authorization", bearer(token)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].name").value("Berušky"))
-                .andExpect(jsonPath("$[0].kindergartenId").value(kg.getId()));
-
-        mvc.perform(get("/app/api/kindergartens/" + hidden.getId() + "/classes").header("Authorization", bearer(token)))
-                .andExpect(status().isNotFound());
     }
 
     // --- leaderboard opt-in -----------------------------------------------------------
@@ -189,7 +205,7 @@ class FamilyAccountTest extends FamilyAppTestBase {
         JsonNode me = read(mvc.perform(get("/app/api/me").header("Authorization", bearer(token))));
         String parentId = me.at("/parent/id").asText();
         String familyId = me.at("/family/id").asText();
-        String childId = read(addChild(token, new NewChildRequest("Kuba", "fox", kg.getId(), berusky.getId())))
+        String childId = read(addChild(token, new NewChildRequest("Kuba", "fox", MS_37)))
                 .get("id").asText();
         mvc.perform(post("/app/api/push-tokens").header("Authorization", bearer(token))
                 .contentType(MediaType.APPLICATION_JSON)

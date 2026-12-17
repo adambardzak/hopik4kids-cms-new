@@ -1,7 +1,6 @@
 package cz.hopik4kids.cms.familyapp;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import cz.hopik4kids.cms.core.domain.Location;
 import cz.hopik4kids.cms.familyapp.domain.Challenge;
 import cz.hopik4kids.cms.familyapp.domain.ChallengeType;
 import cz.hopik4kids.cms.familyapp.domain.GoalKind;
@@ -39,10 +38,13 @@ class PhaseFourTest extends ChallengeTestSupport {
         return read(mvc.perform(get("/app/api/me").header("Authorization", bearer(token)))).at("/family/id").asText();
     }
 
-    private JsonNode boardEntry(String token, String scope, String id) throws Exception {
-        JsonNode rows = read(mvc.perform(get("/app/api/leaderboard").param("scope", scope)
+    private JsonNode board(String token, String scope) throws Exception {
+        return read(mvc.perform(get("/app/api/leaderboard").param("scope", scope)
                 .header("Authorization", bearer(token))).andExpect(status().isOk()));
-        for (JsonNode n : rows) {
+    }
+
+    private JsonNode boardEntry(String token, String scope, String id) throws Exception {
+        for (JsonNode n : board(token, scope).get("entries")) {
             if (n.get("id").asText().equals(id)) {
                 return n;
             }
@@ -50,50 +52,65 @@ class PhaseFourTest extends ChallengeTestSupport {
         return null;
     }
 
-    private void addChild(String token, Location kg, String classId) throws Exception {
+    private void addChild(String token, String schoolId) throws Exception {
         mvc.perform(post("/app/api/me/children").header("Authorization", bearer(token)).contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(new NewChildRequest("Kuba", "fox", kg.getId(), classId))))
+                .content(json.writeValueAsString(new NewChildRequest("Kuba", "fox", schoolId))))
                 .andExpect(status().isCreated());
     }
 
+    /** Hradec Králové schools from the fixtures; only this test puts children there. */
+    private static final String HK_A = "102754713";
+    private static final String HK_B = "181035901";
+
     @Test
-    void leaderboardCountsOnlyActiveFamiliesAndChallengePoints() throws Exception {
-        Location kg = kindergarten(true);
-        var cls = kgClass(kg, "Berušky", true);
+    void schoolLeaderboardCountsOnlyActiveFamiliesAndChallengePoints() throws Exception {
         challenge(ChallengeType.STEPS, GoalKind.TOTAL, 1_000, null, null, 30);
 
         String active = signIn(uniqueEmail());
-        addChild(active, kg, cls.getId());
+        addChild(active, HK_A);
         upload(active, List.of(day(today, 2_000, 0))).andExpect(status().isNoContent());  // completes: +30
 
-        String inactive = signIn(uniqueEmail());  // child in the class, points but no activity → not counted
-        addChild(inactive, kg, cls.getId());
+        String inactive = signIn(uniqueEmail());  // child in the school, points but no activity → not counted
+        addChild(inactive, HK_A);
         mvc.perform(post("/admin/api/family-app/families/" + familyId(inactive) + "/points")
                 .header("Authorization", bearer(adminJwt())).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"delta\":500,\"note\":\"bonus\"}")).andExpect(status().isCreated());
 
-        // One active family is below the privacy threshold (3): the class and kindergarten are hidden.
-        assertThat(boardEntry(active, "class", cls.getId())).isNull();
-        assertThat(boardEntry(active, "kindergarten", kg.getId())).isNull();
+        // One active family is below the privacy threshold (3): the school is hidden, the city still shows.
+        JsonNode hidden = board(active, "school");
+        assertThat(hidden.get("scope").asText()).isEqualTo("school");
+        assertThat(hidden.get("title").asText()).isEqualTo("Hradec Králové");
+        assertThat(boardEntry(active, "school", HK_A)).isNull();
 
         for (int i = 0; i < 2; i++) {
             String more = signIn(uniqueEmail());
-            addChild(more, kg, cls.getId());
+            addChild(more, HK_A);
             upload(more, List.of(day(today, 2_000, 0))).andExpect(status().isNoContent());
         }
-        JsonNode mine = boardEntry(active, "class", cls.getId());
+        // A family at another school of the city, no activity yet: sees the board, isn't counted.
+        String lazy = signIn(uniqueEmail());
+        addChild(lazy, HK_B);
+        JsonNode mine = boardEntry(active, "school", HK_A);
         assertThat(mine).isNotNull();
         assertThat(mine.get("score").asLong()).isEqualTo(30);
         assertThat(mine.get("activeFamilies").asInt()).isEqualTo(3);  // the inactive family isn't counted
-        assertThat(mine.get("kindergartenName").asText()).isEqualTo(kg.getName());
-        assertThat(mine.get("scope").asText()).isEqualTo("class");
+        assertThat(mine.get("rank").asInt()).isEqualTo(1);
+        assertThat(mine.get("isMine").asBoolean()).isTrue();
+        assertThat(mine.get("subtitle").asText()).isEqualTo("Sokolská 581");
         assertThat(mine.fieldNames()).toIterable().containsExactlyInAnyOrder(
-                "rank", "scope", "id", "name", "kindergartenName", "score", "activeFamilies");
+                "rank", "id", "name", "subtitle", "score", "activeFamilies", "isMine");
+        assertThat(boardEntry(lazy, "school", HK_A).get("isMine").asBoolean()).isFalse();
+        assertThat(boardEntry(active, "school", HK_B)).isNull(); // one family, below the threshold
 
-        JsonNode kgs = read(mvc.perform(get("/app/api/leaderboard").param("scope", "kindergarten")
-                .header("Authorization", bearer(active))));
-        assertThat(kgs.findValuesAsText("id")).contains(kg.getId());
-        mvc.perform(get("/app/api/leaderboard").param("scope", "family").header("Authorization", bearer(active)))
+        // No school → no city.
+        String noSchool = signIn(uniqueEmail());
+        JsonNode none = board(noSchool, "school");
+        assertThat(none.get("title").isNull()).isTrue();
+        assertThat(none.get("entries").size()).isZero();
+
+        mvc.perform(get("/app/api/leaderboard").param("scope", "class").header("Authorization", bearer(active)))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/app/api/leaderboard").param("scope", "kindergarten").header("Authorization", bearer(active)))
                 .andExpect(status().isBadRequest());
     }
 

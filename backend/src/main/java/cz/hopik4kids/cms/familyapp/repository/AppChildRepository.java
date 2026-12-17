@@ -14,7 +14,5 @@ public interface AppChildRepository extends JpaRepository<AppChild, String> {
 
     long countByFamilyId(String familyId);
 
-    long countByClassId(String classId);
-
     void deleteByFamilyId(String familyId);
 }

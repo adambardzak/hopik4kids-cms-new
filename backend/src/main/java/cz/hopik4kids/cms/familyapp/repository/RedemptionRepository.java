@@ -29,16 +29,6 @@ public interface RedemptionRepository extends JpaRepository<Redemption, String> 
 
     Page<Redemption> findByStatusOrderByCreatedAtDesc(RedemptionStatus status, Pageable pageable);
 
-    /** Redemptions of families with a child in a class of the kindergarten. */
-    @Query(value = "select r from Redemption r where r.status = :status and exists (select c.id from AppChild c,"
-            + " KindergartenClass k where c.familyId = r.familyId and k.id = c.classId and k.locationId = :kg)"
-            + " order by r.createdAt desc",
-            countQuery = "select count(r) from Redemption r where r.status = :status and exists (select c.id"
-                    + " from AppChild c, KindergartenClass k where c.familyId = r.familyId and k.id = c.classId"
-                    + " and k.locationId = :kg)")
-    Page<Redemption> findByStatusAndKindergarten(@Param("status") RedemptionStatus status, @Param("kg") String kindergartenId,
-                                                 Pageable pageable);
-
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from Redemption r where r.id = :id")
     Optional<Redemption> lockById(@Param("id") String id);

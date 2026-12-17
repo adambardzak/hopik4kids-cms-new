@@ -1,7 +1,6 @@
 package cz.hopik4kids.cms.familyapp;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import cz.hopik4kids.cms.core.domain.Location;
 import cz.hopik4kids.cms.familyapp.domain.PointsLedgerEntry;
 import cz.hopik4kids.cms.familyapp.domain.PointsReason;
 import cz.hopik4kids.cms.familyapp.domain.Redemption;
@@ -41,7 +40,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Short pickup code: format, scan by code, rate limit, audit, SQL kindergarten filter with paging. */
+/** Short pickup code: format, scan by code, rate limit, audit, listing with paging. */
 class PickupCodeTest extends FamilyAppTestBase {
 
     private static final String CODE_PATTERN = "^[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$";
@@ -62,8 +61,8 @@ class PickupCodeTest extends FamilyAppTestBase {
         return rewards.save(r);
     }
 
-    /** Family with points and a child in the class; returns [token, redemption JSON]. */
-    private Object[] familyWithPickup(Location kg, String classId, Reward r) throws Exception {
+    /** Family with points and a child (school optional); returns [token, redemption JSON]. */
+    private Object[] familyWithPickup(String schoolId, Reward r) throws Exception {
         String token = signIn(uniqueEmail());
         String familyId = read(mvc.perform(get("/app/api/me").header("Authorization", bearer(token)))).at("/family/id").asText();
         PointsLedgerEntry e = new PointsLedgerEntry();
@@ -72,7 +71,7 @@ class PickupCodeTest extends FamilyAppTestBase {
         e.setReason(PointsReason.ADMIN_ADJUSTMENT);
         ledger.save(e);
         mvc.perform(post("/app/api/me/children").header("Authorization", bearer(token)).contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(new NewChildRequest("Ema", "owl", kg.getId(), classId))));
+                .content(json.writeValueAsString(new NewChildRequest("Ema", "owl", schoolId))));
         JsonNode red = read(mvc.perform(post("/app/api/rewards/" + r.getId() + "/redeem")
                 .header("Authorization", bearer(token))).andExpect(status().isCreated()));
         return new Object[]{token, red};
@@ -85,9 +84,7 @@ class PickupCodeTest extends FamilyAppTestBase {
 
     @Test
     void physicalRedemptionGetsAShortCodeThatScans() throws Exception {
-        Location kg = kindergarten(true);
-        var cls = kgClass(kg, "Berušky", true);
-        Object[] f = familyWithPickup(kg, cls.getId(), physical());
+        Object[] f = familyWithPickup(MS_37, physical());
         String token = (String) f[0];
         JsonNode red = (JsonNode) f[1];
         String code = red.get("pickupCode").asText();
@@ -107,8 +104,9 @@ class PickupCodeTest extends FamilyAppTestBase {
         scan(Map.of("code", typed)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.redemptionId").value(red.get("id").asText()))
                 .andExpect(jsonPath("$.children[0].nickname").value("Ema"))
-                .andExpect(jsonPath("$.children[0].kindergartenId").value(kg.getId()))
-                .andExpect(jsonPath("$.children[0].classId").value(cls.getId()));
+                .andExpect(jsonPath("$.children[0].schoolId").value(MS_37))
+                .andExpect(jsonPath("$.children[0].schoolName").value("37. mateřská škola"))
+                .andExpect(jsonPath("$.children[0].schoolCity").value("Plzeň"));
         // The QR token still works.
         scan(Map.of("token", red.get("pickupToken").asText())).andExpect(status().isOk());
 
@@ -138,23 +136,21 @@ class PickupCodeTest extends FamilyAppTestBase {
     }
 
     @Test
-    void kindergartenFilterRunsInSqlWithPaging() throws Exception {
-        Location kg = kindergarten(true);
-        var cls = kgClass(kg, "Žabičky", true);
+    void pendingListPagesNewestFirst() throws Exception {
         Reward r = physical();
+        String newest = null;
         for (int i = 0; i < 3; i++) {
-            familyWithPickup(kg, cls.getId(), r);
+            newest = ((JsonNode) familyWithPickup(i == 0 ? null : MS_16, r)[1]).get("id").asText();
         }
-        familyWithPickup(kindergarten(true), null, r); // other kindergarten, no child → not listed
-        mvc.perform(get("/admin/api/family-app/redemptions").param("kindergartenId", kg.getId()).param("pageSize", "2")
+        JsonNode page1 = read(mvc.perform(get("/admin/api/family-app/redemptions").param("pageSize", "2")
+                .header("Authorization", bearer(adminJwt()))));
+        assertThat(page1.get("total").asLong()).isGreaterThanOrEqualTo(3);
+        assertThat(page1.get("items").size()).isEqualTo(2);
+        assertThat(page1.get("pageSize").asInt()).isEqualTo(2);
+        assertThat(page1.at("/items/0/redemptionId").asText()).isEqualTo(newest);
+        assertThat(page1.at("/items/0/children/0/schoolId").asText()).isEqualTo(MS_16);
+        mvc.perform(get("/admin/api/family-app/redemptions").param("page", "2").param("pageSize", "2")
                         .header("Authorization", bearer(adminJwt())))
-                .andExpect(jsonPath("$.total").value(3))
-                .andExpect(jsonPath("$.items.length()").value(2))
-                .andExpect(jsonPath("$.pageSize").value(2))
-                .andExpect(jsonPath("$.items[0].children[0].kindergartenId").value(kg.getId()));
-        mvc.perform(get("/admin/api/family-app/redemptions").param("kindergartenId", kg.getId()).param("page", "2")
-                        .param("pageSize", "2").header("Authorization", bearer(adminJwt())))
-                .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.page").value(2));
     }
 
