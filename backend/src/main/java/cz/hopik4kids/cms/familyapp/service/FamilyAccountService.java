@@ -21,6 +21,7 @@ import cz.hopik4kids.cms.usersrbac.service.AuditService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -41,10 +42,11 @@ public class FamilyAccountService {
     private final LocationRepository locations;
     private final AuditService audit;
     private final FamilyDeletion deletion;
+    private final FamilyPremium premium;
 
     public FamilyAccountService(AppParentRepository parents, AppFamilyRepository families,
                                 AppChildRepository children, KindergartenClassRepository classes, LocationRepository locations,
-                                AuditService audit, FamilyDeletion deletion) {
+                                AuditService audit, FamilyDeletion deletion, FamilyPremium premium) {
         this.parents = parents;
         this.families = families;
         this.children = children;
@@ -52,6 +54,7 @@ public class FamilyAccountService {
         this.locations = locations;
         this.audit = audit;
         this.deletion = deletion;
+        this.premium = premium;
     }
 
     @Transactional(readOnly = true)
@@ -146,7 +149,7 @@ public class FamilyAccountService {
                 .map(AppParent::getId).toList();
         List<String> childIds = children.findByFamilyIdOrderByCreatedAtAsc(f.getId()).stream()
                 .map(AppChild::getId).toList();
-        return FamilyDto.from(f, parentIds, childIds);
+        return FamilyDto.from(f, parentIds, childIds, premium.status(f, Instant.now()));
     }
 
     private List<ChildDto> childDtos(String familyId) {

@@ -21,12 +21,14 @@ public class FamilyAppStatsService {
     private final FamilyActivityQueries queries;
     private final AppFamilyRepository families;
     private final RedemptionRepository redemptions;
+    private final FamilyPremium premium;
 
     public FamilyAppStatsService(FamilyActivityQueries queries, AppFamilyRepository families,
-                                 RedemptionRepository redemptions) {
+                                 RedemptionRepository redemptions, FamilyPremium premium) {
         this.queries = queries;
         this.families = families;
         this.redemptions = redemptions;
+        this.premium = premium;
     }
 
     @Transactional(readOnly = true)
@@ -49,6 +51,9 @@ public class FamilyAppStatsService {
                 queries.pointsAwarded(month, month.plusMonths(1)),
                 byStatus,
                 redemptions.countByStatus(RedemptionStatus.PENDING_PICKUP),
-                week, month);
+                week, month,
+                premium.enabled(),
+                families.countByPremiumStoreUntilAfter(now),
+                families.countByPremiumManualUntilAfter(now));
     }
 }

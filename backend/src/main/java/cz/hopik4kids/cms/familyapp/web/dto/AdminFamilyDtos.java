@@ -1,6 +1,7 @@
 package cz.hopik4kids.cms.familyapp.web.dto;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 /** Admin "Rodiny" (docs/family-app.md §6) DTOs. */
@@ -9,7 +10,9 @@ public final class AdminFamilyDtos {
     private AdminFamilyDtos() {
     }
 
-    public record FamilyRow(String id, List<String> parentEmails, int childCount, long balance, Instant createdAt) {
+    /** {@code subscriptionSource} store|manual, {@code null} without an active grant (see {@code SubscriptionDto}). */
+    public record FamilyRow(String id, List<String> parentEmails, int childCount, long balance, Instant createdAt,
+                            boolean subscriptionActive, String subscriptionSource) {
     }
 
     public record ParentRow(String id, String email, Instant createdAt, Instant lastSeenAt) {
@@ -34,9 +37,27 @@ public final class AdminFamilyDtos {
                               Integer dailyTarget, Integer requiredDays) {
     }
 
+    /**
+     * The app's {@code SubscriptionDto} plus both underlying dates. {@code manualUntil} is the end (23:59:59
+     * Prague) of the day the admin picked.
+     */
+    public record SubscriptionInfo(boolean active, boolean required, Instant until, String source,
+                                   Instant storeUntil, Instant manualUntil, String manualNote) {
+    }
+
+    /** A RevenueCat webhook event (docs/family-app.md §10), without the raw payload. */
+    public record SubscriptionEventRow(String id, String type, String productId, String store, String environment,
+                                       Instant expiresAt, Instant receivedAt) {
+    }
+
     public record FamilyDetail(String id, Instant createdAt, boolean leaderboardOptIn, String publicNickname,
                                List<ParentRow> parents, List<ChildRow> children, PointsSummaryDto points,
-                               List<LedgerRow> ledger, List<ProgressRow> progress) {
+                               List<LedgerRow> ledger, List<ProgressRow> progress,
+                               SubscriptionInfo subscription, List<SubscriptionEventRow> subscriptionEvents) {
+    }
+
+    /** Free access through {@code until} (inclusive, Prague); {@code null} revokes it. */
+    public record PremiumRequest(LocalDate until, String note) {
     }
 
     public record AdjustRequest(Integer delta, String note) {

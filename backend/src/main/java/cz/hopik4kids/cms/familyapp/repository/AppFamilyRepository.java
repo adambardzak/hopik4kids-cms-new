@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.Instant;
 import java.util.Optional;
 
 public interface AppFamilyRepository extends JpaRepository<AppFamily, String> {
@@ -29,4 +30,10 @@ public interface AppFamilyRepository extends JpaRepository<AppFamily, String> {
             countQuery = "select count(f) from AppFamily f where exists (select p.id from AppParent p"
                     + " where p.familyId = f.id and lower(p.email) like lower(concat('%', :q, '%')) escape '\\')")
     Page<AppFamily> searchByParentEmail(@Param("q") String q, Pageable pageable);
+
+    /** Admin "Přehled": families paid in the store until after {@code now}. */
+    long countByPremiumStoreUntilAfter(Instant now);
+
+    /** Admin "Přehled": families with free access granted in the admin until after {@code now}. */
+    long countByPremiumManualUntilAfter(Instant now);
 }

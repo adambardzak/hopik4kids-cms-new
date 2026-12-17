@@ -76,7 +76,7 @@ kromě `/app/api/auth/**`. Chyby `{ error: { code, message } }`. Kolekce vrací 
 | POST | `/app/api/auth/verify` `{email, code}` → `{accessToken}` | `auth.verifyCode` |
 | POST | `/app/api/auth/sign-out` | `auth.signOut` |
 | DELETE | `/app/api/me` | `auth.deleteAccount` |
-| GET | `/app/api/me` → `{parent, family, children}` | `me.get` |
+| GET | `/app/api/me` → `{parent, family, children}`, `family.subscription` viz §10 | `me.get` |
 | POST | `/app/api/me/children` | `me.addChild` |
 | DELETE | `/app/api/me/children/{id}` | `me.removeChild` |
 | PUT | `/app/api/me/leaderboard` `{optIn, publicNickname}` | `me.setLeaderboardOptIn` |
@@ -106,7 +106,8 @@ kromě `/app/api/auth/**`. Chyby `{ error: { code, message } }`. Kolekce vrací 
 | **Sponzoři** | CRUD s logem | owner, admin |
 | **Výdej odměn** | Seznam čekajících, naskenování QR z appky / zadání kódu → předáno | owner, admin, trainer |
 | **Rodiny** | Hledání podle e-mailu, děti, body, ruční úprava bodů s poznámkou, smazání | owner, admin |
-| **Přehled** (`GET /admin/api/family-app/stats`) | Rodiny celkem, aktivní za týden/měsíc, splněné výzvy a udělené body za týden/měsíc, výměny za měsíc podle stavu, čekající výdeje | owner, admin |
+| **Předplatné** (v detailu rodiny) | Stav, přístup zdarma do data s poznámkou, zrušení, posledních 10 událostí z obchodu | owner, admin |
+| **Přehled** (`GET /admin/api/family-app/stats`) | Rodiny celkem, aktivní za týden/měsíc, splněné výzvy a udělené body za týden/měsíc, výměny za měsíc podle stavu, čekající výdeje, aktivní předplatná z obchodu a přístupy zdarma | owner, admin |
 
 Každý zápis jde do `audit_log`. Trenér nevidí e-maily rodin, jen přezdívku dítěte a třídu u výdeje.
 
@@ -136,3 +137,41 @@ Texty vykají. Upozornění „odměna připravena k vyzvednutí“ zatím není
 - Kdo předává fyzické odměny, když „třída“ je třída školky (trenér na lekci, učitelka, nebo výdejní místo)? Výdej zatím umí trenér i admin.
 - Hodnota denního stropu bodů a délka lhůty na vyzvednutí.
 - Kdo zakládá třídy: tým Hopíka v adminu, nebo si je mohou založit rodiče („Moje třída tu chybí“)?
+
+## 10. Předplatné (RevenueCat)
+
+Měsíční předplatné rodiny přes App Store / Google Play, prodávané přes RevenueCat. Zatím **jen
+infrastruktura**: paywall je vypnutý a nic se podle předplatného neomezuje (co bude placené, není
+rozhodnuté).
+
+- **Data:** `app_family.premium_store_until` (zaplaceno v obchodě do, z webhooku),
+  `premium_manual_until` + `premium_manual_note` (přístup zdarma z adminu). Webhooky v
+  `app_subscription_event` (`event_id` unikátní, `family_id` null pro neznámou rodinu, `payload` jsonb).
+- **Pravidlo přístupu:** `!premium.enabled || store_until > now || manual_until > now`.
+- **Kontrakt appky:** `GET /app/api/me` → `family.subscription`:
+  `{ active: boolean, required: boolean, until: string | null, source: "store" | "manual" | null }`.
+  `required` = paywall zapnutý, `active` = pravidlo výše, `until` = pozdější z obou dat (ISO, může být
+  v minulosti), `source` = odkud je aktivní přístup (při shodě vyhrává obchod), `null` bez aktivního.
+- **Identita v RevenueCat:** appka přihlašuje do RevenueCat **id rodiny** jako `app_user_id`, takže oba
+  rodiče sdílí jedno předplatné. Webhook hledá rodinu v `app_user_id`, pak `original_app_user_id`, pak `aliases`.
+- **Webhook** `POST /app/api/subscriptions/revenuecat`: bez sezení rodiny, hlavička
+  `Authorization: Bearer <REVENUECAT_WEBHOOK_SECRET>` (porovnání v konstantním čase). Prázdný secret = 404,
+  špatný = 401, chybí `event.id`/`event.type` = 400, jinak vždy 200 (RevenueCat opakuje vše kromě 2xx).
+  Opakovaný `event.id` = 200 bez změny. Typy:
+  - `INITIAL_PURCHASE`, `RENEWAL`, `UNCANCELLATION`, `PRODUCT_CHANGE`, `NON_RENEWING_PURCHASE`,
+    `SUBSCRIPTION_EXTENDED`, `TEMPORARY_ENTITLEMENT_GRANT` → `premium_store_until = expiration_at_ms`
+    (bez expirace, např. doživotní nákup, se nic nemění a zaloguje se),
+  - `EXPIRATION` → `premium_store_until = expiration_at_ms` (v minulosti, přístup končí),
+  - `CANCELLATION` → beze změny (přístup trvá do expirace),
+  - `BILLING_ISSUE`, `TRANSFER`, `TEST` a neznámé → jen uložit.
+  Neznámá rodina → událost se uloží bez rodiny, 200. Sandbox události (TestFlight) se počítají stejně.
+- **Admin:** `PUT /admin/api/family-app/families/{id}/premium` `{until: "YYYY-MM-DD" | null, note}` —
+  přístup zdarma do konce dne `until` (Europe/Prague, včetně, max 5 let), `null` ho zruší. Zapisuje se do
+  `audit_log` (`familyapp.premium.grant` / `.revoke`, bez poznámky). Detail rodiny má `subscription`
+  (navíc `storeUntil`, `manualUntil`, `manualNote`) a `subscriptionEvents` (posledních 10), seznam rodin
+  `subscriptionActive` + `subscriptionSource`, přehled `subscriptionsRequired`, `storeSubscriptionsActive`,
+  `manualGrantsActive`.
+- **Konfigurace:** `app.family.premium.enabled` (`FAMILY_PREMIUM_ENABLED`, výchozí `false`),
+  `app.family.premium.revenuecat-webhook-secret` (`REVENUECAT_WEBHOOK_SECRET`, prázdné = webhook vypnutý).
+  V RevenueCat: Integrations → Webhooks → URL `https://<api>/app/api/subscriptions/revenuecat`,
+  Authorization header `Bearer <secret>`.

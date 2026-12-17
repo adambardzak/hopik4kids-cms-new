@@ -2,12 +2,14 @@ package cz.hopik4kids.cms.kernel.config;
 
 import cz.hopik4kids.cms.familyapp.security.FamilyAuthFilter;
 import cz.hopik4kids.cms.familyapp.security.FamilyAuthenticationEntryPoint;
+import cz.hopik4kids.cms.familyapp.web.RevenueCatWebhookController;
 import cz.hopik4kids.cms.kernel.web.RegistrationKeyFilter;
 import cz.hopik4kids.cms.kernel.web.RegistrationRateLimitFilter;
 import cz.hopik4kids.cms.usersrbac.security.JwtAuthFilter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -69,6 +71,8 @@ public class SecurityConfig {
                         .requestMatchers("/admin/**").authenticated()
                         // Family mobile app (docs/family-app.md §5): own opaque tokens, never admin JWTs.
                         .requestMatchers("/app/api/auth/**").permitAll()
+                        // RevenueCat → server; its own shared secret, checked in the controller.
+                        .requestMatchers(HttpMethod.POST, RevenueCatWebhookController.PATH).permitAll()
                         .requestMatchers("/app/api/**").hasAuthority("ROLE_FAMILY")
                         .anyRequest().permitAll())
                 // 401 JSON for the app; everything else keeps the previous default (403).

@@ -93,6 +93,11 @@ app:
     # App Store / Google Play review login: fixed code for one e-mail. Off when either is blank.
     review-email: ${FAMILY_REVIEW_EMAIL:}
     review-code: ${FAMILY_REVIEW_CODE:}
+    premium:
+      # Subscriptions (§10). Off = every family has full access; /me still reports the subscription.
+      enabled: ${FAMILY_PREMIUM_ENABLED:false}
+      # Shared secret RevenueCat sends as "Authorization: Bearer <secret>". Blank = webhook off (404).
+      revenuecat-webhook-secret: ${REVENUECAT_WEBHOOK_SECRET:}
   registration:
     # Shared secret the website's server must send as X-Registration-Key on POST /api/registrations.
     # Empty in dev = check disabled. Required in prod.

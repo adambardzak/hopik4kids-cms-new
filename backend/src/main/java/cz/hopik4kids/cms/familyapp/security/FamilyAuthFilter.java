@@ -1,5 +1,6 @@
 package cz.hopik4kids.cms.familyapp.security;
 
+import cz.hopik4kids.cms.familyapp.web.RevenueCatWebhookController;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -16,8 +17,9 @@ import java.util.List;
 
 /**
  * Authenticates the family mobile app by its opaque session token (docs/family-app.md §5).
- * Runs only on {@code /app/api/**} except {@code /app/api/auth/**}. Admin JWTs are never accepted
- * here (and {@code JwtAuthFilter} skips {@code /app/api/**}), so the two token kinds can't be swapped.
+ * Runs only on {@code /app/api/**} except {@code /app/api/auth/**} and the RevenueCat webhook.
+ * Admin JWTs are never accepted here (and {@code JwtAuthFilter} skips {@code /app/api/**}), so the two
+ * token kinds can't be swapped.
  */
 @Component
 public class FamilyAuthFilter extends OncePerRequestFilter {
@@ -31,7 +33,8 @@ public class FamilyAuthFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI().substring(request.getContextPath().length());
-        return !path.startsWith("/app/api/") || path.startsWith("/app/api/auth/");
+        return !path.startsWith("/app/api/") || path.startsWith("/app/api/auth/")
+                || path.equals(RevenueCatWebhookController.PATH);
     }
 
     @Override

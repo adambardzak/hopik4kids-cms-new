@@ -14,12 +14,16 @@ import cz.hopik4kids.cms.familyapp.repository.ChallengeProgressRepository;
 import cz.hopik4kids.cms.familyapp.repository.ChallengeRepository;
 import cz.hopik4kids.cms.familyapp.repository.KindergartenClassRepository;
 import cz.hopik4kids.cms.familyapp.repository.PointsLedgerRepository;
+import cz.hopik4kids.cms.familyapp.repository.SubscriptionEventRepository;
 import cz.hopik4kids.cms.familyapp.web.dto.AdminFamilyDtos.ChildRow;
 import cz.hopik4kids.cms.familyapp.web.dto.AdminFamilyDtos.FamilyDetail;
 import cz.hopik4kids.cms.familyapp.web.dto.AdminFamilyDtos.FamilyRow;
 import cz.hopik4kids.cms.familyapp.web.dto.AdminFamilyDtos.LedgerRow;
 import cz.hopik4kids.cms.familyapp.web.dto.AdminFamilyDtos.ParentRow;
 import cz.hopik4kids.cms.familyapp.web.dto.AdminFamilyDtos.ProgressRow;
+import cz.hopik4kids.cms.familyapp.web.dto.AdminFamilyDtos.SubscriptionEventRow;
+import cz.hopik4kids.cms.familyapp.web.dto.AdminFamilyDtos.SubscriptionInfo;
+import cz.hopik4kids.cms.familyapp.web.dto.SubscriptionDto;
 import cz.hopik4kids.cms.kernel.web.ApiException;
 import cz.hopik4kids.cms.kernel.web.SecurityUtils;
 import cz.hopik4kids.cms.kernel.web.PageResponse;
@@ -32,16 +36,19 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Admin "Rodiny" (docs/family-app.md §6): search, detail, points adjustment, deletion. */
+/** Admin "Rodiny" (docs/family-app.md §6): search, detail, points adjustment, free access, deletion. */
 @Service
 public class AdminFamilyService {
 
     static final int MAX_ADJUST = 100_000;
+    static final int MAX_PREMIUM_NOTE = 500;
+    static final int MAX_PREMIUM_YEARS = 5;
 
     private final AppFamilyRepository families;
     private final AppParentRepository parents;
@@ -55,12 +62,15 @@ public class AdminFamilyService {
     private final FamilyDeletion deletion;
     private final AuditService audit;
     private final UserRepository users;
+    private final FamilyPremium premium;
+    private final SubscriptionEventRepository subscriptionEvents;
 
     public AdminFamilyService(AppFamilyRepository families, AppParentRepository parents, AppChildRepository children,
                               KindergartenClassRepository classes, LocationRepository locations,
                               ChallengeRepository challenges, ChallengeProgressRepository progress,
                               PointsLedgerRepository ledger, PointsService points, FamilyDeletion deletion,
-                              AuditService audit, UserRepository users) {
+                              AuditService audit, UserRepository users, FamilyPremium premium,
+                              SubscriptionEventRepository subscriptionEvents) {
         this.families = families;
         this.parents = parents;
         this.children = children;
@@ -73,6 +83,8 @@ public class AdminFamilyService {
         this.deletion = deletion;
         this.audit = audit;
         this.users = users;
+        this.premium = premium;
+        this.subscriptionEvents = subscriptionEvents;
     }
 
     /**
@@ -87,9 +99,13 @@ public class AdminFamilyService {
         PageRequest req = PageRequest.of(pg - 1, size);
         Page<AppFamily> result = q.isEmpty() ? families.findAllByOrderByCreatedAtDesc(req)
                 : families.searchByParentEmail(likeEscape(q), req);
+        Instant now = Instant.now();
         List<FamilyRow> items = result.getContent().stream()
-                .map(f -> new FamilyRow(f.getId(), emails(f.getId()), (int) children.countByFamilyId(f.getId()),
-                        ledger.balance(f.getId()), f.getCreatedAt()))
+                .map(f -> {
+                    SubscriptionDto sub = premium.status(f, now);
+                    return new FamilyRow(f.getId(), emails(f.getId()), (int) children.countByFamilyId(f.getId()),
+                            ledger.balance(f.getId()), f.getCreatedAt(), sub.active(), sub.source());
+                })
                 .toList();
         return new PageResponse<>(items, result.getTotalElements(), pg, size);
     }
@@ -131,8 +147,49 @@ public class AdminFamilyService {
                             c == null ? null : c.getDailyTarget(), c == null ? null : c.getRequiredDays());
                 })
                 .toList();
+        List<SubscriptionEventRow> eventRows = subscriptionEvents.findTop10ByFamilyIdOrderByReceivedAtDesc(id).stream()
+                .map(e -> new SubscriptionEventRow(e.getId(), e.getType(), e.getProductId(), e.getStore(),
+                        e.getEnvironment(), e.getExpiresAt(), e.getReceivedAt()))
+                .toList();
         return new FamilyDetail(f.getId(), f.getCreatedAt(), f.isLeaderboardOptIn(), f.getPublicNickname(),
-                parentRows, childRows, points.summary(id), ledgerRows, progressRows);
+                parentRows, childRows, points.summary(id), ledgerRows, progressRows,
+                subscriptionInfo(f, now), eventRows);
+    }
+
+    /**
+     * Grants free access through {@code until} (inclusive, end of that Prague day) or revokes it ({@code null}).
+     * Store subscriptions are untouched. Audited without the note.
+     */
+    @Transactional
+    public SubscriptionInfo setPremium(String familyId, LocalDate until, String rawNote) {
+        AppFamily f = families.lockById(familyId).orElseThrow(() -> ApiException.notFound("Rodina nenalezena"));
+        Instant now = Instant.now();
+        String note = rawNote == null ? "" : rawNote.trim();
+        if (until == null) {
+            f.setPremiumManualUntil(null);
+            f.setPremiumManualNote(null);
+        } else {
+            LocalDate today = FamilyTime.today(now);
+            if (until.isBefore(today) || until.isAfter(today.plusYears(MAX_PREMIUM_YEARS))) {
+                throw ApiException.badRequest("INVALID_DATE",
+                        "Vyber datum od dneška do " + MAX_PREMIUM_YEARS + " let dopředu");
+            }
+            if (note.length() > MAX_PREMIUM_NOTE) {
+                throw ApiException.badRequest("INVALID_NOTE", "Poznámka může mít nejvýš " + MAX_PREMIUM_NOTE + " znaků");
+            }
+            f.setPremiumManualUntil(FamilyTime.startOf(until.plusDays(1)).minusSeconds(1));
+            f.setPremiumManualNote(note.isEmpty() ? null : note);
+        }
+        families.save(f);
+        audit.record(until == null ? "familyapp.premium.revoke" : "familyapp.premium.grant", "AppFamily", familyId,
+                until == null ? null : "{\"until\":\"" + until + "\"}");
+        return subscriptionInfo(f, now);
+    }
+
+    private SubscriptionInfo subscriptionInfo(AppFamily f, Instant now) {
+        SubscriptionDto s = premium.status(f, now);
+        return new SubscriptionInfo(s.active(), s.required(), s.until(), s.source(),
+                f.getPremiumStoreUntil(), f.getPremiumManualUntil(), f.getPremiumManualNote());
     }
 
     /** Manual correction as an {@code admin_adjustment} ledger row; the balance can't go below zero. */
