@@ -291,7 +291,7 @@ class RewardTest extends FamilyAppTestBase {
     // --- handover ---------------------------------------------------------------------
 
     @Test
-    void trainerScansAndHandsOverWithoutSeeingEmails() throws Exception {
+    void adminHandsOverRewardsAndTrainersCannot() throws Exception {
         String email = uniqueEmail();
         String token = signIn(email);
         grant(familyId(token), 100);
@@ -303,37 +303,40 @@ class RewardTest extends FamilyAppTestBase {
         JsonNode red = read(redeem(token, r.getId()));
         String redemptionId = red.get("id").asText();
         String trainer = bearer(trainerJwt());
+        String admin = bearer(adminJwt());
+        String scanBody = json.writeValueAsString(Map.of("token", red.get("pickupToken").asText()));
 
-        var scan = mvc.perform(post("/admin/api/family-app/pickups/scan").header("Authorization", trainer)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(json.writeValueAsString(Map.of("token", red.get("pickupToken").asText()))))
+        // Reward pickup is for the office (owner/admin) only; trainers have no access to it.
+        mvc.perform(post("/admin/api/family-app/pickups/scan").header("Authorization", trainer)
+                .contentType(MediaType.APPLICATION_JSON).content(scanBody)).andExpect(status().isForbidden());
+        mvc.perform(get("/admin/api/family-app/redemptions").param("kindergartenId", kg.getId())
+                .header("Authorization", trainer)).andExpect(status().isForbidden());
+        mvc.perform(post("/admin/api/family-app/redemptions/" + redemptionId + "/hand-over").header("Authorization", trainer))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(post("/admin/api/family-app/pickups/scan").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON).content(scanBody))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.redemptionId").value(redemptionId))
                 .andExpect(jsonPath("$.rewardTitle").value(r.getTitle()))
                 .andExpect(jsonPath("$.status").value("pending_pickup"))
                 .andExpect(jsonPath("$.children[0].nickname").value("Kuba"))
-                .andExpect(jsonPath("$.children[0].className").value("Berušky"))
-                .andExpect(jsonPath("$.parentEmails").isEmpty())
-                .andReturn().getResponse().getContentAsString();
-        assertThat(scan).doesNotContain(email);
+                .andExpect(jsonPath("$.children[0].className").value("Berušky"));
 
         mvc.perform(get("/admin/api/family-app/redemptions").param("kindergartenId", kg.getId())
-                        .header("Authorization", trainer))
+                        .header("Authorization", admin))
                 .andExpect(jsonPath("$.items[0].redemptionId").value(redemptionId))
+                .andExpect(jsonPath("$.items[0].parentEmails[0]").value(email))
                 .andExpect(jsonPath("$.total").value(1));
         mvc.perform(get("/admin/api/family-app/redemptions").param("kindergartenId", "jina-skolka")
-                .header("Authorization", trainer)).andExpect(jsonPath("$.total").value(0));
-        // Owner sees e-mails.
-        mvc.perform(get("/admin/api/family-app/redemptions").param("kindergartenId", kg.getId())
-                        .header("Authorization", bearer(adminJwt())))
-                .andExpect(jsonPath("$.items[0].parentEmails[0]").value(email));
+                .header("Authorization", admin)).andExpect(jsonPath("$.total").value(0));
         // Trainers can't manage rewards.
         mvc.perform(get("/admin/api/family-app/rewards").header("Authorization", trainer)).andExpect(status().isForbidden());
 
         long auditBefore = auditLog.count();
-        mvc.perform(post("/admin/api/family-app/redemptions/" + redemptionId + "/hand-over").header("Authorization", trainer))
+        mvc.perform(post("/admin/api/family-app/redemptions/" + redemptionId + "/hand-over").header("Authorization", admin))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("handed_over"));
-        mvc.perform(post("/admin/api/family-app/redemptions/" + redemptionId + "/hand-over").header("Authorization", trainer))
+        mvc.perform(post("/admin/api/family-app/redemptions/" + redemptionId + "/hand-over").header("Authorization", admin))
                 .andExpect(status().isConflict());
         assertThat(auditLog.count() - auditBefore).isEqualTo(1);
 
@@ -344,7 +347,7 @@ class RewardTest extends FamilyAppTestBase {
                 .andExpect(jsonPath("$[0].status").value("handed_over"))
                 .andExpect(jsonPath("$[0].pickupToken").isEmpty());
 
-        mvc.perform(post("/admin/api/family-app/pickups/scan").header("Authorization", trainer)
+        mvc.perform(post("/admin/api/family-app/pickups/scan").header("Authorization", admin)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"token\":\"neznamy\"}")).andExpect(status().isNotFound());
     }
 
