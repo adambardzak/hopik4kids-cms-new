@@ -85,8 +85,8 @@ class AdminChallengeFamilyTest extends ChallengeTestSupport {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("published"));
         send("PUT", "/admin/api/family-app/challenges/" + id, edit).andExpect(status().isConflict());
 
-        // Stats: one family joined and completed.
-        String token = signIn(uniqueEmail());
+        // Stats: one (adult) profile joined, none completed.
+        String token = signInAdult(uniqueEmail());
         upload(token, List.of(day(today, 10_000, 0))).andExpect(status().isNoContent());
         mvc.perform(get("/admin/api/family-app/challenges/" + id).header("Authorization", bearer(adminJwt())))
                 .andExpect(jsonPath("$.joinedFamilies").value(1))
@@ -103,7 +103,8 @@ class AdminChallengeFamilyTest extends ChallengeTestSupport {
     @Test
     void familySearchDetailAdjustAndDelete() throws Exception {
         String email = uniqueEmail();
-        String token = signIn(email);
+        String token = signInAdult(email);
+        String adultId = firstProfileId(token);
         mvc.perform(post("/app/api/me/children").header("Authorization", bearer(token)).contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(new NewChildRequest("Kuba", "fox", MS_37))));
         challenge(ChallengeType.STEPS, GoalKind.TOTAL, 1_000, null, null, 25);
@@ -116,32 +117,46 @@ class AdminChallengeFamilyTest extends ChallengeTestSupport {
         String familyId = found.at("/items/0/id").asText();
         assertThat(found.at("/items/0/parentEmails/0").asText()).isEqualTo(email);
         assertThat(found.at("/items/0/balance").asLong()).isEqualTo(25);
+        assertThat(found.at("/items/0/childCount").asInt()).isEqualTo(1);
+        assertThat(found.at("/items/0/profileCount").asInt()).isEqualTo(2);
 
         mvc.perform(get("/admin/api/family-app/families/" + familyId).header("Authorization", jwt))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.parents[0].email").value(email))
-                .andExpect(jsonPath("$.children[0].schoolName").value("37. mateřská škola"))
-                .andExpect(jsonPath("$.children[0].schoolKind").value("kindergarten"))
-                .andExpect(jsonPath("$.children[0].schoolCity").value("Plzeň"))
+                .andExpect(jsonPath("$.profiles[0].kind").value("adult"))
+                .andExpect(jsonPath("$.profiles[0].parentEmail").value(email))
+                .andExpect(jsonPath("$.profiles[0].points.balance").value(25))
+                .andExpect(jsonPath("$.profiles[0].xp").value(50))
+                .andExpect(jsonPath("$.profiles[0].level").value(2))
+                .andExpect(jsonPath("$.profiles[1].schoolName").value("37. mateřská škola"))
+                .andExpect(jsonPath("$.profiles[1].schoolKind").value("kindergarten"))
+                .andExpect(jsonPath("$.profiles[1].schoolCity").value("Plzeň"))
+                .andExpect(jsonPath("$.profiles[1].points.balance").value(0))
                 .andExpect(jsonPath("$.crews.length()").value(0))
-                .andExpect(jsonPath("$.points.balance").value(25))
+                .andExpect(jsonPath("$.balance").value(25))
+                .andExpect(jsonPath("$.workouts.length()").value(0))
                 .andExpect(jsonPath("$.ledger[0].challengeTitle").isString())
+                .andExpect(jsonPath("$.ledger[0].profileNickname").value("Táta"))
                 .andExpect(jsonPath("$.progress[0].status").value("completed"));
 
         long auditBefore = auditLog.count();
-        send("POST", "/admin/api/family-app/families/" + familyId + "/points", Map.of("delta", -30, "note", "oprava"))
+        String points = "/admin/api/family-app/families/" + familyId + "/points";
+        send("POST", points, Map.of("profileId", adultId, "delta", -30, "note", "oprava"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.code").value("NEGATIVE_BALANCE"));
-        send("POST", "/admin/api/family-app/families/" + familyId + "/points", Map.of("delta", 15))
+        send("POST", points, Map.of("profileId", adultId, "delta", 15))
                 .andExpect(jsonPath("$.error.code").value("MISSING_NOTE"));
-        send("POST", "/admin/api/family-app/families/" + familyId + "/points", Map.of("delta", 15, "note", "Bonus za akci"))
+        send("POST", points, Map.of("delta", 15, "note", "Bez profilu"))
+                .andExpect(jsonPath("$.error.code").value("INVALID_PROFILE"));
+        send("POST", points, Map.of("profileId", adultId, "delta", 15, "note", "Bonus za akci"))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.reason").value("admin_adjustment"));
+                .andExpect(jsonPath("$.reason").value("admin_adjustment"))
+                .andExpect(jsonPath("$.profileId").value(adultId));
 
         String ownerId = users.findByEmail("owner@hopik4kids.cz").orElseThrow().getId();
-        var adj = ledger.findByFamilyIdOrderByCreatedAtDesc(familyId).get(0);
+        var adj = ledger.findByProfileIdOrderByCreatedAtDesc(adultId).get(0);
         assertThat(adj.getCreatedBy()).isEqualTo(ownerId);
         assertThat(adj.getDelta()).isEqualTo(15);
-        mvc.perform(get("/app/api/points").header("Authorization", bearer(token)))
+        mvc.perform(get("/app/api/points").param("profileId", adultId).header("Authorization", bearer(token)))
                 .andExpect(jsonPath("$.balance").value(40))
                 .andExpect(jsonPath("$.totalEarned").value(40))
                 .andExpect(jsonPath("$.earnedToday").value(25));
@@ -149,7 +164,7 @@ class AdminChallengeFamilyTest extends ChallengeTestSupport {
         mvc.perform(delete("/admin/api/family-app/families/" + familyId).header("Authorization", jwt))
                 .andExpect(status().isNoContent());
         assertThat(families.existsById(familyId)).isFalse();
-        assertThat(ledger.findByFamilyIdOrderByCreatedAtDesc(familyId)).isEmpty();
+        assertThat(ledger.findByProfileIdOrderByCreatedAtDesc(adultId)).isEmpty();
         mvc.perform(get("/app/api/me").header("Authorization", bearer(token))).andExpect(status().isUnauthorized());
         assertThat(auditLog.count() - auditBefore).isEqualTo(2); // adjust + delete
     }

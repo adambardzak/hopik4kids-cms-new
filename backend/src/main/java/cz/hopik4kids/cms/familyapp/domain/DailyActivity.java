@@ -9,13 +9,17 @@ import jakarta.persistence.Table;
 
 import java.time.LocalDate;
 
-/** One family's daily totals for a Prague day — the only health data that leaves the phone. */
+/** One parent's phone daily totals for a Prague day — the only health data that leaves the phone. */
 @Entity
 @Table(name = "daily_activity")
 public class DailyActivity extends BaseEntity {
 
     @Column(name = "family_id", nullable = false)
     private String familyId;
+
+    /** Whose phone sent it (docs/app-v2.md §2); one row per parent and day. */
+    @Column(name = "parent_id", nullable = false)
+    private String parentId;
 
     @Column(nullable = false)
     private LocalDate date;
@@ -36,6 +40,14 @@ public class DailyActivity extends BaseEntity {
 
     public void setFamilyId(String familyId) {
         this.familyId = familyId;
+    }
+
+    public String getParentId() {
+        return parentId;
+    }
+
+    public void setParentId(String parentId) {
+        this.parentId = parentId;
     }
 
     public LocalDate getDate() {

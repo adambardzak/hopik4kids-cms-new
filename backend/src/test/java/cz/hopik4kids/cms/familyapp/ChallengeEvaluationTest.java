@@ -38,7 +38,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Server-side evaluation (docs/family-app.md §4.1–4.3), activity validation, nightly failing. */
+/**
+ * Server-side evaluation (docs/family-app.md §4.1–4.3), activity validation, nightly failing. Since v2 the phone's
+ * daily totals count for the parent's adult profile, so every household here has one.
+ */
 class ChallengeEvaluationTest extends ChallengeTestSupport {
 
     @Autowired ChallengeProgressRepository progress;
@@ -47,12 +50,12 @@ class ChallengeEvaluationTest extends ChallengeTestSupport {
     @Autowired FamilySessionService sessions;
     @Autowired ChallengeFailJob failJob;
 
-    private String familyId(String token) throws Exception {
-        return read(mvc.perform(get("/app/api/me").header("Authorization", bearer(token)))).at("/family/id").asText();
+    private String profileId(String token) throws Exception {
+        return firstProfileId(token);
     }
 
-    private long payouts(String familyId) {
-        return ledger.findByFamilyIdOrderByCreatedAtDesc(familyId).stream()
+    private long payouts(String profileId) {
+        return ledger.findByProfileIdOrderByCreatedAtDesc(profileId).stream()
                 .filter(e -> e.getReason() == PointsReason.CHALLENGE_COMPLETED).count();
     }
 
@@ -60,7 +63,7 @@ class ChallengeEvaluationTest extends ChallengeTestSupport {
 
     @Test
     void listShowsPublishedChallengesRunningToday() throws Exception {
-        String token = signIn(uniqueEmail());
+        String token = signInAdult(uniqueEmail());
         Challenge running = challenge(ChallengeType.STEPS, GoalKind.TOTAL, 10_000, null, null, 50);
         Challenge future = challenge(ChallengeType.STEPS, GoalKind.TOTAL, 10_000, null, null, 50,
                 today.plusDays(1), today.plusDays(7));
@@ -85,7 +88,7 @@ class ChallengeEvaluationTest extends ChallengeTestSupport {
 
     @Test
     void progressBeforeAnyDataIsInProgressWithZero() throws Exception {
-        String token = signIn(uniqueEmail());
+        String token = signInAdult(uniqueEmail());
         Challenge daily = challenge(ChallengeType.STEPS, GoalKind.DAILY, null, 5_000, 3, 50);
         mvc.perform(get("/app/api/challenges/" + daily.getId() + "/progress").header("Authorization", bearer(token)))
                 .andExpect(status().isOk())
@@ -94,15 +97,15 @@ class ChallengeEvaluationTest extends ChallengeTestSupport {
                 .andExpect(jsonPath("$.target").value(3))
                 .andExpect(jsonPath("$.completedDays").value(0))
                 .andExpect(jsonPath("$.completedAt").isEmpty())
-                .andExpect(jsonPath("$.familyId").value(familyId(token)));
+                .andExpect(jsonPath("$.profileId").value(profileId(token)));
     }
 
     // --- evaluation ---------------------------------------------------------------
 
     @Test
     void totalGoalCompletesAndPaysOnce() throws Exception {
-        String token = signIn(uniqueEmail());
-        String familyId = familyId(token);
+        String token = signInAdult(uniqueEmail());
+        String profileId = profileId(token);
         Challenge c = challenge(ChallengeType.STEPS, GoalKind.TOTAL, 10_000, null, null, 50);
 
         upload(token, List.of(day(today.minusDays(2), 6_000, 4_000))).andExpect(status().isNoContent());
@@ -121,7 +124,7 @@ class ChallengeEvaluationTest extends ChallengeTestSupport {
         // Re-uploads, even with more steps, don't pay again.
         upload(token, List.of(day(today.minusDays(1), 9_000, 3_000), day(today, 2_000, 1_000)))
                 .andExpect(status().isNoContent());
-        assertThat(payouts(familyId)).isEqualTo(1);
+        assertThat(payouts(profileId)).isEqualTo(1);
 
         mvc.perform(get("/app/api/points").header("Authorization", bearer(token)))
                 .andExpect(jsonPath("$.balance").value(50))
@@ -137,7 +140,7 @@ class ChallengeEvaluationTest extends ChallengeTestSupport {
 
     @Test
     void dailyGoalCountsDaysOverTheDailyTarget() throws Exception {
-        String token = signIn(uniqueEmail());
+        String token = signInAdult(uniqueEmail());
         Challenge c = challenge(ChallengeType.DISTANCE, GoalKind.DAILY, null, 2_000, 3, 40);
 
         upload(token, List.of(day(today.minusDays(3), 100, 2_500), day(today.minusDays(2), 100, 1_999),
@@ -156,16 +159,16 @@ class ChallengeEvaluationTest extends ChallengeTestSupport {
 
     @Test
     void dataOutsideTheWindowDoesNotCount() throws Exception {
-        String token = signIn(uniqueEmail());
+        String token = signInAdult(uniqueEmail());
         Challenge c = challenge(ChallengeType.STEPS, GoalKind.TOTAL, 10_000, null, null, 50,
                 today.minusDays(1), today);
         upload(token, List.of(day(today.minusDays(5), 50_000, 0))).andExpect(status().isNoContent());
-        assertThat(progress.findByChallengeIdAndFamilyId(c.getId(), familyId(token))).isEmpty();
+        assertThat(progress.findByChallengeIdAndProfileId(c.getId(), profileId(token))).isEmpty();
     }
 
     @Test
     void uploadsAfterTheGracePeriodDoNotCount() throws Exception {
-        String token = signIn(uniqueEmail());
+        String token = signInAdult(uniqueEmail());
         Challenge c = challenge(ChallengeType.STEPS, GoalKind.TOTAL, 10_000, null, null, 50,
                 today.minusDays(10), today.minusDays(4));
         c.setSyncGraceUntil(Instant.now().minusSeconds(60));
@@ -173,8 +176,8 @@ class ChallengeEvaluationTest extends ChallengeTestSupport {
 
         upload(token, List.of(day(today.minusDays(5), 20_000, 0))).andExpect(status().isNoContent());
 
-        assertThat(progress.findByChallengeIdAndFamilyId(c.getId(), familyId(token))).isEmpty();
-        assertThat(payouts(familyId(token))).isZero();
+        assertThat(progress.findByChallengeIdAndProfileId(c.getId(), profileId(token))).isEmpty();
+        assertThat(payouts(profileId(token))).isZero();
         mvc.perform(get("/app/api/challenges/" + c.getId() + "/progress").header("Authorization", bearer(token)))
                 .andExpect(jsonPath("$.status").value("failed"))
                 .andExpect(jsonPath("$.current").value(0));
@@ -182,14 +185,14 @@ class ChallengeEvaluationTest extends ChallengeTestSupport {
 
     @Test
     void dailyCapLimitsChallengePointsPerPragueDay() throws Exception {
-        String token = signIn(uniqueEmail());
-        String familyId = familyId(token);
+        String token = signInAdult(uniqueEmail());
+        String profileId = profileId(token);
         Challenge a = challenge(ChallengeType.STEPS, GoalKind.TOTAL, 1_000, null, null, 80);
         Challenge b = challenge(ChallengeType.DISTANCE, GoalKind.TOTAL, 1_000, null, null, 80);
 
         upload(token, List.of(day(today, 5_000, 5_000))).andExpect(status().isNoContent());
 
-        var rows = ledger.findByFamilyIdOrderByCreatedAtDesc(familyId);
+        var rows = ledger.findByProfileIdOrderByCreatedAtDesc(profileId);
         assertThat(rows).hasSize(2);
         assertThat(rows.stream().mapToInt(e -> e.getDelta()).sum()).isEqualTo(100);
         assertThat(rows).extracting(e -> e.getChallengeId()).containsExactlyInAnyOrder(a.getId(), b.getId());
@@ -202,13 +205,13 @@ class ChallengeEvaluationTest extends ChallengeTestSupport {
         Challenge c = challenge(ChallengeType.MANUAL, GoalKind.MANUAL, null, null, null, 30);
         mvc.perform(post("/app/api/challenges/" + c.getId() + "/complete").header("Authorization", bearer(token)))
                 .andExpect(status().isOk());
-        assertThat(ledger.findByFamilyIdOrderByCreatedAtDesc(familyId).get(0).getDelta()).isZero();
+        assertThat(ledger.findByProfileIdOrderByCreatedAtDesc(profileId).get(0).getDelta()).isZero();
     }
 
     @Test
     void concurrentUploadsPayOnlyOnce() throws Exception {
-        String token = signIn(uniqueEmail());
-        String familyId = familyId(token);
+        String token = signInAdult(uniqueEmail());
+        String profileId = profileId(token);
         Challenge c = challenge(ChallengeType.STEPS, GoalKind.TOTAL, 10_000, null, null, 50);
         FamilyPrincipal principal = sessions.authenticate(token).orElseThrow();
         List<DailyActivityRequest> days = List.of(new DailyActivityRequest(today.toString(), 12_000d, 8_000d, "healthkit"));
@@ -234,8 +237,8 @@ class ChallengeEvaluationTest extends ChallengeTestSupport {
         pool.shutdown();
 
         assertThat(errors).isEmpty();
-        assertThat(payouts(familyId)).isEqualTo(1);
-        assertThat(progress.findByChallengeIdAndFamilyId(c.getId(), familyId)).get()
+        assertThat(payouts(profileId)).isEqualTo(1);
+        assertThat(progress.findByChallengeIdAndProfileId(c.getId(), profileId)).get()
                 .extracting(ChallengeProgress::getStatus).isEqualTo(ProgressStatus.COMPLETED);
     }
 
@@ -243,8 +246,8 @@ class ChallengeEvaluationTest extends ChallengeTestSupport {
 
     @Test
     void manualChallengeCompletesOnceAndOnlyManually() throws Exception {
-        String token = signIn(uniqueEmail());
-        String familyId = familyId(token);
+        String token = signInAdult(uniqueEmail());
+        String profileId = profileId(token);
         Challenge manual = challenge(ChallengeType.MANUAL, GoalKind.MANUAL, null, null, null, 30);
         Challenge steps = challenge(ChallengeType.STEPS, GoalKind.TOTAL, 10_000, null, null, 50);
 
@@ -256,7 +259,7 @@ class ChallengeEvaluationTest extends ChallengeTestSupport {
                     .andExpect(jsonPath("$.current").value(1))
                     .andExpect(jsonPath("$.target").value(1));
         }
-        assertThat(payouts(familyId)).isEqualTo(1);
+        assertThat(payouts(profileId)).isEqualTo(1);
 
         mvc.perform(post("/app/api/challenges/" + steps.getId() + "/complete").header("Authorization", bearer(token)))
                 .andExpect(status().isConflict())
@@ -273,8 +276,8 @@ class ChallengeEvaluationTest extends ChallengeTestSupport {
 
     @Test
     void nightlyJobFailsUnfinishedProgressAfterGrace() throws Exception {
-        String token = signIn(uniqueEmail());
-        String familyId = familyId(token);
+        String token = signInAdult(uniqueEmail());
+        String profileId = profileId(token);
         Challenge c = challenge(ChallengeType.STEPS, GoalKind.TOTAL, 10_000, null, null, 50,
                 today.minusDays(5), today);
         Challenge done = challenge(ChallengeType.STEPS, GoalKind.TOTAL, 1_000, null, null, 10,
@@ -286,9 +289,9 @@ class ChallengeEvaluationTest extends ChallengeTestSupport {
         assertThat(failJob.failExpired(afterGrace)).isGreaterThanOrEqualTo(1);
         assertThat(failJob.failExpired(afterGrace)).isZero(); // idempotent
 
-        assertThat(progress.findByChallengeIdAndFamilyId(c.getId(), familyId).orElseThrow().getStatus())
+        assertThat(progress.findByChallengeIdAndProfileId(c.getId(), profileId).orElseThrow().getStatus())
                 .isEqualTo(ProgressStatus.FAILED);
-        assertThat(progress.findByChallengeIdAndFamilyId(done.getId(), familyId).orElseThrow().getStatus())
+        assertThat(progress.findByChallengeIdAndProfileId(done.getId(), profileId).orElseThrow().getStatus())
                 .isEqualTo(ProgressStatus.COMPLETED);
     }
 
@@ -296,7 +299,7 @@ class ChallengeEvaluationTest extends ChallengeTestSupport {
 
     @Test
     void activityValidation() throws Exception {
-        String token = signIn(uniqueEmail());
+        String token = signInAdult(uniqueEmail());
         List<Map<String, Object>> tooMany = IntStream.range(0, 32)
                 .mapToObj(i -> day(today.minusDays(i), 1, 1)).toList();
         upload(token, tooMany).andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.code").value("TOO_MANY_DAYS"));

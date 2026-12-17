@@ -7,6 +7,7 @@ import cz.hopik4kids.cms.familyapp.web.dto.CrewDtos.CodeRequest;
 import cz.hopik4kids.cms.familyapp.web.dto.CrewDtos.CreateRequest;
 import cz.hopik4kids.cms.familyapp.web.dto.CrewDtos.Crew;
 import cz.hopik4kids.cms.familyapp.web.dto.CrewDtos.CrewPreview;
+import cz.hopik4kids.cms.familyapp.web.dto.ProfileDtos.ProfileRef;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -21,7 +22,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/** The family's crews ("parta", docs/family-app.md §4.11); up to 5 per family. Non-members get 404. */
+/**
+ * Crews ("parta", docs/family-app.md §4.11). Members are profiles (docs/app-v2.md): up to 5 crews per profile;
+ * {@code profileId} picks whose crews, missing = v1 fallback ({@link cz.hopik4kids.cms.familyapp.service.Profiles}).
+ * Households without a profile in the crew get 404.
+ */
 @RestController
 @RequestMapping("/app/api/crews")
 public class FamilyCrewController {
@@ -34,8 +39,9 @@ public class FamilyCrewController {
 
     /** All my crews, the most recently joined last. */
     @GetMapping
-    public List<Crew> list(@AuthenticationPrincipal FamilyPrincipal p) {
-        return crews.list(p);
+    public List<Crew> list(@AuthenticationPrincipal FamilyPrincipal p,
+                           @RequestParam(required = false) String profileId) {
+        return crews.list(p, profileId);
     }
 
     @GetMapping("/names")
@@ -46,7 +52,7 @@ public class FamilyCrewController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Crew create(@AuthenticationPrincipal FamilyPrincipal p, @RequestBody CreateRequest req) {
-        return crews.create(p, req == null ? null : req.name());
+        return crews.create(p, req == null ? null : req.profileId(), req == null ? null : req.name());
     }
 
     @GetMapping("/preview")
@@ -56,20 +62,21 @@ public class FamilyCrewController {
 
     @PostMapping("/join")
     public Crew join(@AuthenticationPrincipal FamilyPrincipal p, @RequestBody CodeRequest req) {
-        return crews.join(p, req == null ? null : req.code());
+        return crews.join(p, req == null ? null : req.profileId(), req == null ? null : req.code());
     }
 
     @PostMapping("/{id}/leave")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void leave(@AuthenticationPrincipal FamilyPrincipal p, @PathVariable String id) {
-        crews.leave(p, id);
+    public void leave(@AuthenticationPrincipal FamilyPrincipal p, @PathVariable String id,
+                      @RequestBody(required = false) ProfileRef req) {
+        crews.leave(p, id, req == null ? null : req.profileId());
     }
 
-    @DeleteMapping("/{id}/members/{familyId}")
+    @DeleteMapping("/{id}/members/{profileId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void removeMember(@AuthenticationPrincipal FamilyPrincipal p, @PathVariable String id,
-                             @PathVariable String familyId) {
-        crews.removeMember(p, id, familyId);
+                             @PathVariable String profileId) {
+        crews.removeMember(p, id, profileId);
     }
 
     @PostMapping("/{id}/invite-code")

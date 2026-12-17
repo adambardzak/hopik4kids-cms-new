@@ -13,9 +13,13 @@ import java.util.Optional;
 
 public interface ChallengeProgressRepository extends JpaRepository<ChallengeProgress, String> {
 
-    Optional<ChallengeProgress> findByChallengeIdAndFamilyId(String challengeId, String familyId);
+    Optional<ChallengeProgress> findByChallengeIdAndProfileId(String challengeId, String profileId);
 
-    List<ChallengeProgress> findByFamilyIdOrderByCreatedAtDesc(String familyId);
+    List<ChallengeProgress> findByProfileIdOrderByCreatedAtDesc(String profileId);
+
+    long countByProfileIdAndStatus(String profileId, ProgressStatus status);
+
+    List<ChallengeProgress> findByProfileIdAndStatus(String profileId, ProgressStatus status);
 
     long countByChallengeId(String challengeId);
 
@@ -37,6 +41,6 @@ public interface ChallengeProgressRepository extends JpaRepository<ChallengeProg
     int failUnfinished(@Param("challengeId") String challengeId, @Param("now") Instant now);
 
     @Modifying
-    @Query("delete from ChallengeProgress p where p.familyId = :familyId")
-    void deleteAllByFamilyId(@Param("familyId") String familyId);
+    @Query("delete from ChallengeProgress p where p.profileId = :profileId")
+    void deleteAllByProfileId(@Param("profileId") String profileId);
 }

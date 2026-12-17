@@ -5,7 +5,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 
-/** Crew ("parta", docs/family-app.md §4.11): families joined by an invite code. */
+/** Crew ("parta", docs/family-app.md §4.11): profiles (docs/app-v2.md §1) joined by an invite code. */
 @Entity
 @Table(name = "app_crew")
 public class AppCrew extends BaseEntity {
@@ -18,8 +18,8 @@ public class AppCrew extends BaseEntity {
     @Column(name = "invite_code", nullable = false, length = 6, unique = true)
     private String inviteCode;
 
-    @Column(name = "owner_family_id", nullable = false, length = 36)
-    private String ownerFamilyId;
+    @Column(name = "owner_profile_id", nullable = false, length = 36)
+    private String ownerProfileId;
 
     public String getName() {
         return name;
@@ -37,11 +37,11 @@ public class AppCrew extends BaseEntity {
         this.inviteCode = inviteCode;
     }
 
-    public String getOwnerFamilyId() {
-        return ownerFamilyId;
+    public String getOwnerProfileId() {
+        return ownerProfileId;
     }
 
-    public void setOwnerFamilyId(String ownerFamilyId) {
-        this.ownerFamilyId = ownerFamilyId;
+    public void setOwnerProfileId(String ownerProfileId) {
+        this.ownerProfileId = ownerProfileId;
     }
 }

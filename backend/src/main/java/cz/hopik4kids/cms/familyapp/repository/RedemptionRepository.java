@@ -18,6 +18,8 @@ public interface RedemptionRepository extends JpaRepository<Redemption, String> 
 
     List<Redemption> findByFamilyIdOrderByCreatedAtDesc(String familyId);
 
+    List<Redemption> findByProfileIdOrderByCreatedAtDesc(String profileId);
+
     Optional<Redemption> findByPickupTokenHash(String pickupTokenHash);
 
     /** Codes are unique only among pending pickups, so the lookup is limited to them. */

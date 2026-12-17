@@ -1,7 +1,12 @@
 package cz.hopik4kids.cms.familyapp.service;
 
 import cz.hopik4kids.cms.familyapp.domain.RedemptionStatus;
+import cz.hopik4kids.cms.familyapp.domain.ProfileKind;
+import cz.hopik4kids.cms.familyapp.domain.ReportStatus;
 import cz.hopik4kids.cms.familyapp.repository.AppCrewMemberRepository;
+import cz.hopik4kids.cms.familyapp.repository.AppProfileRepository;
+import cz.hopik4kids.cms.familyapp.repository.ContentReportRepository;
+import cz.hopik4kids.cms.familyapp.repository.WorkoutRepository;
 import cz.hopik4kids.cms.familyapp.repository.AppCrewRepository;
 import cz.hopik4kids.cms.familyapp.repository.AppFamilyRepository;
 import cz.hopik4kids.cms.familyapp.repository.RedemptionRepository;
@@ -26,10 +31,17 @@ public class FamilyAppStatsService {
     private final FamilyPremium premium;
     private final AppCrewRepository crews;
     private final AppCrewMemberRepository crewMembers;
+    private final AppProfileRepository profiles;
+    private final WorkoutRepository workouts;
+    private final ContentReportRepository reports;
 
     public FamilyAppStatsService(FamilyActivityQueries queries, AppFamilyRepository families,
                                  RedemptionRepository redemptions, FamilyPremium premium, AppCrewRepository crews,
-                                 AppCrewMemberRepository crewMembers) {
+                                 AppCrewMemberRepository crewMembers, AppProfileRepository profiles,
+                                 WorkoutRepository workouts, ContentReportRepository reports) {
+        this.profiles = profiles;
+        this.workouts = workouts;
+        this.reports = reports;
         this.queries = queries;
         this.families = families;
         this.redemptions = redemptions;
@@ -43,6 +55,7 @@ public class FamilyAppStatsService {
         LocalDate today = FamilyTime.today(now);
         LocalDate week = today.with(DayOfWeek.MONDAY);
         LocalDate month = today.withDayOfMonth(1);
+        Map<String, Long> activeWeek = queries.activeProfilesByKind(week, week.plusWeeks(1));
         Map<String, Long> raw = queries.redemptionsByStatus(month, month.plusMonths(1));
         Map<String, Long> byStatus = new LinkedHashMap<>();
         for (RedemptionStatus s : RedemptionStatus.values()) {
@@ -63,6 +76,14 @@ public class FamilyAppStatsService {
                 families.countByPremiumStoreUntilAfter(now),
                 families.countByPremiumManualUntilAfter(now),
                 crews.count(),
-                crewMembers.countDistinctFamilies());
+                crewMembers.countDistinctProfiles(),
+                profiles.countByKind(ProfileKind.ADULT),
+                profiles.count() - profiles.countByKind(ProfileKind.ADULT),
+                activeWeek.getOrDefault(ProfileKind.ADULT.name(), 0L),
+                activeWeek.entrySet().stream().filter(e -> !e.getKey().equals(ProfileKind.ADULT.name()))
+                        .mapToLong(Map.Entry::getValue).sum(),
+                workouts.countByDeletedAtIsNullAndStartedAtGreaterThanEqualAndStartedAtLessThan(
+                        FamilyTime.startOf(week), FamilyTime.startOf(week.plusWeeks(1))),
+                reports.countByStatus(ReportStatus.OPEN));
     }
 }

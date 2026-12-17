@@ -48,7 +48,7 @@ public class AdminFamilyController {
     @PostMapping("/{id}/points")
     @ResponseStatus(HttpStatus.CREATED)
     public LedgerRow adjust(@PathVariable String id, @RequestBody AdjustRequest req) {
-        return service.adjust(id, req.delta(), req.note());
+        return service.adjust(id, req.profileId(), req.delta(), req.note());
     }
 
     /** Free access until a date ({@code until: null} revokes it), docs/family-app.md §10. */

@@ -5,7 +5,9 @@ import cz.hopik4kids.cms.familyapp.domain.Redemption;
 import cz.hopik4kids.cms.familyapp.domain.RedemptionStatus;
 import cz.hopik4kids.cms.familyapp.domain.Reward;
 import cz.hopik4kids.cms.familyapp.domain.School;
-import cz.hopik4kids.cms.familyapp.repository.AppChildRepository;
+import cz.hopik4kids.cms.familyapp.domain.AppProfile;
+import cz.hopik4kids.cms.familyapp.domain.ProfileKind;
+import cz.hopik4kids.cms.familyapp.repository.AppProfileRepository;
 import cz.hopik4kids.cms.familyapp.repository.AppParentRepository;
 import cz.hopik4kids.cms.familyapp.repository.RedemptionRepository;
 import cz.hopik4kids.cms.familyapp.repository.RewardRepository;
@@ -33,19 +35,19 @@ public class PickupService {
 
     private final RedemptionRepository redemptions;
     private final RewardRepository rewards;
-    private final AppChildRepository children;
+    private final AppProfileRepository profiles;
     private final AppParentRepository parents;
     private final SchoolRepository schools;
     private final MediaUrls mediaUrls;
     private final AuditService audit;
     private final PickupScanLimiter scanLimiter;
 
-    public PickupService(RedemptionRepository redemptions, RewardRepository rewards, AppChildRepository children,
+    public PickupService(RedemptionRepository redemptions, RewardRepository rewards, AppProfileRepository profiles,
                          AppParentRepository parents, SchoolRepository schools, MediaUrls mediaUrls, AuditService audit,
                          PickupScanLimiter scanLimiter) {
         this.redemptions = redemptions;
         this.rewards = rewards;
-        this.children = children;
+        this.profiles = profiles;
         this.parents = parents;
         this.schools = schools;
         this.mediaUrls = mediaUrls;
@@ -115,8 +117,12 @@ public class PickupService {
 
     private PickupRow toRow(Redemption r) {
         Reward reward = rewards.findById(r.getRewardId()).orElse(null);
-        List<ChildInfo> kids = r.getFamilyId() == null ? List.of()
-                : children.findByFamilyIdOrderByCreatedAtAsc(r.getFamilyId()).stream().map(c -> {
+        // The profile that paid; when it was deleted meanwhile, the household's children (v1 behaviour).
+        List<AppProfile> who = r.getProfileId() != null ? profiles.findById(r.getProfileId()).stream().toList()
+                : r.getFamilyId() == null ? List.of()
+                : profiles.findByFamilyIdOrderByCreatedAtAscIdAsc(r.getFamilyId()).stream()
+                        .filter(x -> x.getKind() != ProfileKind.ADULT).toList();
+        List<ChildInfo> kids = who.stream().map(c -> {
                     School s = c.getSchoolId() == null ? null : schools.findById(c.getSchoolId()).orElse(null);
                     return new ChildInfo(c.getNickname(), c.getSchoolId(), s == null ? null : s.getName(),
                             s == null ? null : s.getCity());

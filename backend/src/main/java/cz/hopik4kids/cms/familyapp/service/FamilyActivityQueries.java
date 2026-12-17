@@ -15,8 +15,9 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Aggregate queries for the leaderboard and the admin overview. A family is <b>active</b> in a period
- * when it has at least one daily activity row or completed a challenge in it (docs/family-app.md §4.9).
+ * Aggregate queries for the leaderboard and the admin overview. A <b>household</b> is active in a period when
+ * it has a daily activity row, a completed challenge or a workout in it (docs/family-app.md §4.9); a
+ * <b>profile</b> is active when it completed a challenge or took part in a workout (docs/app-v2.md).
  * Periods are Prague days {@code [from, to)}.
  */
 @Component
@@ -32,20 +33,50 @@ public class FamilyActivityQueries {
         return new HashSet<>(jdbc.queryForList("""
                 select family_id from daily_activity where date >= :fromDate and date < :toDate
                 union
-                select family_id from challenge_progress
-                 where status = 'COMPLETED' and completed_at >= :fromTs and completed_at < :toTs
+                select pr.family_id from challenge_progress cp join app_profile pr on pr.id = cp.profile_id
+                 where cp.status = 'COMPLETED' and cp.completed_at >= :fromTs and cp.completed_at < :toTs
+                union
+                select family_id from workout
+                 where deleted_at is null and started_at >= :fromTs and started_at < :toTs
                 """, period(from, to), String.class));
     }
 
-    /** Challenge points (after the daily cap) per family in the period. */
+    public Set<String> activeProfiles(LocalDate from, LocalDate to) {
+        return new HashSet<>(jdbc.queryForList("""
+                select profile_id from challenge_progress
+                 where status = 'COMPLETED' and completed_at >= :fromTs and completed_at < :toTs
+                union
+                select wp.profile_id from workout_participant wp join workout w on w.id = wp.workout_id
+                 where w.deleted_at is null and w.started_at >= :fromTs and w.started_at < :toTs
+                """, period(from, to), String.class));
+    }
+
+    /** Active profiles in the period by kind (enum name). */
+    public Map<String, Long> activeProfilesByKind(LocalDate from, LocalDate to) {
+        Map<String, Long> out = new HashMap<>();
+        jdbc.query("""
+                select p.kind, count(*) as n from app_profile p where p.id in (
+                  select profile_id from challenge_progress
+                   where status = 'COMPLETED' and completed_at >= :fromTs and completed_at < :toTs
+                  union
+                  select wp.profile_id from workout_participant wp join workout w on w.id = wp.workout_id
+                   where w.deleted_at is null and w.started_at >= :fromTs and w.started_at < :toTs)
+                 group by p.kind
+                """, period(from, to), rs -> {
+            out.put(rs.getString("kind"), rs.getLong("n"));
+        });
+        return out;
+    }
+
+    /** Challenge points (after the daily cap) per profile in the period. */
     public Map<String, Long> challengePoints(LocalDate from, LocalDate to) {
         Map<String, Long> out = new HashMap<>();
         jdbc.query("""
-                select family_id, sum(delta) as pts from points_ledger
+                select profile_id, sum(delta) as pts from points_ledger
                  where reason = 'CHALLENGE_COMPLETED' and created_at >= :fromTs and created_at < :toTs
-                 group by family_id
+                 group by profile_id
                 """, period(from, to), rs -> {
-            out.put(rs.getString("family_id"), rs.getLong("pts"));
+            out.put(rs.getString("profile_id"), rs.getLong("pts"));
         });
         return out;
     }
@@ -74,35 +105,62 @@ public class FamilyActivityQueries {
         return out;
     }
 
-    /** Challenge points in the period for the given families only (crew); families without points are absent. */
-    public Map<String, Long> challengePoints(LocalDate from, LocalDate to, Collection<String> familyIds) {
+    /** Challenge points in the period for the given profiles only (crew); profiles without points are absent. */
+    public Map<String, Long> challengePoints(LocalDate from, LocalDate to, Collection<String> profileIds) {
         Map<String, Long> out = new HashMap<>();
-        if (familyIds.isEmpty()) {
+        if (profileIds.isEmpty()) {
             return out;
         }
         jdbc.query("""
-                select family_id, sum(delta) as pts from points_ledger
+                select profile_id, sum(delta) as pts from points_ledger
                  where reason = 'CHALLENGE_COMPLETED' and created_at >= :fromTs and created_at < :toTs
-                   and family_id in (:ids)
-                 group by family_id
-                """, period(from, to).addValue("ids", familyIds), rs -> {
-            out.put(rs.getString("family_id"), rs.getLong("pts"));
+                   and profile_id in (:ids)
+                 group by profile_id
+                """, period(from, to).addValue("ids", profileIds), rs -> {
+            out.put(rs.getString("profile_id"), rs.getLong("pts"));
         });
         return out;
     }
 
-    /** One row per (family, school) for children with a school in the city (inactive schools included). */
-    public record SchoolMembership(String familyId, String schoolId, String schoolName, String street) {
+    /**
+     * XP earned in the period by the given profiles: workout XP of workouts started in it (not deleted) plus
+     * {@link XpService#PER_CHALLENGE} per challenge completed in it.
+     */
+    public Map<String, Long> xp(LocalDate from, LocalDate to, Collection<String> profileIds) {
+        Map<String, Long> out = new HashMap<>();
+        if (profileIds.isEmpty()) {
+            return out;
+        }
+        jdbc.query("""
+                select profile_id, sum(xp) as xp from (
+                  select wp.profile_id, wp.xp_awarded as xp from workout_participant wp
+                    join workout w on w.id = wp.workout_id
+                   where w.deleted_at is null and w.started_at >= :fromTs and w.started_at < :toTs
+                     and wp.profile_id in (:ids)
+                  union all
+                  select profile_id, :perChallenge as xp from challenge_progress
+                   where status = 'COMPLETED' and completed_at >= :fromTs and completed_at < :toTs
+                     and profile_id in (:ids)
+                ) x group by profile_id
+                """, period(from, to).addValue("ids", profileIds).addValue("perChallenge", XpService.PER_CHALLENGE), rs -> {
+            out.put(rs.getString("profile_id"), rs.getLong("xp"));
+        });
+        return out;
+    }
+
+    /** One row per child profile with a school in the city (inactive schools included). */
+    public record SchoolMembership(String profileId, String familyId, String schoolId, String schoolName, String street) {
     }
 
     public List<SchoolMembership> schoolMemberships(String cityKey) {
         return jdbc.query("""
-                select distinct ch.family_id, s.id as school_id, s.name, s.street
-                  from app_child ch
-                  join school s on s.id = ch.school_id
-                 where s.city_key = :cityKey
+                select p.id as profile_id, p.family_id, s.id as school_id, s.name, s.street
+                  from app_profile p
+                  join school s on s.id = p.school_id
+                 where s.city_key = :cityKey and p.kind <> 'ADULT'
                 """, new MapSqlParameterSource("cityKey", cityKey), (rs, i) -> new SchoolMembership(
-                rs.getString("family_id"), rs.getString("school_id"), rs.getString("name"), rs.getString("street")));
+                rs.getString("profile_id"), rs.getString("family_id"), rs.getString("school_id"),
+                rs.getString("name"), rs.getString("street")));
     }
 
     private static MapSqlParameterSource period(LocalDate from, LocalDate to) {

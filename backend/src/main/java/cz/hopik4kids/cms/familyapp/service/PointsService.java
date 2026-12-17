@@ -14,7 +14,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
-/** Points ledger (docs/family-app.md §2, §4.1): balance is the sum of deltas, never stored. */
+/** Points ledger per profile (docs/family-app.md §2, §4.1, docs/app-v2.md §1): balance is the sum of deltas, never stored. */
 @Service
 public class PointsService {
 
@@ -30,34 +30,35 @@ public class PointsService {
     }
 
     @Transactional(readOnly = true)
-    public PointsSummaryDto summary(String familyId) {
+    public PointsSummaryDto summary(String profileId) {
         Instant now = Instant.now();
         return new PointsSummaryDto(
-                ledger.balance(familyId),
-                Math.max(0, ledger.sumByReasons(familyId, EARNED)),
-                earnedOn(familyId, FamilyTime.today(now)),
+                ledger.balance(profileId),
+                Math.max(0, ledger.sumByReasons(profileId, EARNED)),
+                earnedOn(profileId, FamilyTime.today(now)),
                 dailyCap);
     }
 
     @Transactional(readOnly = true)
-    public List<LedgerEntryDto> ledger(String familyId) {
-        return ledger.findByFamilyIdOrderByCreatedAtDesc(familyId).stream().map(LedgerEntryDto::from).toList();
+    public List<LedgerEntryDto> ledger(String profileId, String familyId) {
+        return ledger.findByProfileIdOrderByCreatedAtDesc(profileId).stream()
+                .map(e -> LedgerEntryDto.from(e, familyId)).toList();
     }
 
     /**
-     * Pays out a completed challenge, capped so the family's challenge points for the Prague day stay
+     * Pays out a completed challenge, capped so the profile's challenge points for the Prague day stay
      * within the daily cap; the rest is forfeited (the row is written anyway, possibly with 0, so the
-     * completion is on record and the unique index guarantees a single payout). Caller holds the family lock.
+     * completion is on record and the unique index guarantees a single payout). Caller holds the household lock.
      */
     @Transactional
-    public PointsLedgerEntry awardChallenge(String familyId, Challenge c, Instant now) {
-        if (ledger.existsByChallengeIdAndFamilyIdAndReason(c.getId(), familyId, PointsReason.CHALLENGE_COMPLETED)) {
+    public PointsLedgerEntry awardChallenge(String profileId, Challenge c, Instant now) {
+        if (ledger.existsByChallengeIdAndProfileIdAndReason(c.getId(), profileId, PointsReason.CHALLENGE_COMPLETED)) {
             return null;
         }
-        long earnedToday = earnedOn(familyId, FamilyTime.today(now));
+        long earnedToday = earnedOn(profileId, FamilyTime.today(now));
         int delta = (int) Math.max(0, Math.min(c.getPoints(), dailyCap - earnedToday));
         PointsLedgerEntry e = new PointsLedgerEntry();
-        e.setFamilyId(familyId);
+        e.setProfileId(profileId);
         e.setDelta(delta);
         e.setReason(PointsReason.CHALLENGE_COMPLETED);
         e.setChallengeId(c.getId());
@@ -68,9 +69,9 @@ public class PointsService {
     }
 
     @Transactional
-    public PointsLedgerEntry adjust(String familyId, int delta, String note, String adminUserId) {
+    public PointsLedgerEntry adjust(String profileId, int delta, String note, String adminUserId) {
         PointsLedgerEntry e = new PointsLedgerEntry();
-        e.setFamilyId(familyId);
+        e.setProfileId(profileId);
         e.setDelta(delta);
         e.setReason(PointsReason.ADMIN_ADJUSTMENT);
         e.setNote(note);
@@ -78,16 +79,16 @@ public class PointsService {
         return ledger.save(e);
     }
 
-    public long balance(String familyId) {
-        return ledger.balance(familyId);
+    public long balance(String profileId) {
+        return ledger.balance(profileId);
     }
 
     public int dailyCap() {
         return dailyCap;
     }
 
-    private long earnedOn(String familyId, LocalDate day) {
-        return ledger.sumBetween(familyId, PointsReason.CHALLENGE_COMPLETED,
+    private long earnedOn(String profileId, LocalDate day) {
+        return ledger.sumBetween(profileId, PointsReason.CHALLENGE_COMPLETED,
                 FamilyTime.startOf(day), FamilyTime.startOf(day.plusDays(1)));
     }
 }

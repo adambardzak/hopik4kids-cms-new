@@ -81,23 +81,25 @@ class RewardTest extends FamilyAppTestBase {
         return rewards.save(r);
     }
 
-    private String familyId(String token) throws Exception {
-        return read(mvc.perform(get("/app/api/me").header("Authorization", bearer(token)))).at("/family/id").asText();
+    /** The household's first profile: points belong to profiles since v2. */
+    private String profileId(String token) throws Exception {
+        return firstProfileId(token);
     }
 
-    private void grant(String familyId, int points) {
+    private void grant(String profileId, int points) {
         PointsLedgerEntry e = new PointsLedgerEntry();
-        e.setFamilyId(familyId);
+        e.setProfileId(profileId);
         e.setDelta(points);
         e.setReason(PointsReason.ADMIN_ADJUSTMENT);
         e.setNote("test");
         ledger.save(e);
     }
 
-    /** Signed-in family with points. */
+    /** Signed-in household with one child profile that has points (the v1 fallback profile). */
     private String family(int points) throws Exception {
         String token = signIn(uniqueEmail());
-        grant(familyId(token), points);
+        createProfile(token, "kindergarten", "Kuba", "fox", null);
+        grant(profileId(token), points);
         return token;
     }
 
@@ -183,7 +185,7 @@ class RewardTest extends FamilyAppTestBase {
 
         assertThat(balance(token)).isEqualTo(40);
         assertThat(rewards.findById(r.getId()).orElseThrow().getStockLeft()).isEqualTo(1);
-        PointsLedgerEntry e = ledger.findByFamilyIdOrderByCreatedAtDesc(familyId(token)).get(0);
+        PointsLedgerEntry e = ledger.findByProfileIdOrderByCreatedAtDesc(profileId(token)).get(0);
         assertThat(e.getReason()).isEqualTo(PointsReason.REDEMPTION);
         assertThat(e.getDelta()).isEqualTo(-60);
         assertThat(e.getRedemptionId()).isEqualTo(red.get("id").asText());
@@ -197,7 +199,7 @@ class RewardTest extends FamilyAppTestBase {
         mvc.perform(get("/app/api/redemptions").header("Authorization", bearer(token)))
                 .andExpect(jsonPath("$[0].id").value(red.get("id").asText()))
                 .andExpect(jsonPath("$[0].pickupToken").value(pickupToken))
-                .andExpect(jsonPath("$[0].familyId").value(familyId(token)));
+                .andExpect(jsonPath("$[0].profileId").value(profileId(token)));
     }
 
     @Test
@@ -222,7 +224,7 @@ class RewardTest extends FamilyAppTestBase {
     @Test
     void refusalsChangeNothing() throws Exception {
         String token = family(50);
-        String familyId = familyId(token);
+        String profileId = profileId(token);
         Reward expensive = reward(RewardType.PHYSICAL, 80, 3);
         Reward soldOut = reward(RewardType.PHYSICAL, 10, 0);
         Reward noCodes = reward(RewardType.CODE, 10, 5);
@@ -240,8 +242,8 @@ class RewardTest extends FamilyAppTestBase {
                 .andExpect(jsonPath("$.error.code").value("REWARD_UNAVAILABLE"));
 
         assertThat(balance(token)).isEqualTo(50);
-        assertThat(ledger.findByFamilyIdOrderByCreatedAtDesc(familyId)).hasSize(1);
-        assertThat(redemptions.findByFamilyIdOrderByCreatedAtDesc(familyId)).isEmpty();
+        assertThat(ledger.findByProfileIdOrderByCreatedAtDesc(profileId)).hasSize(1);
+        assertThat(redemptions.findByProfileIdOrderByCreatedAtDesc(profileId)).isEmpty();
         assertThat(rewards.findById(expensive.getId()).orElseThrow().getStockLeft()).isEqualTo(3);
         assertThat(rewards.findById(noCodes.getId()).orElseThrow().getStockLeft()).isEqualTo(5);
     }
@@ -265,7 +267,7 @@ class RewardTest extends FamilyAppTestBase {
                 futures.add(pool.submit(() -> {
                     start.await();
                     try {
-                        results.add(rewardService.redeem(p, r.getId()));
+                        results.add(rewardService.redeem(p, r.getId(), null));
                     } catch (ApiException e) {
                         results.add(e.getCode());
                     }
@@ -293,9 +295,9 @@ class RewardTest extends FamilyAppTestBase {
     void adminHandsOverRewardsAndTrainersCannot() throws Exception {
         String email = uniqueEmail();
         String token = signIn(email);
-        grant(familyId(token), 100);
         mvc.perform(post("/app/api/me/children").header("Authorization", bearer(token)).contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(new NewChildRequest("Kuba", "fox", ZS_PODMOSTNI))));
+        grant(profileId(token), 100);
         Reward r = reward(RewardType.PHYSICAL, 50, 5);
         JsonNode red = read(redeem(token, r.getId()));
         String redemptionId = red.get("id").asText();
@@ -349,7 +351,7 @@ class RewardTest extends FamilyAppTestBase {
     @Test
     void expiredPickupIsRefundedOnce() throws Exception {
         String token = family(100);
-        String familyId = familyId(token);
+        String profileId = profileId(token);
         Reward r = reward(RewardType.PHYSICAL, 70, 3);
         String id = read(redeem(token, r.getId())).get("id").asText();
         assertThat(balance(token)).isEqualTo(30);
@@ -362,7 +364,7 @@ class RewardTest extends FamilyAppTestBase {
         assertThat(redemptions.findById(id).orElseThrow().getStatus()).isEqualTo(RedemptionStatus.EXPIRED);
         assertThat(balance(token)).isEqualTo(100);
         assertThat(rewards.findById(r.getId()).orElseThrow().getStockLeft()).isEqualTo(3);
-        assertThat(ledger.findByFamilyIdOrderByCreatedAtDesc(familyId).stream()
+        assertThat(ledger.findByProfileIdOrderByCreatedAtDesc(profileId).stream()
                 .filter(e -> e.getReason() == PointsReason.REDEMPTION_REFUND)).hasSize(1);
         mvc.perform(get("/app/api/points").header("Authorization", bearer(token)))
                 .andExpect(jsonPath("$.totalEarned").value(100));
@@ -436,6 +438,7 @@ class RewardTest extends FamilyAppTestBase {
 
         Redemption kept = redemptions.findById(id).orElseThrow();
         assertThat(kept.getFamilyId()).isNull();
+        assertThat(kept.getProfileId()).isNull();
         assertThat(kept.getPickupToken()).isNull();
         assertThat(kept.getPickupTokenHash()).isNull();
         assertThat(kept.getStatus()).isEqualTo(RedemptionStatus.EXPIRED);

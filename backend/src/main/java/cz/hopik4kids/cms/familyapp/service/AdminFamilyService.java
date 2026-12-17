@@ -5,7 +5,11 @@ import cz.hopik4kids.cms.familyapp.domain.AppParent;
 import cz.hopik4kids.cms.familyapp.domain.Challenge;
 import cz.hopik4kids.cms.familyapp.domain.School;
 import cz.hopik4kids.cms.familyapp.domain.PointsLedgerEntry;
-import cz.hopik4kids.cms.familyapp.repository.AppChildRepository;
+import cz.hopik4kids.cms.familyapp.domain.AppProfile;
+import cz.hopik4kids.cms.familyapp.domain.ProfileKind;
+import cz.hopik4kids.cms.familyapp.repository.AppProfileRepository;
+import cz.hopik4kids.cms.familyapp.repository.WorkoutRepository;
+import cz.hopik4kids.cms.familyapp.repository.WorkoutParticipantRepository;
 import cz.hopik4kids.cms.familyapp.repository.AppCrewMemberRepository;
 import cz.hopik4kids.cms.familyapp.repository.AppCrewRepository;
 import cz.hopik4kids.cms.familyapp.repository.AppFamilyRepository;
@@ -15,7 +19,7 @@ import cz.hopik4kids.cms.familyapp.repository.ChallengeRepository;
 import cz.hopik4kids.cms.familyapp.repository.PointsLedgerRepository;
 import cz.hopik4kids.cms.familyapp.repository.SchoolRepository;
 import cz.hopik4kids.cms.familyapp.repository.SubscriptionEventRepository;
-import cz.hopik4kids.cms.familyapp.web.dto.AdminFamilyDtos.ChildRow;
+import cz.hopik4kids.cms.familyapp.web.dto.AdminFamilyDtos.ProfileRow;
 import cz.hopik4kids.cms.familyapp.web.dto.AdminFamilyDtos.CrewInfo;
 import cz.hopik4kids.cms.familyapp.web.dto.AdminFamilyDtos.FamilyDetail;
 import cz.hopik4kids.cms.familyapp.web.dto.AdminFamilyDtos.FamilyRow;
@@ -43,7 +47,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Admin "Rodiny" (docs/family-app.md §6): search, detail, points adjustment, free access, deletion. */
+/**
+ * Admin "Domácnosti" (docs/family-app.md §6, docs/app-v2.md §5): search, detail with profiles (XP, level, points)
+ * and workouts, points adjustment per profile, free access, deletion.
+ */
 @Service
 public class AdminFamilyService {
 
@@ -53,7 +60,10 @@ public class AdminFamilyService {
 
     private final AppFamilyRepository families;
     private final AppParentRepository parents;
-    private final AppChildRepository children;
+    private final AppProfileRepository profiles;
+    private final WorkoutRepository workouts;
+    private final WorkoutParticipantRepository participants;
+    private final AdminWorkoutService adminWorkouts;
     private final SchoolRepository schools;
     private final AppCrewMemberRepository crewMembers;
     private final AppCrewRepository crews;
@@ -67,15 +77,19 @@ public class AdminFamilyService {
     private final FamilyPremium premium;
     private final SubscriptionEventRepository subscriptionEvents;
 
-    public AdminFamilyService(AppFamilyRepository families, AppParentRepository parents, AppChildRepository children,
+    public AdminFamilyService(AppFamilyRepository families, AppParentRepository parents, AppProfileRepository profiles,
                               SchoolRepository schools, AppCrewMemberRepository crewMembers, AppCrewRepository crews,
                               ChallengeRepository challenges, ChallengeProgressRepository progress,
                               PointsLedgerRepository ledger, PointsService points, FamilyDeletion deletion,
                               AuditService audit, UserRepository users, FamilyPremium premium,
-                              SubscriptionEventRepository subscriptionEvents) {
+                              SubscriptionEventRepository subscriptionEvents, WorkoutRepository workouts,
+                              WorkoutParticipantRepository participants, AdminWorkoutService adminWorkouts) {
+        this.workouts = workouts;
+        this.participants = participants;
+        this.adminWorkouts = adminWorkouts;
         this.families = families;
         this.parents = parents;
-        this.children = children;
+        this.profiles = profiles;
         this.schools = schools;
         this.crewMembers = crewMembers;
         this.crews = crews;
@@ -106,8 +120,10 @@ public class AdminFamilyService {
         List<FamilyRow> items = result.getContent().stream()
                 .map(f -> {
                     SubscriptionDto sub = premium.status(f, now);
-                    return new FamilyRow(f.getId(), emails(f.getId()), (int) children.countByFamilyId(f.getId()),
-                            ledger.balance(f.getId()), f.getCreatedAt(), sub.active(), sub.source());
+                    return new FamilyRow(f.getId(), emails(f.getId()),
+                            (int) profiles.countByFamilyIdAndKindNot(f.getId(), ProfileKind.ADULT),
+                            (int) profiles.countByFamilyId(f.getId()), ledger.familyBalance(f.getId()),
+                            f.getCreatedAt(), sub.active(), sub.source());
                 })
                 .toList();
         return new PageResponse<>(items, result.getTotalElements(), pg, size);
@@ -124,43 +140,59 @@ public class AdminFamilyService {
         java.util.function.Function<String, String> title = cid -> cid == null ? null
                 : challengeTitles.computeIfAbsent(cid, k -> challenges.findById(k).map(Challenge::getTitle).orElse(null));
 
-        List<ParentRow> parentRows = parents.findByFamilyIdOrderByCreatedAtAsc(id).stream()
+        List<AppParent> parentList = parents.findByFamilyIdOrderByCreatedAtAsc(id);
+        Map<String, String> emailById = new HashMap<>();
+        parentList.forEach(p -> emailById.put(p.getId(), p.getEmail()));
+        List<ParentRow> parentRows = parentList.stream()
                 .map(p -> new ParentRow(p.getId(), p.getEmail(), p.getCreatedAt(), p.getLastSeenAt())).toList();
-        List<ChildRow> childRows = children.findByFamilyIdOrderByCreatedAtAsc(id).stream().map(c -> {
-            School s = c.getSchoolId() == null ? null : schools.findById(c.getSchoolId()).orElse(null);
-            return s == null ? new ChildRow(c.getId(), c.getNickname(), c.getAvatar(), null, null, null, null, null)
-                    : new ChildRow(c.getId(), c.getNickname(), c.getAvatar(), s.getId(), s.getName(), s.getKind().api(),
-                    s.getStreet(), s.getCity());
+        List<AppProfile> all = profiles.findByFamilyIdOrderByCreatedAtAscIdAsc(id);
+        Map<String, String> nick = new HashMap<>();
+        all.forEach(p -> nick.put(p.getId(), p.getNickname()));
+        List<ProfileRow> profileRows = all.stream().map(p -> {
+            School s = p.getSchoolId() == null ? null : schools.findById(p.getSchoolId()).orElse(null);
+            return new ProfileRow(p.getId(), p.getKind().api(), p.getNickname(), p.getAvatar(),
+                    p.getParentId() == null ? null : emailById.get(p.getParentId()),
+                    s == null ? null : s.getId(), s == null ? null : s.getName(), s == null ? null : s.getKind().api(),
+                    s == null ? null : s.getStreet(), s == null ? null : s.getCity(), p.getXp(), p.getLevel(),
+                    XpService.nextLevelXp(p.getLevel()), points.summary(p.getId()),
+                    participants.findByProfileId(p.getId()).size(), p.getCreatedAt());
         }).toList();
-        List<CrewInfo> crewRows = crewMembers.findByFamilyIdOrderByCreatedAtAscIdAsc(id).stream()
-                .flatMap(m -> crews.findById(m.getCrewId()).stream())
-                .map(c -> new CrewInfo(c.getId(), c.getName(), id.equals(c.getOwnerFamilyId()),
-                        (int) crewMembers.countByCrewId(c.getId())))
+        List<CrewInfo> crewRows = all.stream()
+                .flatMap(p -> crewMembers.findByProfileIdOrderByCreatedAtAscIdAsc(p.getId()).stream())
+                .flatMap(m -> crews.findById(m.getCrewId()).stream().map(c -> new CrewInfo(c.getId(), c.getName(),
+                        m.getProfileId(), nick.get(m.getProfileId()), m.getProfileId().equals(c.getOwnerProfileId()),
+                        (int) crewMembers.countByCrewId(c.getId()))))
                 .toList();
-        List<LedgerRow> ledgerRows = ledger.findByFamilyIdOrderByCreatedAtDesc(id).stream()
-                .map(e -> new LedgerRow(e.getId(), e.getDelta(), e.getReason().name().toLowerCase(Locale.ROOT),
-                        e.getChallengeId(), title.apply(e.getChallengeId()), e.getRedemptionId(), e.getNote(),
-                        e.getCreatedBy(), e.getCreatedAt(), userName(e.getCreatedBy())))
+        List<LedgerRow> ledgerRows = all.stream()
+                .flatMap(p -> ledger.findByProfileIdOrderByCreatedAtDesc(p.getId()).stream())
+                .sorted(java.util.Comparator.comparing(PointsLedgerEntry::getCreatedAt).reversed())
+                .map(e -> new LedgerRow(e.getId(), e.getProfileId(), nick.get(e.getProfileId()), e.getDelta(),
+                        e.getReason().name().toLowerCase(Locale.ROOT), e.getChallengeId(), title.apply(e.getChallengeId()),
+                        e.getRedemptionId(), e.getNote(), e.getCreatedBy(), e.getCreatedAt(), userName(e.getCreatedBy())))
                 .toList();
         Instant now = Instant.now();
-        List<ProgressRow> progressRows = progress.findByFamilyIdOrderByCreatedAtDesc(id).stream()
+        List<ProgressRow> progressRows = all.stream()
+                .flatMap(pr -> progress.findByProfileIdOrderByCreatedAtDesc(pr.getId()).stream())
                 .map(p -> {
                     Challenge c = challenges.findById(p.getChallengeId()).orElse(null);
                     String status = c == null ? p.getStatus().name().toLowerCase(Locale.ROOT)
-                            : ChallengeService.toDto(c, id, p, now).status();
-                    return new ProgressRow(p.getChallengeId(), c == null ? null : c.getTitle(), status,
+                            : ChallengeService.toDto(c, p.getProfileId(), p, now).status();
+                    return new ProgressRow(p.getProfileId(), nick.get(p.getProfileId()), p.getChallengeId(),
+                            c == null ? null : c.getTitle(), status,
                             p.getCurrent(), p.getTarget(), p.getCompletedDays(), p.getCompletedAt(),
                             c == null ? null : c.getType().name().toLowerCase(Locale.ROOT),
                             c == null ? null : c.getGoalKind().name().toLowerCase(Locale.ROOT),
                             c == null ? null : c.getDailyTarget(), c == null ? null : c.getRequiredDays());
                 })
                 .toList();
+        List<cz.hopik4kids.cms.familyapp.web.dto.WorkoutDtos.AdminWorkoutRow> workoutRows = adminWorkouts.rows(
+                workouts.findByFamilyIdOrderByStartedAtDesc(id, PageRequest.of(0, 50)).getContent());
         List<SubscriptionEventRow> eventRows = subscriptionEvents.findTop10ByFamilyIdOrderByReceivedAtDesc(id).stream()
                 .map(e -> new SubscriptionEventRow(e.getId(), e.getType(), e.getProductId(), e.getStore(),
                         e.getEnvironment(), e.getExpiresAt(), e.getReceivedAt()))
                 .toList();
         return new FamilyDetail(f.getId(), f.getCreatedAt(), f.isLeaderboardOptIn(), f.getPublicNickname(),
-                parentRows, childRows, crewRows, points.summary(id), ledgerRows, progressRows,
+                parentRows, profileRows, crewRows, ledger.familyBalance(id), ledgerRows, progressRows, workoutRows,
                 subscriptionInfo(f, now), eventRows);
     }
 
@@ -200,10 +232,14 @@ public class AdminFamilyService {
                 f.getPremiumStoreUntil(), f.getPremiumManualUntil(), f.getPremiumManualNote());
     }
 
-    /** Manual correction as an {@code admin_adjustment} ledger row; the balance can't go below zero. */
+    /** Manual correction of a profile's points as an {@code admin_adjustment} row; the balance can't go below zero. */
     @Transactional
-    public LedgerRow adjust(String familyId, Integer delta, String rawNote) {
+    public LedgerRow adjust(String familyId, String profileId, Integer delta, String rawNote) {
         families.lockById(familyId).orElseThrow(() -> ApiException.notFound("Rodina nenalezena"));
+        AppProfile profile = profileId == null ? null : profiles.findByIdAndFamilyId(profileId, familyId).orElse(null);
+        if (profile == null) {
+            throw ApiException.badRequest("INVALID_PROFILE", "Vyber profil, kterému se body upraví");
+        }
         if (delta == null || delta == 0 || Math.abs(delta) > MAX_ADJUST) {
             throw ApiException.badRequest("INVALID_DELTA", "Zadej počet bodů (nenulový, max " + MAX_ADJUST + ")");
         }
@@ -211,14 +247,15 @@ public class AdminFamilyService {
         if (note.isEmpty() || note.length() > 500) {
             throw ApiException.badRequest("MISSING_NOTE", "Napiš důvod úpravy (max 500 znaků)");
         }
-        if (points.balance(familyId) + delta < 0) {
+        if (points.balance(profile.getId()) + delta < 0) {
             throw ApiException.badRequest("NEGATIVE_BALANCE", "Zůstatek by klesl pod nulu");
         }
-        PointsLedgerEntry e = points.adjust(familyId, delta, note, SecurityUtils.currentUserId());
+        PointsLedgerEntry e = points.adjust(profile.getId(), delta, note, SecurityUtils.currentUserId());
         audit.record("familyapp.points.adjust", "AppFamily", familyId,
-                "{\"delta\":" + delta + ",\"ledgerId\":\"" + e.getId() + "\"}");
-        return new LedgerRow(e.getId(), e.getDelta(), e.getReason().name().toLowerCase(Locale.ROOT), null, null,
-                null, e.getNote(), e.getCreatedBy(), e.getCreatedAt(), userName(e.getCreatedBy()));
+                "{\"profileId\":\"" + profile.getId() + "\",\"delta\":" + delta + ",\"ledgerId\":\"" + e.getId() + "\"}");
+        return new LedgerRow(e.getId(), profile.getId(), profile.getNickname(), e.getDelta(),
+                e.getReason().name().toLowerCase(Locale.ROOT), null, null, null, e.getNote(), e.getCreatedBy(),
+                e.getCreatedAt(), userName(e.getCreatedBy()));
     }
 
     @Transactional

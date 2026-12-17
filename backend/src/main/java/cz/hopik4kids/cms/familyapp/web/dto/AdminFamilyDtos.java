@@ -6,31 +6,38 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
-/** Admin "Rodiny" (docs/family-app.md §6) DTOs. */
+/** Admin "Domácnosti" (docs/family-app.md §6, docs/app-v2.md §5) DTOs. */
 public final class AdminFamilyDtos {
 
     private AdminFamilyDtos() {
     }
 
     /** {@code subscriptionSource} store|manual, {@code null} without an active grant (see {@code SubscriptionDto}). */
-    public record FamilyRow(String id, List<String> parentEmails, int childCount, long balance, Instant createdAt,
-                            boolean subscriptionActive, String subscriptionSource) {
+    public record FamilyRow(String id, List<String> parentEmails, int childCount, int profileCount, long balance,
+                            Instant createdAt, boolean subscriptionActive, String subscriptionSource) {
     }
 
     public record ParentRow(String id, String email, Instant createdAt, Instant lastSeenAt) {
     }
 
-    /** School fields are null when the child has none; {@code schoolKind} kindergarten|primary. */
-    public record ChildRow(String id, String nickname, String avatar, String schoolId, String schoolName,
-                           String schoolKind, String schoolStreet, String schoolCity) {
+    /**
+     * A profile of the household: {@code kind} adult|kindergarten|school, {@code parentEmail} whose adult profile it
+     * is; school fields null without a school ({@code schoolKind} kindergarten|primary). Points per profile.
+     */
+    public record ProfileRow(String id, String kind, String nickname, String avatar, String parentEmail,
+                             String schoolId, String schoolName, String schoolKind, String schoolStreet,
+                             String schoolCity, int xp, int level, int nextLevelXp, PointsSummaryDto points,
+                             long workoutCount, Instant createdAt) {
     }
 
-    /** One of the family's crews ("parta"). */
-    public record CrewInfo(String id, String name, @JsonProperty("isOwner") boolean isOwner, int memberCount) {
+    /** A crew ("parta") a profile of the household is in. */
+    public record CrewInfo(String id, String name, String profileId, String profileNickname,
+                           @JsonProperty("isOwner") boolean isOwner, int memberCount) {
     }
 
     /** {@code createdByName}: name of the admin who made an adjustment (from app_user). */
-    public record LedgerRow(String id, int delta, String reason, String challengeId, String challengeTitle,
+    public record LedgerRow(String id, String profileId, String profileNickname, int delta, String reason,
+                            String challengeId, String challengeTitle,
                             String redemptionId, String note, String createdBy, Instant createdAt,
                             String createdByName) {
     }
@@ -39,7 +46,7 @@ public final class AdminFamilyDtos {
      * {@code challengeType} steps|distance|manual and {@code goalKind} total|daily|manual tell the UI what
      * {@code current}/{@code target} mean: steps, meters, days that hit {@code dailyTarget}, or 0/1.
      */
-    public record ProgressRow(String challengeId, String challengeTitle, String status, int current, int target,
+    public record ProgressRow(String profileId, String profileNickname, String challengeId, String challengeTitle, String status, int current, int target,
                               Integer completedDays, Instant completedAt, String challengeType, String goalKind,
                               Integer dailyTarget, Integer requiredDays) {
     }
@@ -58,9 +65,9 @@ public final class AdminFamilyDtos {
     }
 
     public record FamilyDetail(String id, Instant createdAt, boolean leaderboardOptIn, String publicNickname,
-                               List<ParentRow> parents, List<ChildRow> children, List<CrewInfo> crews,
-                               PointsSummaryDto points,
-                               List<LedgerRow> ledger, List<ProgressRow> progress,
+                               List<ParentRow> parents, List<ProfileRow> profiles, List<CrewInfo> crews,
+                               long balance, List<LedgerRow> ledger, List<ProgressRow> progress,
+                               List<WorkoutDtos.AdminWorkoutRow> workouts,
                                SubscriptionInfo subscription, List<SubscriptionEventRow> subscriptionEvents) {
     }
 
@@ -68,6 +75,7 @@ public final class AdminFamilyDtos {
     public record PremiumRequest(LocalDate until, String note) {
     }
 
-    public record AdjustRequest(Integer delta, String note) {
+    /** Points belong to a profile (docs/app-v2.md §1). */
+    public record AdjustRequest(String profileId, Integer delta, String note) {
     }
 }

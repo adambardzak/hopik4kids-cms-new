@@ -64,14 +64,13 @@ class PickupCodeTest extends FamilyAppTestBase {
     /** Family with points and a child (school optional); returns [token, redemption JSON]. */
     private Object[] familyWithPickup(String schoolId, Reward r) throws Exception {
         String token = signIn(uniqueEmail());
-        String familyId = read(mvc.perform(get("/app/api/me").header("Authorization", bearer(token)))).at("/family/id").asText();
+        mvc.perform(post("/app/api/me/children").header("Authorization", bearer(token)).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(new NewChildRequest("Ema", "owl", schoolId))));
         PointsLedgerEntry e = new PointsLedgerEntry();
-        e.setFamilyId(familyId);
+        e.setProfileId(firstProfileId(token)); // the child pays (v1 fallback profile)
         e.setDelta(100);
         e.setReason(PointsReason.ADMIN_ADJUSTMENT);
         ledger.save(e);
-        mvc.perform(post("/app/api/me/children").header("Authorization", bearer(token)).contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(new NewChildRequest("Ema", "owl", schoolId))));
         JsonNode red = read(mvc.perform(post("/app/api/rewards/" + r.getId() + "/redeem")
                 .header("Authorization", bearer(token))).andExpect(status().isCreated()));
         return new Object[]{token, red};

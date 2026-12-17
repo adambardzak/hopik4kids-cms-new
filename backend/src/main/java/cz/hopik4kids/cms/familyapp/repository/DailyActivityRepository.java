@@ -12,9 +12,9 @@ import java.util.List;
 
 public interface DailyActivityRepository extends JpaRepository<DailyActivity, String> {
 
-    List<DailyActivity> findByFamilyIdAndDateIn(String familyId, Collection<LocalDate> dates);
+    List<DailyActivity> findByParentIdAndDateIn(String parentId, Collection<LocalDate> dates);
 
-    List<DailyActivity> findByFamilyIdAndDateBetweenOrderByDateAsc(String familyId, LocalDate from, LocalDate to);
+    List<DailyActivity> findByParentIdAndDateBetweenOrderByDateAsc(String parentId, LocalDate from, LocalDate to);
 
     @Modifying
     @Query("delete from DailyActivity d where d.familyId = :familyId")

@@ -92,6 +92,45 @@ public class MediaService {
         return m;
     }
 
+    /**
+     * Stores bytes already checked and processed by the caller (family-app workout photos, re-encoded JPEG
+     * without EXIF). Not audited: the uploader is an app user, not an admin.
+     */
+    @Transactional
+    public Media storeProcessed(byte[] bytes, String ext, Integer width, Integer height) {
+        String filename = UUID.randomUUID() + ext;
+        try {
+            Files.createDirectories(storageDir);
+            Files.write(storageDir.resolve(filename).normalize(), bytes);
+        } catch (IOException e) {
+            throw new ApiException(org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR,
+                    "STORAGE_ERROR", "Nepodařilo se uložit soubor");
+        }
+        Media m = new Media();
+        m.setUrl(publicBaseUrl + "/" + filename);
+        m.setWidth(width);
+        m.setHeight(height);
+        return media.save(m);
+    }
+
+    /** Deletes the row and its file (only a file inside the storage dir). A missing file is fine. */
+    @Transactional
+    public void deleteStored(String mediaId) {
+        media.findById(mediaId).ifPresent(m -> {
+            String url = m.getUrl() == null ? "" : m.getUrl();
+            String name = url.substring(url.lastIndexOf('/') + 1);
+            Path file = storageDir.resolve(name).normalize();
+            if (!name.isEmpty() && file.startsWith(storageDir) && !file.equals(storageDir)) {
+                try {
+                    Files.deleteIfExists(file);
+                } catch (IOException e) {
+                    // the row goes anyway; an orphan file is harmless
+                }
+            }
+            media.delete(m);
+        });
+    }
+
     private static String extensionOf(String name) {
         if (name == null) {
             return "";

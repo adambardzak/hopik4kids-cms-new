@@ -1,7 +1,7 @@
 package cz.hopik4kids.cms.familyapp;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import cz.hopik4kids.cms.familyapp.repository.AppChildRepository;
+import cz.hopik4kids.cms.familyapp.repository.AppProfileRepository;
 import cz.hopik4kids.cms.familyapp.repository.AppFamilyRepository;
 import cz.hopik4kids.cms.familyapp.repository.AppParentRepository;
 import cz.hopik4kids.cms.familyapp.repository.AppPushTokenRepository;
@@ -28,7 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** /app/api/me, children with schools (incl. ownership), leaderboard opt-in, push tokens, account deletion. */
 class FamilyAccountTest extends FamilyAppTestBase {
 
-    @Autowired AppChildRepository children;
+    @Autowired AppProfileRepository children;
     @Autowired AppParentRepository parents;
     @Autowired AppFamilyRepository families;
     @Autowired AppSessionRepository sessions;

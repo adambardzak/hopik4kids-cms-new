@@ -38,6 +38,12 @@ class PhaseFourTest extends ChallengeTestSupport {
         return read(mvc.perform(get("/app/api/me").header("Authorization", bearer(token)))).at("/family/id").asText();
     }
 
+    /** Child profiles are active through workouts and manual challenges (docs/app-v2.md §1). */
+    private void completeManual(String token, Challenge c) throws Exception {
+        mvc.perform(post("/app/api/challenges/" + c.getId() + "/complete").header("Authorization", bearer(token)))
+                .andExpect(status().isOk());
+    }
+
     private JsonNode board(String token, String scope) throws Exception {
         return read(mvc.perform(get("/app/api/leaderboard").param("scope", scope)
                 .header("Authorization", bearer(token))).andExpect(status().isOk()));
@@ -64,17 +70,18 @@ class PhaseFourTest extends ChallengeTestSupport {
 
     @Test
     void schoolLeaderboardCountsOnlyActiveFamiliesAndChallengePoints() throws Exception {
-        challenge(ChallengeType.STEPS, GoalKind.TOTAL, 1_000, null, null, 30);
+        Challenge manual = challenge(ChallengeType.MANUAL, GoalKind.MANUAL, null, null, null, 30);
 
         String active = signIn(uniqueEmail());
         addChild(active, HK_A);
-        upload(active, List.of(day(today, 2_000, 0))).andExpect(status().isNoContent());  // completes: +30
+        completeManual(active, manual);  // the child (v1 fallback profile) completes: +30
 
         String inactive = signIn(uniqueEmail());  // child in the school, points but no activity → not counted
         addChild(inactive, HK_A);
         mvc.perform(post("/admin/api/family-app/families/" + familyId(inactive) + "/points")
                 .header("Authorization", bearer(adminJwt())).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"delta\":500,\"note\":\"bonus\"}")).andExpect(status().isCreated());
+                .content("{\"profileId\":\"" + firstProfileId(inactive) + "\",\"delta\":500,\"note\":\"bonus\"}"))
+                .andExpect(status().isCreated());
 
         // One active family is below the privacy threshold (3): the school is hidden, the city still shows.
         JsonNode hidden = board(active, "school");
@@ -85,7 +92,7 @@ class PhaseFourTest extends ChallengeTestSupport {
         for (int i = 0; i < 2; i++) {
             String more = signIn(uniqueEmail());
             addChild(more, HK_A);
-            upload(more, List.of(day(today, 2_000, 0))).andExpect(status().isNoContent());
+            completeManual(more, manual);
         }
         // A family at another school of the city, no activity yet: sees the board, isn't counted.
         String lazy = signIn(uniqueEmail());
@@ -117,17 +124,17 @@ class PhaseFourTest extends ChallengeTestSupport {
     @Test
     void archivingARunningChallengeFailsUnfinishedProgress() throws Exception {
         Challenge c = challenge(ChallengeType.STEPS, GoalKind.TOTAL, 10_000, null, null, 30);
-        String unfinished = signIn(uniqueEmail());
+        String unfinished = signInAdult(uniqueEmail());
         upload(unfinished, List.of(day(today, 2_000, 0)));
-        String done = signIn(uniqueEmail());
+        String done = signInAdult(uniqueEmail());
         upload(done, List.of(day(today, 12_000, 0)));
 
         mvc.perform(post("/admin/api/family-app/challenges/" + c.getId() + "/archive")
                 .header("Authorization", bearer(adminJwt()))).andExpect(status().isOk());
 
-        assertThat(progress.findByChallengeIdAndFamilyId(c.getId(), familyId(unfinished)).orElseThrow().getStatus())
+        assertThat(progress.findByChallengeIdAndProfileId(c.getId(), firstProfileId(unfinished)).orElseThrow().getStatus())
                 .isEqualTo(ProgressStatus.FAILED);
-        assertThat(progress.findByChallengeIdAndFamilyId(c.getId(), familyId(done)).orElseThrow().getStatus())
+        assertThat(progress.findByChallengeIdAndProfileId(c.getId(), firstProfileId(done)).orElseThrow().getStatus())
                 .isEqualTo(ProgressStatus.COMPLETED);
         AuditLog entry = auditLog.findAll().stream().filter(a -> c.getId().equals(a.getEntityId()))
                 .max(Comparator.comparing(AuditLog::getCreatedAt)).orElseThrow();
@@ -142,7 +149,7 @@ class PhaseFourTest extends ChallengeTestSupport {
                 .andExpect(status().isOk()));
 
         challenge(ChallengeType.STEPS, GoalKind.TOTAL, 1_000, null, null, 30);
-        String token = signIn(uniqueEmail());
+        String token = signInAdult(uniqueEmail());
         upload(token, List.of(day(today, 2_000, 0)));
         Reward r = new Reward();
         r.setType(RewardType.PHYSICAL);
@@ -155,7 +162,8 @@ class PhaseFourTest extends ChallengeTestSupport {
 
         JsonNode after = read(mvc.perform(get("/admin/api/family-app/stats").header("Authorization", jwt)));
         for (var field : List.of("familiesTotal", "activeFamiliesWeek", "activeFamiliesMonth",
-                "challengesCompletedWeek", "challengesCompletedMonth", "pendingPickups")) {
+                "challengesCompletedWeek", "challengesCompletedMonth", "pendingPickups", "adultProfiles",
+                "activeAdultProfilesWeek")) {
             assertThat(after.get(field).asLong() - before.get(field).asLong()).as(field).isEqualTo(1);
         }
         assertThat(after.get("pointsAwardedWeek").asLong() - before.get("pointsAwardedWeek").asLong()).isEqualTo(30);
@@ -190,11 +198,12 @@ class PhaseFourTest extends ChallengeTestSupport {
                 .andExpect(jsonPath("$.total").value(0));
 
         Challenge c = challenge(ChallengeType.DISTANCE, GoalKind.DAILY, null, 2_000, 2, 30);
-        String token = signIn(uniqueEmail());
+        String token = signInAdult(uniqueEmail());
         upload(token, List.of(day(today, 0, 2_500)));
         String familyId = familyId(token);
         mvc.perform(post("/admin/api/family-app/families/" + familyId + "/points").header("Authorization", jwt)
-                .contentType(MediaType.APPLICATION_JSON).content("{\"delta\":5,\"note\":\"bonus\"}"));
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"profileId\":\"" + firstProfileId(token) + "\",\"delta\":5,\"note\":\"bonus\"}"));
 
         mvc.perform(get("/admin/api/family-app/families/" + familyId).header("Authorization", jwt))
                 .andExpect(jsonPath("$.progress[0].challengeId").value(c.getId()))

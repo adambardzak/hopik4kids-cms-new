@@ -4,6 +4,8 @@ import cz.hopik4kids.cms.familyapp.domain.Challenge;
 import cz.hopik4kids.cms.familyapp.domain.ChallengeStatus;
 import cz.hopik4kids.cms.familyapp.domain.ChallengeType;
 import cz.hopik4kids.cms.familyapp.domain.GoalKind;
+import cz.hopik4kids.cms.familyapp.domain.ProfileKind;
+import cz.hopik4kids.cms.familyapp.domain.WorkoutType;
 import cz.hopik4kids.cms.familyapp.domain.ProgressStatus;
 import cz.hopik4kids.cms.familyapp.push.ChallengeAnnouncer;
 import cz.hopik4kids.cms.familyapp.repository.ChallengeProgressRepository;
@@ -19,7 +21,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 /** Admin "Výzvy" (docs/family-app.md §6): draft → publish → archive, with participation stats. */
 @Service
@@ -145,8 +149,13 @@ public class AdminChallengeService {
         if (req.points() == null || req.points() < 1 || req.points() > MAX_POINTS) {
             throw ApiException.badRequest("INVALID_POINTS", "Body musí být mezi 1 a " + MAX_POINTS);
         }
+        Set<ProfileKind> audiences = audiences(req.audiences());
+        Set<WorkoutType> workoutTypes = workoutTypes(req.workoutTypes());
+        if (workoutTypes != null && !type.isWorkout()) {
+            throw ApiException.badRequest("INVALID_WORKOUT_TYPES", "Typy tréninků jdou vybrat jen u výzev z tréninků");
+        }
         if ((type == ChallengeType.MANUAL) != (kind == GoalKind.MANUAL)) {
-            throw ApiException.badRequest("INVALID_GOAL", "Ruční výzva má ruční cíl, kroky a vzdálenost celkový nebo denní");
+            throw ApiException.badRequest("INVALID_GOAL", "Ruční výzva má ruční cíl, ostatní celkový nebo denní");
         }
         Integer target = null;
         Integer dailyTarget = null;
@@ -190,6 +199,31 @@ public class AdminChallengeService {
         c.setEndsOn(req.endsOn());
         c.setSyncGraceUntil(grace);
         c.setPoints(req.points());
+        c.setAudiences(audiences);
+        c.setWorkoutTypes(workoutTypes);
+    }
+
+    /** Missing = everyone (v1 forms); an explicit empty list is an error (docs/app-v2.md §2: never empty). */
+    private static Set<ProfileKind> audiences(List<String> raw) {
+        if (raw == null) {
+            return EnumSet.allOf(ProfileKind.class);
+        }
+        Set<ProfileKind> out = EnumSet.noneOf(ProfileKind.class);
+        raw.forEach(v -> out.add(EnumParser.parseRequired(ProfileKind.class, v, "audiences")));
+        if (out.isEmpty()) {
+            throw ApiException.badRequest("INVALID_AUDIENCES", "Vyber, pro koho výzva je");
+        }
+        return out;
+    }
+
+    /** Missing or empty = every type. */
+    private static Set<WorkoutType> workoutTypes(List<String> raw) {
+        if (raw == null || raw.isEmpty()) {
+            return null;
+        }
+        Set<WorkoutType> out = EnumSet.noneOf(WorkoutType.class);
+        raw.forEach(v -> out.add(EnumParser.parseRequired(WorkoutType.class, v, "workoutTypes")));
+        return out;
     }
 
     private static int positive(Integer v, int max, String field, String message) {

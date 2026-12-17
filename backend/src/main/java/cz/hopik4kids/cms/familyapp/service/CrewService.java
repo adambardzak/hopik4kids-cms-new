@@ -2,13 +2,13 @@ package cz.hopik4kids.cms.familyapp.service;
 
 import cz.hopik4kids.cms.familyapp.domain.AppCrew;
 import cz.hopik4kids.cms.familyapp.domain.AppCrewMember;
-import cz.hopik4kids.cms.familyapp.repository.AppChildRepository;
+import cz.hopik4kids.cms.familyapp.domain.AppProfile;
 import cz.hopik4kids.cms.familyapp.repository.AppCrewMemberRepository;
 import cz.hopik4kids.cms.familyapp.repository.AppCrewRepository;
 import cz.hopik4kids.cms.familyapp.repository.AppFamilyRepository;
+import cz.hopik4kids.cms.familyapp.repository.AppProfileRepository;
 import cz.hopik4kids.cms.familyapp.security.FamilyPrincipal;
 import cz.hopik4kids.cms.familyapp.web.dto.CrewDtos.Crew;
-import cz.hopik4kids.cms.familyapp.web.dto.CrewDtos.CrewChild;
 import cz.hopik4kids.cms.familyapp.web.dto.CrewDtos.CrewMember;
 import cz.hopik4kids.cms.familyapp.web.dto.CrewDtos.CrewPreview;
 import cz.hopik4kids.cms.kernel.web.ApiException;
@@ -22,15 +22,19 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
- * Crews ("parta", docs/family-app.md §4.11). A family can be in up to {@code app.family.crew-max-per-family}
- * crews (default 5) of up to {@link #MAX_MEMBERS} families each. The creator owns a crew; when the owner
- * leaves, the longest-standing member takes over, and the last member leaving deletes the crew. Every
- * change of a crew takes its row lock first; a family's own changes take the family row lock, so double
- * taps can't exceed the per-family limit. A member with no children is fine ({@code children: []}).
+ * Crews ("parta", docs/family-app.md §4.11, docs/app-v2.md §1). Members are <b>profiles</b>: a profile can be in up
+ * to {@code app.family.crew-max-per-family} crews (default 5) of up to {@link #MAX_MEMBERS} profiles each. The
+ * creating profile owns a crew; its household manages it (kick, new code). When the owner leaves, the
+ * longest-standing member takes over, and the last member leaving deletes the crew. Every change of a crew
+ * takes its row lock first; a household's own changes take the household row lock, so double taps can't
+ * exceed the per-profile limit. A household that has no profile in a crew gets 404 {@code CREW_NOT_FOUND}.
  */
 @Service
 public class CrewService {
@@ -41,28 +45,34 @@ public class CrewService {
     private final AppCrewRepository crews;
     private final AppCrewMemberRepository members;
     private final AppFamilyRepository families;
-    private final AppChildRepository children;
+    private final AppProfileRepository profiles;
+    private final Profiles profileLookup;
     private final FamilyActivityQueries queries;
     private final CrewCodeLimiter limiter;
-    private final int maxPerFamily;
+    private final int maxPerProfile;
 
     public CrewService(AppCrewRepository crews, AppCrewMemberRepository members, AppFamilyRepository families,
-                       AppChildRepository children, FamilyActivityQueries queries, CrewCodeLimiter limiter,
-                       @Value("${app.family.crew-max-per-family:5}") int maxPerFamily) {
+                       AppProfileRepository profiles, Profiles profileLookup, FamilyActivityQueries queries,
+                       CrewCodeLimiter limiter, @Value("${app.family.crew-max-per-family:5}") int maxPerProfile) {
         this.crews = crews;
         this.members = members;
         this.families = families;
-        this.children = children;
+        this.profiles = profiles;
+        this.profileLookup = profileLookup;
         this.queries = queries;
         this.limiter = limiter;
-        this.maxPerFamily = Math.max(1, maxPerFamily);
+        this.maxPerProfile = Math.max(1, maxPerProfile);
     }
 
-    /** The family's crews, the one joined most recently last. */
+    /** The profile's crews, the one joined most recently last ({@code profileId} missing: v1 fallback). */
     @Transactional(readOnly = true)
-    public List<Crew> list(FamilyPrincipal p) {
+    public List<Crew> list(FamilyPrincipal p, String profileId) {
+        AppProfile profile = profileLookup.find(p, profileId).orElse(null);
+        if (profile == null) {
+            return List.of();
+        }
         Instant now = Instant.now();
-        return members.findByFamilyIdOrderByCreatedAtAscIdAsc(p.familyId()).stream()
+        return members.findByProfileIdOrderByCreatedAtAscIdAsc(profile.getId()).stream()
                 .map(m -> crews.findById(m.getCrewId()).orElse(null))
                 .filter(c -> c != null)
                 .map(c -> toDto(c, p.familyId(), now))
@@ -70,19 +80,20 @@ public class CrewService {
     }
 
     @Transactional
-    public Crew create(FamilyPrincipal p, String rawName) {
+    public Crew create(FamilyPrincipal p, String profileId, String rawName) {
         String name = rawName == null ? "" : rawName.trim();
         if (!CrewNames.ALL.contains(name)) {
             throw ApiException.badRequest("INVALID_CREW_NAME", "Vyberte prosím jméno party ze seznamu");
         }
         lockFamily(p);
-        checkLimit(p.familyId());
+        AppProfile profile = profileLookup.require(p, profileId);
+        checkLimit(profile.getId());
         AppCrew crew = new AppCrew();
         crew.setName(name);
         crew.setInviteCode(newCode());
-        crew.setOwnerFamilyId(p.familyId());
+        crew.setOwnerProfileId(profile.getId());
         crew = crews.save(crew);
-        addMember(crew, p.familyId());
+        addMember(crew, profile.getId());
         return toDto(crew, p.familyId(), Instant.now());
     }
 
@@ -94,36 +105,41 @@ public class CrewService {
     }
 
     @Transactional
-    public Crew join(FamilyPrincipal p, String code) {
+    public Crew join(FamilyPrincipal p, String profileId, String code) {
         limiter.check(p.familyId());
         AppCrew found = byCode(code);
         lockFamily(p);
+        AppProfile profile = profileLookup.require(p, profileId);
         AppCrew crew = crews.lockById(found.getId()).orElseThrow(CrewService::notFound);
-        if (members.findByCrewIdAndFamilyId(crew.getId(), p.familyId()).isPresent()) {
-            throw ApiException.conflict("ALREADY_IN_CREW", "V téhle partě už jste");
+        if (members.findByCrewIdAndProfileId(crew.getId(), profile.getId()).isPresent()) {
+            throw ApiException.conflict("ALREADY_IN_CREW", "V téhle partě už je");
         }
         if (members.countByCrewId(crew.getId()) >= MAX_MEMBERS) {
             throw ApiException.conflict("CREW_FULL", "Parta je plná, má už " + MAX_MEMBERS + " členů");
         }
-        checkLimit(p.familyId());
-        addMember(crew, p.familyId());
+        checkLimit(profile.getId());
+        addMember(crew, profile.getId());
         return toDto(crew, p.familyId(), Instant.now());
     }
 
     @Transactional
-    public void leave(FamilyPrincipal p, String crewId) {
+    public void leave(FamilyPrincipal p, String crewId, String profileId) {
         lockFamily(p);
-        membership(p, crewId);
-        removeFromCrew(crewId, p.familyId());
+        AppProfile profile = profileLookup.require(p, profileId);
+        if (members.findByCrewIdAndProfileId(crewId, profile.getId()).isEmpty()) {
+            throw notMember();
+        }
+        removeFromCrew(crewId, profile.getId());
     }
 
+    /** Owner's household only; the owner profile itself leaves with Opustit partu (400 {@code CANNOT_REMOVE_SELF}). */
     @Transactional
-    public void removeMember(FamilyPrincipal p, String crewId, String familyId) {
+    public void removeMember(FamilyPrincipal p, String crewId, String profileId) {
         AppCrew crew = ownCrewAsOwner(p, crewId);
-        if (p.familyId().equals(familyId)) {
+        if (crew.getOwnerProfileId().equals(profileId)) {
             throw ApiException.badRequest("CANNOT_REMOVE_SELF", "Sami sebe odeberete tlačítkem Opustit partu");
         }
-        AppCrewMember m = members.findByCrewIdAndFamilyId(crew.getId(), familyId)
+        AppCrewMember m = members.findByCrewIdAndProfileId(crew.getId(), profileId)
                 .orElseThrow(() -> ApiException.notFound("Tenhle člen v partě není"));
         members.delete(m);
     }
@@ -136,32 +152,31 @@ public class CrewService {
         return toDto(crew, p.familyId(), Instant.now());
     }
 
-    /** Crew of a member (crew leaderboard); 404 when the family isn't in it. */
+    /** Crew of which some profile of the household is a member (crew leaderboard); 404 otherwise. */
     @Transactional(propagation = Propagation.MANDATORY)
     public AppCrew memberCrew(String familyId, String crewId) {
-        if (crewId == null || crewId.isBlank()
-                || members.findByCrewIdAndFamilyId(crewId, familyId).isEmpty()) {
+        if (crewId == null || crewId.isBlank() || !householdIn(familyId, crewId)) {
             throw notMember();
         }
         return crews.findById(crewId).orElseThrow(CrewService::notMember);
     }
 
-    /** Account deletion: the family leaves every crew it is in. */
+    /** Profile deletion: the profile leaves every crew it is in. */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void removeFamily(String familyId) {
-        for (AppCrewMember m : members.findByFamilyIdOrderByCreatedAtAscIdAsc(familyId)) {
-            removeFromCrew(m.getCrewId(), familyId);
+    public void removeProfile(String profileId) {
+        for (AppCrewMember m : members.findByProfileIdOrderByCreatedAtAscIdAsc(profileId)) {
+            removeFromCrew(m.getCrewId(), profileId);
         }
     }
 
     /**
-     * Takes the family out of one crew (leave, account deletion, admin): passes ownership to the
+     * Takes a profile out of one crew (leave, profile/account deletion, admin): passes ownership to the
      * longest-standing remaining member, deletes the crew when nobody is left. False if it wasn't a member.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public boolean removeFromCrew(String crewId, String familyId) {
+    public boolean removeFromCrew(String crewId, String profileId) {
         AppCrew crew = crews.lockById(crewId).orElse(null);
-        AppCrewMember m = members.findByCrewIdAndFamilyId(crewId, familyId).orElse(null);
+        AppCrewMember m = members.findByCrewIdAndProfileId(crewId, profileId).orElse(null);
         if (crew == null || m == null) {
             return false;
         }
@@ -170,72 +185,91 @@ public class CrewService {
         List<AppCrewMember> rest = members.findByCrewIdOrderByCreatedAtAscIdAsc(crewId);
         if (rest.isEmpty()) {
             crews.delete(crew);
-        } else if (familyId.equals(crew.getOwnerFamilyId())) {
-            crew.setOwnerFamilyId(rest.get(0).getFamilyId());
+        } else if (profileId.equals(crew.getOwnerProfileId())) {
+            crew.setOwnerProfileId(rest.get(0).getProfileId());
             crews.save(crew);
         }
         crews.flush();
         return true;
     }
 
-    /** Members with their children and this month's points, highest first (ties: who joined first). */
+    /** Member profiles with this month's points and XP, most points first (ties: who joined first). */
     @Transactional(propagation = Propagation.MANDATORY)
     public List<MemberInfo> memberInfos(AppCrew crew, Instant now) {
         List<AppCrewMember> list = members.findByCrewIdOrderByCreatedAtAscIdAsc(crew.getId());
+        List<String> ids = list.stream().map(AppCrewMember::getProfileId).toList();
         LocalDate from = FamilyTime.today(now).withDayOfMonth(1);
-        Map<String, Long> points = queries.challengePoints(from, from.plusMonths(1),
-                list.stream().map(AppCrewMember::getFamilyId).toList());
+        Map<String, Long> points = queries.challengePoints(from, from.plusMonths(1), ids);
+        Map<String, Long> xp = queries.xp(from, from.plusMonths(1), ids);
+        Map<String, AppProfile> byId = new HashMap<>();
+        profiles.findAllById(ids).forEach(x -> byId.put(x.getId(), x));
         List<MemberInfo> out = new ArrayList<>(list.size());
         for (AppCrewMember m : list) {
-            List<CrewChild> kids = children.findByFamilyIdOrderByCreatedAtAsc(m.getFamilyId()).stream()
-                    .map(c -> new CrewChild(c.getNickname(), c.getAvatar())).toList();
-            out.add(new MemberInfo(m.getFamilyId(), m.getFamilyId().equals(crew.getOwnerFamilyId()),
-                    m.getCreatedAt(), kids, points.getOrDefault(m.getFamilyId(), 0L)));
+            AppProfile pr = byId.get(m.getProfileId());
+            if (pr == null) {
+                continue;
+            }
+            out.add(new MemberInfo(pr.getId(), pr.getFamilyId(), pr.getNickname(), pr.getAvatar(), pr.getKind().api(),
+                    pr.getId().equals(crew.getOwnerProfileId()), m.getCreatedAt(),
+                    points.getOrDefault(pr.getId(), 0L), xp.getOrDefault(pr.getId(), 0L)));
         }
         out.sort(Comparator.comparingLong(MemberInfo::points).reversed());
         return out;
     }
 
-    public record MemberInfo(String familyId, boolean owner, Instant joinedAt, List<CrewChild> children, long points) {
+    public record MemberInfo(String profileId, String familyId, String nickname, String avatar, String kind,
+                             boolean owner, Instant joinedAt, long points, long xpThisMonth) {
+    }
 
-        /** Children's nicknames joined with ", " (crew leaderboard name); a member without children gets a neutral label. */
-        public String nicknames() {
-            return children.isEmpty() ? "Člen party"
-                    : String.join(", ", children.stream().map(CrewChild::nickname).toList());
+    /** Profiles of the household's crews (all crews of all its profiles), the household's own included. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Set<String> crewmates(String familyId) {
+        List<String> own = profiles.findByFamilyIdOrderByCreatedAtAscIdAsc(familyId).stream()
+                .map(AppProfile::getId).toList();
+        if (own.isEmpty()) {
+            return Set.of();
         }
+        return members.findCrewmates(own).stream().collect(Collectors.toSet());
     }
 
     // --- helpers ---
 
-    private Crew toDto(AppCrew crew, String me, Instant now) {
-        List<CrewMember> list = memberInfos(crew, now).stream()
-                .map(m -> new CrewMember(m.familyId(), m.familyId().equals(me), m.owner(), m.children(), m.points()))
-                .toList();
-        return new Crew(crew.getId(), crew.getName(), crew.getInviteCode(), me.equals(crew.getOwnerFamilyId()),
-                list.size(), MAX_MEMBERS, list);
+    private boolean householdIn(String familyId, String crewId) {
+        return members.findByCrewIdOrderByCreatedAtAscIdAsc(crewId).stream().anyMatch(m ->
+                profiles.findById(m.getProfileId()).map(x -> x.getFamilyId().equals(familyId)).orElse(false));
     }
 
-    private void checkLimit(String familyId) {
-        if (members.countByFamilyId(familyId) >= maxPerFamily) {
-            throw ApiException.conflict("CREW_LIMIT", "Víc než " + maxPerFamily + " part mít nejde");
+    private Crew toDto(AppCrew crew, String familyId, Instant now) {
+        List<CrewMember> list = memberInfos(crew, now).stream()
+                .map(m -> new CrewMember(m.profileId(), m.nickname(), m.avatar(), m.kind(), m.familyId().equals(familyId),
+                        m.owner(), m.points(), m.xpThisMonth()))
+                .toList();
+        boolean owner = profiles.findById(crew.getOwnerProfileId()).map(x -> x.getFamilyId().equals(familyId)).orElse(false);
+        return new Crew(crew.getId(), crew.getName(), crew.getInviteCode(), owner, list.size(), MAX_MEMBERS, list);
+    }
+
+    private void checkLimit(String profileId) {
+        if (members.countByProfileId(profileId) >= maxPerProfile) {
+            throw ApiException.conflict("CREW_LIMIT", "Víc než " + maxPerProfile + " part mít nejde");
         }
     }
 
-    private void addMember(AppCrew crew, String familyId) {
+    private void addMember(AppCrew crew, String profileId) {
         AppCrewMember m = new AppCrewMember();
         m.setCrewId(crew.getId());
-        m.setFamilyId(familyId);
+        m.setProfileId(profileId);
         members.saveAndFlush(m);
     }
 
-    private AppCrewMember membership(FamilyPrincipal p, String crewId) {
-        return members.findByCrewIdAndFamilyId(crewId, p.familyId()).orElseThrow(CrewService::notMember);
-    }
-
+    /** 404 when the household isn't in the crew, 403 {@code NOT_CREW_OWNER} when it doesn't own it. */
     private AppCrew ownCrewAsOwner(FamilyPrincipal p, String crewId) {
-        membership(p, crewId);
+        if (!householdIn(p.familyId(), crewId)) {
+            throw notMember();
+        }
         AppCrew crew = crews.lockById(crewId).orElseThrow(CrewService::notMember);
-        if (!p.familyId().equals(crew.getOwnerFamilyId())) {
+        boolean owner = profiles.findById(crew.getOwnerProfileId()).map(x -> x.getFamilyId().equals(p.familyId()))
+                .orElse(false);
+        if (!owner) {
             throw ApiException.forbidden("NOT_CREW_OWNER", "Tohle může jen zakladatel party");
         }
         return crew;
@@ -268,7 +302,7 @@ public class CrewService {
         return new ApiException(HttpStatus.NOT_FOUND, "CREW_NOT_FOUND", "Partu s tímhle kódem neznáme");
     }
 
-    /** Same answer whether the crew doesn't exist or the family isn't in it (no membership oracle). */
+    /** Same answer whether the crew doesn't exist or the household isn't in it (no membership oracle). */
     private static ApiException notMember() {
         return new ApiException(HttpStatus.NOT_FOUND, "CREW_NOT_FOUND", "Parta nenalezena");
     }

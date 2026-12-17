@@ -42,11 +42,12 @@ public class RewardService {
     private final PointsLedgerRepository ledger;
     private final AppFamilyRepository families;
     private final MediaUrls mediaUrls;
+    private final Profiles profiles;
     private final int defaultPickupDays;
 
     public RewardService(RewardRepository rewards, RewardCodeRepository codes, RedemptionRepository redemptions,
                          SponsorRepository sponsors, PointsLedgerRepository ledger, AppFamilyRepository families,
-                         MediaUrls mediaUrls, @Value("${app.family.pickup-days:14}") int defaultPickupDays) {
+                         MediaUrls mediaUrls, Profiles profiles, @Value("${app.family.pickup-days:14}") int defaultPickupDays) {
         this.rewards = rewards;
         this.codes = codes;
         this.redemptions = redemptions;
@@ -54,6 +55,7 @@ public class RewardService {
         this.ledger = ledger;
         this.families = families;
         this.mediaUrls = mediaUrls;
+        this.profiles = profiles;
         this.defaultPickupDays = defaultPickupDays;
     }
 
@@ -76,19 +78,22 @@ public class RewardService {
     }
 
     @Transactional(readOnly = true)
-    public List<RedemptionDto> redemptions(FamilyPrincipal p) {
-        return redemptions.findByFamilyIdOrderByCreatedAtDesc(p.familyId()).stream().map(RewardService::toDto).toList();
+    public List<RedemptionDto> redemptions(FamilyPrincipal p, String profileId) {
+        return profiles.find(p, profileId)
+                .map(x -> redemptions.findByProfileIdOrderByCreatedAtDesc(x.getId()).stream().map(RewardService::toDto).toList())
+                .orElse(List.of());
     }
 
     /**
-     * One transaction: family lock (balance), then reward lock (stock, codes). All checks run before any
+     * One transaction: household lock (the profile's balance), then reward lock (stock, codes). All checks run before any
      * write, so a refusal changes nothing. Lock order family → reward everywhere, so no deadlocks.
      */
     @Transactional
-    public RedemptionDto redeem(FamilyPrincipal p, String rewardId) {
+    public RedemptionDto redeem(FamilyPrincipal p, String rewardId, String profileId) {
         Instant now = Instant.now();
         families.lockById(p.familyId()).orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED,
                 "UNAUTHENTICATED", "Účet už neexistuje, přihlaste se prosím znovu"));
+        String payer = profiles.require(p, profileId).getId();
         Reward r = rewards.lockById(rewardId).filter(x -> x.getStatus() != RewardStatus.DRAFT)
                 .orElseThrow(() -> ApiException.notFound("Odměna nenalezena"));
 
@@ -98,7 +103,7 @@ public class RewardService {
         if (r.getStockLeft() != null && r.getStockLeft() <= 0) {
             throw ApiException.conflict("OUT_OF_STOCK", "Odměna je vyprodaná");
         }
-        if (ledger.balance(p.familyId()) < r.getPricePoints()) {
+        if (ledger.balance(payer) < r.getPricePoints()) {
             throw ApiException.conflict("INSUFFICIENT_POINTS", "Na tuhle odměnu zatím nemáte dost bodů");
         }
         RewardCode code = null;
@@ -110,6 +115,7 @@ public class RewardService {
         Redemption red = new Redemption();
         red.setRewardId(r.getId());
         red.setFamilyId(p.familyId());
+        red.setProfileId(payer);
         red.setPointsSpent(r.getPricePoints());
         String rawToken = null;
         if (code != null) {
@@ -135,7 +141,7 @@ public class RewardService {
             rewards.save(r);
         }
         PointsLedgerEntry e = new PointsLedgerEntry();
-        e.setFamilyId(p.familyId());
+        e.setProfileId(payer);
         e.setDelta(-r.getPricePoints());
         e.setReason(PointsReason.REDEMPTION);
         e.setRedemptionId(red.getId());
@@ -174,7 +180,7 @@ public class RewardService {
 
     static RedemptionDto toDto(Redemption r) {
         boolean pending = r.getStatus() == RedemptionStatus.PENDING_PICKUP;
-        return new RedemptionDto(r.getId(), r.getRewardId(), r.getFamilyId(), r.getStatus().name().toLowerCase(Locale.ROOT),
+        return new RedemptionDto(r.getId(), r.getRewardId(), r.getFamilyId(), r.getProfileId(), r.getStatus().name().toLowerCase(Locale.ROOT),
                 r.getPointsSpent(), r.getCreatedAt(), r.getCode(), pending ? r.getPickupToken() : null,
                 r.getPickupDeadline(), pending ? PickupCodes.display(r.getPickupCode()) : null);
     }

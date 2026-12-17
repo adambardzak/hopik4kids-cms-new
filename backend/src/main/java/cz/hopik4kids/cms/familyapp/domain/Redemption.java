@@ -27,6 +27,10 @@ public class Redemption extends BaseEntity {
     @Column(name = "family_id")
     private String familyId;
 
+    /** The profile whose points paid (docs/app-v2.md §2); null once that profile was deleted. */
+    @Column(name = "profile_id")
+    private String profileId;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private RedemptionStatus status;
@@ -72,6 +76,14 @@ public class Redemption extends BaseEntity {
 
     public void setRewardId(String rewardId) {
         this.rewardId = rewardId;
+    }
+
+    public String getProfileId() {
+        return profileId;
+    }
+
+    public void setProfileId(String profileId) {
+        this.profileId = profileId;
     }
 
     public String getFamilyId() {

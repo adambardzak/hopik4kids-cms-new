@@ -8,6 +8,10 @@ import cz.hopik4kids.cms.familyapp.web.dto.FamilyDto;
 import cz.hopik4kids.cms.familyapp.web.dto.LeaderboardOptInRequest;
 import cz.hopik4kids.cms.familyapp.web.dto.MeDto;
 import cz.hopik4kids.cms.familyapp.web.dto.NewChildRequest;
+import cz.hopik4kids.cms.familyapp.web.dto.ProfileDtos.OutfitRequest;
+import cz.hopik4kids.cms.familyapp.web.dto.ProfileDtos.Profile;
+import cz.hopik4kids.cms.familyapp.web.dto.ProfileDtos.ProfileRequest;
+import cz.hopik4kids.cms.familyapp.web.dto.ProfileDtos.Wardrobe;
 import cz.hopik4kids.cms.familyapp.web.dto.PushTokenRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -21,7 +25,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** The signed-in family (docs/family-app.md §5). Authenticated by {@code FamilyAuthFilter}. */
+/** The signed-in household, its profiles and the wardrobe (docs/family-app.md §5, docs/app-v2.md §4). */
 @RestController
 @RequestMapping("/app/api")
 public class FamilyMeController {
@@ -61,6 +65,35 @@ public class FamilyMeController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void removeChild(@AuthenticationPrincipal FamilyPrincipal p, @PathVariable String id) {
         account.removeChild(p, id);
+    }
+
+    @PostMapping("/me/profiles")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Profile createProfile(@AuthenticationPrincipal FamilyPrincipal p, @RequestBody ProfileRequest req) {
+        return account.createProfile(p, req);
+    }
+
+    @PutMapping("/me/profiles/{id}")
+    public Profile updateProfile(@AuthenticationPrincipal FamilyPrincipal p, @PathVariable String id,
+                                 @RequestBody ProfileRequest req) {
+        return account.updateProfile(p, id, req);
+    }
+
+    @DeleteMapping("/me/profiles/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteProfile(@AuthenticationPrincipal FamilyPrincipal p, @PathVariable String id) {
+        account.deleteProfile(p, id);
+    }
+
+    @PutMapping("/me/profiles/{id}/outfit")
+    public Profile setOutfit(@AuthenticationPrincipal FamilyPrincipal p, @PathVariable String id,
+                             @RequestBody OutfitRequest req) {
+        return account.setOutfit(p, id, req);
+    }
+
+    @GetMapping("/wardrobe")
+    public Wardrobe wardrobe() {
+        return account.wardrobe();
     }
 
     @PutMapping("/me/leaderboard")

@@ -72,9 +72,10 @@ public class PickupExpiryJob {
                 rewards.save(reward);
             }
         });
-        if (r.getFamilyId() != null) {
+        // Back to the profile that paid; a deleted profile (or household) has no ledger to refund to.
+        if (r.getProfileId() != null) {
             PointsLedgerEntry e = new PointsLedgerEntry();
-            e.setFamilyId(r.getFamilyId());
+            e.setProfileId(r.getProfileId());
             e.setDelta(r.getPointsSpent());
             e.setReason(PointsReason.REDEMPTION_REFUND);
             e.setRedemptionId(r.getId());

@@ -112,6 +112,32 @@ abstract class FamilyAppTestBase {
         return json.readTree(body).get("accessToken").asText();
     }
 
+    /** Signs in and creates the parent's own adult profile (docs/app-v2.md: the phone's data counts for it). */
+    protected String signInAdult(String email) throws Exception {
+        String token = signIn(email);
+        createProfile(token, "adult", "Táta", "bear", null);
+        return token;
+    }
+
+    /** {@code POST /app/api/me/profiles}, returns the new profile's id. */
+    protected String createProfile(String token, String kind, String nickname, String avatar, String schoolId)
+            throws Exception {
+        Map<String, Object> body = new java.util.HashMap<>();
+        body.put("kind", kind);
+        body.put("nickname", nickname);
+        body.put("avatar", avatar);
+        body.put("schoolId", schoolId);
+        return read(mvc.perform(post("/app/api/me/profiles").header("Authorization", bearer(token))
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)))
+                .andExpect(status().isCreated())).get("id").asText();
+    }
+
+    /** The household's first profile (as in {@code GET /app/api/me}). */
+    protected String firstProfileId(String token) throws Exception {
+        return read(mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/app/api/me")
+                .header("Authorization", bearer(token)))).at("/profiles/0/id").asText();
+    }
+
     protected JsonNode read(ResultActions r) throws Exception {
         return json.readTree(r.andReturn().getResponse().getContentAsString());
     }

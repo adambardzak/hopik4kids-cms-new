@@ -9,7 +9,7 @@ import jakarta.persistence.Table;
 
 import java.time.Instant;
 
-/** A family's progress in one challenge. Frozen once completed or failed. */
+/** A profile's progress in one challenge. Frozen once completed or failed. */
 @Entity
 @Table(name = "challenge_progress")
 public class ChallengeProgress extends BaseEntity {
@@ -17,8 +17,8 @@ public class ChallengeProgress extends BaseEntity {
     @Column(name = "challenge_id", nullable = false)
     private String challengeId;
 
-    @Column(name = "family_id", nullable = false)
-    private String familyId;
+    @Column(name = "profile_id", nullable = false)
+    private String profileId;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -50,12 +50,12 @@ public class ChallengeProgress extends BaseEntity {
         this.challengeId = challengeId;
     }
 
-    public String getFamilyId() {
-        return familyId;
+    public String getProfileId() {
+        return profileId;
     }
 
-    public void setFamilyId(String familyId) {
-        this.familyId = familyId;
+    public void setProfileId(String profileId) {
+        this.profileId = profileId;
     }
 
     public ActivitySource getSource() {

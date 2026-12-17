@@ -44,7 +44,7 @@ public class AdminSchoolService {
 
     @Transactional(readOnly = true)
     public Summary summary() {
-        Long withSchool = jdbc.queryForObject("select count(*) from app_child where school_id is not null",
+        Long withSchool = jdbc.queryForObject("select count(*) from app_profile where school_id is not null",
                 new MapSqlParameterSource(), Long.class);
         return new Summary(schools.countByKindAndActiveTrue(SchoolKind.KINDERGARTEN),
                 schools.countByKindAndActiveTrue(SchoolKind.PRIMARY), schools.countByActiveFalse(),
@@ -75,7 +75,7 @@ public class AdminSchoolService {
         Long total = jdbc.queryForObject("select count(*) from school s" + where, params, Long.class);
         List<SchoolRow> items = jdbc.query("""
                 select s.id, s.kind, s.name, s.street, s.city, s.district, s.active,
-                       (select count(*) from app_child c where c.school_id = s.id) as children
+                       (select count(*) from app_profile c where c.school_id = s.id) as children
                   from school s""" + where + """
 
                  order by children desc, s.city, s.name, s.id

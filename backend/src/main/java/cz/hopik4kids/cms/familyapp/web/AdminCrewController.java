@@ -41,9 +41,9 @@ public class AdminCrewController {
         service.delete(id);
     }
 
-    @DeleteMapping("/{id}/members/{familyId}")
+    @DeleteMapping("/{id}/members/{profileId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void removeMember(@PathVariable String id, @PathVariable String familyId) {
-        service.removeMember(id, familyId);
+    public void removeMember(@PathVariable String id, @PathVariable String profileId) {
+        service.removeMember(id, profileId);
     }
 }

@@ -2,6 +2,7 @@ package cz.hopik4kids.cms.familyapp.domain;
 
 import cz.hopik4kids.cms.kernel.domain.BaseEntity;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -9,8 +10,10 @@ import jakarta.persistence.Table;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.EnumSet;
+import java.util.Set;
 
-/** Weekly movement challenge (docs/family-app.md §3). Dates are Europe/Prague days. */
+/** Weekly movement challenge (docs/family-app.md §3, docs/app-v2.md §2). Dates are Europe/Prague days. */
 @Entity
 @Table(name = "challenge")
 public class Challenge extends BaseEntity {
@@ -60,6 +63,16 @@ public class Challenge extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private ChallengeStatus status = ChallengeStatus.DRAFT;
+
+    /** Who sees the challenge (docs/app-v2.md §2); never empty. */
+    @Convert(converter = EnumSets.ProfileKinds.class)
+    @Column(nullable = false, length = 64)
+    private Set<ProfileKind> audiences = EnumSet.allOf(ProfileKind.class);
+
+    /** WORKOUT_* challenges: only these workout types count; null = all. */
+    @Convert(converter = EnumSets.WorkoutTypes.class)
+    @Column(name = "workout_types", length = 100)
+    private Set<WorkoutType> workoutTypes;
 
     @Column(name = "published_at")
     private Instant publishedAt;
@@ -170,6 +183,22 @@ public class Challenge extends BaseEntity {
 
     public void setStatus(ChallengeStatus status) {
         this.status = status;
+    }
+
+    public Set<ProfileKind> getAudiences() {
+        return audiences;
+    }
+
+    public void setAudiences(Set<ProfileKind> audiences) {
+        this.audiences = audiences;
+    }
+
+    public Set<WorkoutType> getWorkoutTypes() {
+        return workoutTypes;
+    }
+
+    public void setWorkoutTypes(Set<WorkoutType> workoutTypes) {
+        this.workoutTypes = workoutTypes;
     }
 
     public Instant getPublishedAt() {

@@ -3,6 +3,7 @@ package cz.hopik4kids.cms.familyapp.service;
 import cz.hopik4kids.cms.familyapp.domain.ActivitySource;
 import cz.hopik4kids.cms.familyapp.domain.DailyActivity;
 import cz.hopik4kids.cms.familyapp.repository.AppFamilyRepository;
+import cz.hopik4kids.cms.familyapp.repository.AppProfileRepository;
 import cz.hopik4kids.cms.familyapp.repository.DailyActivityRepository;
 import cz.hopik4kids.cms.familyapp.security.FamilyPrincipal;
 import cz.hopik4kids.cms.familyapp.web.dto.DailyActivityRequest;
@@ -24,8 +25,9 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * {@code POST /app/api/activity} (docs/family-app.md §4.2): upserts daily totals per family and day,
- * then evaluates the family's open challenges in the same transaction, under the family row lock.
+ * {@code POST /app/api/activity} (docs/family-app.md §4.2): upserts the phone's daily totals per parent and day,
+ * then evaluates the open challenges of that parent's adult profile (docs/app-v2.md §2) in the same transaction,
+ * under the household row lock. Without an adult profile the totals are only stored.
  */
 @Service
 public class ActivityService {
@@ -37,11 +39,14 @@ public class ActivityService {
     private final AppFamilyRepository families;
     private final DailyActivityRepository activity;
     private final ChallengeEvaluator evaluator;
+    private final AppProfileRepository profiles;
 
-    public ActivityService(AppFamilyRepository families, DailyActivityRepository activity, ChallengeEvaluator evaluator) {
+    public ActivityService(AppFamilyRepository families, DailyActivityRepository activity, ChallengeEvaluator evaluator,
+                           AppProfileRepository profiles) {
         this.families = families;
         this.activity = activity;
         this.evaluator = evaluator;
+        this.profiles = profiles;
     }
 
     @Transactional
@@ -55,18 +60,20 @@ public class ActivityService {
                 "UNAUTHENTICATED", "Účet už neexistuje, přihlaste se prosím znovu"));
 
         Map<LocalDate, DailyActivity> existing = activity
-                .findByFamilyIdAndDateIn(p.familyId(), incoming.stream().map(DailyActivity::getDate).toList())
+                .findByParentIdAndDateIn(p.parentId(), incoming.stream().map(DailyActivity::getDate).toList())
                 .stream().collect(Collectors.toMap(DailyActivity::getDate, Function.identity()));
         for (DailyActivity in : incoming) {
             DailyActivity row = existing.getOrDefault(in.getDate(), in);
             row.setFamilyId(p.familyId());
+            row.setParentId(p.parentId());
             row.setSteps(in.getSteps());
             row.setDistanceMeters(in.getDistanceMeters());
             row.setSource(in.getSource());
             activity.save(row);
         }
         activity.flush();
-        evaluator.evaluateOpen(p.familyId(), now);
+        // The phone's totals count for its owner's adult profile only (docs/app-v2.md §1).
+        profiles.findByParentId(p.parentId()).ifPresent(adult -> evaluator.evaluateOpen(adult, now));
     }
 
     static List<DailyActivity> validate(List<DailyActivityRequest> days, LocalDate today) {

@@ -12,8 +12,8 @@ import jakarta.persistence.Table;
 @Table(name = "points_ledger")
 public class PointsLedgerEntry extends BaseEntity {
 
-    @Column(name = "family_id", nullable = false)
-    private String familyId;
+    @Column(name = "profile_id", nullable = false)
+    private String profileId;
 
     @Column(nullable = false)
     private int delta;
@@ -35,12 +35,12 @@ public class PointsLedgerEntry extends BaseEntity {
     @Column(name = "created_by")
     private String createdBy;
 
-    public String getFamilyId() {
-        return familyId;
+    public String getProfileId() {
+        return profileId;
     }
 
-    public void setFamilyId(String familyId) {
-        this.familyId = familyId;
+    public void setProfileId(String profileId) {
+        this.profileId = profileId;
     }
 
     public int getDelta() {

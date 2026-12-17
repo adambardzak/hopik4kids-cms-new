@@ -1,66 +1,111 @@
 package cz.hopik4kids.cms.familyapp.service;
 
+import cz.hopik4kids.cms.core.service.MediaService;
 import cz.hopik4kids.cms.familyapp.domain.AppParent;
+import cz.hopik4kids.cms.familyapp.domain.AppProfile;
 import cz.hopik4kids.cms.familyapp.domain.Redemption;
 import cz.hopik4kids.cms.familyapp.domain.RedemptionStatus;
-import cz.hopik4kids.cms.familyapp.repository.AppChildRepository;
+import cz.hopik4kids.cms.familyapp.domain.Workout;
+import cz.hopik4kids.cms.familyapp.domain.WorkoutParticipant;
+import cz.hopik4kids.cms.familyapp.domain.WorkoutPhoto;
 import cz.hopik4kids.cms.familyapp.repository.AppFamilyRepository;
 import cz.hopik4kids.cms.familyapp.repository.AppLoginCodeRepository;
 import cz.hopik4kids.cms.familyapp.repository.AppParentRepository;
+import cz.hopik4kids.cms.familyapp.repository.AppProfileRepository;
 import cz.hopik4kids.cms.familyapp.repository.AppPushTokenRepository;
 import cz.hopik4kids.cms.familyapp.repository.AppSessionRepository;
-import cz.hopik4kids.cms.familyapp.repository.ChallengeProgressRepository;
+import cz.hopik4kids.cms.familyapp.repository.ContentReportRepository;
 import cz.hopik4kids.cms.familyapp.repository.DailyActivityRepository;
-import cz.hopik4kids.cms.familyapp.repository.PointsLedgerRepository;
 import cz.hopik4kids.cms.familyapp.repository.RedemptionRepository;
 import cz.hopik4kids.cms.familyapp.repository.RewardRepository;
+import cz.hopik4kids.cms.familyapp.repository.WorkoutParticipantRepository;
+import cz.hopik4kids.cms.familyapp.repository.WorkoutPhotoRepository;
+import cz.hopik4kids.cms.familyapp.repository.WorkoutRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Removes family-app data (docs/family-app.md §4.6). Used by account deletion and the admin. */
+import java.time.Instant;
+import java.util.List;
+
+/**
+ * Removes family-app data (docs/family-app.md §4.6, docs/app-v2.md §3.6). Used by profile and account deletion
+ * and the admin. The database cascades what hangs on a profile (points ledger, challenge progress, crew
+ * membership, workout participation, reactions, outfit); this class handles what needs rules on top.
+ */
 @Service
 public class FamilyDeletion {
 
     private final AppFamilyRepository families;
     private final AppParentRepository parents;
-    private final AppChildRepository children;
+    private final AppProfileRepository profiles;
     private final AppSessionRepository sessions;
     private final AppPushTokenRepository pushTokens;
     private final AppLoginCodeRepository loginCodes;
-    private final ChallengeProgressRepository progress;
     private final DailyActivityRepository activity;
-    private final PointsLedgerRepository ledger;
     private final RedemptionRepository redemptions;
     private final RewardRepository rewards;
     private final CrewService crews;
+    private final WorkoutRepository workouts;
+    private final WorkoutParticipantRepository participants;
+    private final WorkoutPhotoRepository photos;
+    private final ContentReportRepository reports;
+    private final MediaService media;
 
-    public FamilyDeletion(AppFamilyRepository families, AppParentRepository parents, AppChildRepository children,
+    public FamilyDeletion(AppFamilyRepository families, AppParentRepository parents, AppProfileRepository profiles,
                           AppSessionRepository sessions, AppPushTokenRepository pushTokens,
-                          AppLoginCodeRepository loginCodes, ChallengeProgressRepository progress,
-                          DailyActivityRepository activity, PointsLedgerRepository ledger,
-                          RedemptionRepository redemptions, RewardRepository rewards, CrewService crews) {
+                          AppLoginCodeRepository loginCodes, DailyActivityRepository activity,
+                          RedemptionRepository redemptions, RewardRepository rewards, CrewService crews,
+                          WorkoutRepository workouts, WorkoutParticipantRepository participants,
+                          WorkoutPhotoRepository photos, ContentReportRepository reports, MediaService media) {
         this.families = families;
         this.parents = parents;
-        this.children = children;
+        this.profiles = profiles;
         this.sessions = sessions;
         this.pushTokens = pushTokens;
         this.loginCodes = loginCodes;
-        this.progress = progress;
         this.activity = activity;
-        this.ledger = ledger;
         this.redemptions = redemptions;
         this.rewards = rewards;
         this.crews = crews;
+        this.workouts = workouts;
+        this.participants = participants;
+        this.photos = photos;
+        this.reports = reports;
+        this.media = media;
     }
 
-    /** Parent with sessions, push tokens and pending codes. Returns true if the family was left empty and deleted. */
+    /**
+     * One profile: leaves its crews (ownership passes on), then goes with everything cascading from it. A workout
+     * left without participants is soft-deleted (stays deleted for import dedup). Redemptions stay with the
+     * household. Caller holds the household lock.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void deleteProfile(AppProfile profile) {
+        crews.removeProfile(profile.getId());
+        List<String> workoutIds = participants.findByProfileId(profile.getId()).stream()
+                .map(WorkoutParticipant::getWorkoutId).toList();
+        profiles.delete(profile);
+        profiles.flush();
+        Instant now = Instant.now();
+        for (String id : workoutIds) {
+            if (participants.countByWorkoutId(id) == 0) {
+                workouts.findById(id).filter(w -> w.getDeletedAt() == null).ifPresent(w -> {
+                    w.setDeletedAt(now);
+                    workouts.save(w);
+                });
+            }
+        }
+        workouts.flush();
+    }
+
+    /**
+     * Parent with sessions, push tokens, pending codes, their adult profile, daily activity and the reports they
+     * filed. Returns true if the household was left without a parent and deleted.
+     */
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean deleteParent(AppParent parent) {
-        sessions.deleteByParentId(parent.getId());
-        pushTokens.deleteByParentId(parent.getId());
-        loginCodes.deleteByEmail(parent.getEmail());
-        parents.delete(parent);
+        removeParent(parent);
         parents.flush();
         if (parents.countByFamilyId(parent.getFamilyId()) == 0) {
             deleteFamilyData(parent.getFamilyId());
@@ -69,17 +114,23 @@ public class FamilyDeletion {
         return false;
     }
 
-    /** Whole family: every parent, then crew membership, children, progress, activity, ledger and the family itself. */
+    /** Whole household: every parent, then its profiles, workouts, photos and the rest. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void deleteFamily(String familyId) {
         for (AppParent p : parents.findByFamilyIdOrderByCreatedAtAsc(familyId)) {
-            sessions.deleteByParentId(p.getId());
-            pushTokens.deleteByParentId(p.getId());
-            loginCodes.deleteByEmail(p.getEmail());
-            parents.delete(p);
+            removeParent(p);
         }
         parents.flush();
         deleteFamilyData(familyId);
+    }
+
+    private void removeParent(AppParent parent) {
+        sessions.deleteByParentId(parent.getId());
+        pushTokens.deleteByParentId(parent.getId());
+        loginCodes.deleteByEmail(parent.getEmail());
+        reports.deleteFiledByParent(parent.getId());
+        profiles.findByParentId(parent.getId()).ifPresent(this::deleteProfile);
+        parents.delete(parent); // daily_activity of the parent cascades in the database
     }
 
     /**
@@ -99,6 +150,7 @@ public class FamilyDeletion {
                 });
             }
             r.setFamilyId(null);
+            r.setProfileId(null);
             r.setPickupToken(null);
             r.setPickupTokenHash(null);
             r.setPickupCode(null);
@@ -108,15 +160,26 @@ public class FamilyDeletion {
         redemptions.flush();
     }
 
-    /** Leaves the crew first (ownership passes on, an empty crew is deleted), then the family's data. */
+    /**
+     * Leaves the crews first (ownership passes on, an empty crew is deleted), then workouts with their photos
+     * (files too), reactions and reports, then the profiles with everything hanging on them, and the household.
+     */
     private void deleteFamilyData(String familyId) {
-        crews.removeFamily(familyId);
-        children.deleteByFamilyId(familyId);
-        children.flush();
-        progress.deleteAllByFamilyId(familyId);
-        activity.deleteAllByFamilyId(familyId);
+        List<AppProfile> all = profiles.findByFamilyIdOrderByCreatedAtAscIdAsc(familyId);
+        for (AppProfile p : all) {
+            crews.removeProfile(p.getId());
+        }
+        reports.deleteFiledByFamily(familyId);
+        List<String> workoutIds = workouts.findByFamilyId(familyId).stream().map(Workout::getId).toList();
+        List<String> mediaIds = workoutIds.isEmpty() ? List.of()
+                : photos.findByWorkoutIdIn(workoutIds).stream().map(WorkoutPhoto::getMediaId).toList();
+        workouts.deleteAllByFamilyId(familyId); // participants, photos, reactions, reports cascade
+        workouts.flush();
+        mediaIds.forEach(media::deleteStored);
         anonymiseRedemptions(familyId);
-        ledger.deleteAllByFamilyId(familyId);
+        profiles.deleteAll(all);
+        profiles.flush();
+        activity.deleteAllByFamilyId(familyId);
         families.deleteById(familyId);
         families.flush();
     }

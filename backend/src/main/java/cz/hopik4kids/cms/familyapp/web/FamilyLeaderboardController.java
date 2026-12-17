@@ -10,7 +10,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Instant;
 
-/** {@code GET /app/api/leaderboard?scope=school} or {@code ?scope=crew&crewId=} (docs/family-app.md §4.9). */
+/**
+ * {@code GET /app/api/leaderboard?scope=school&profileId=} or {@code ?scope=crew&crewId=&metric=points|xp}
+ * (docs/family-app.md §4.9, docs/app-v2.md §4).
+ */
 @RestController
 public class FamilyLeaderboardController {
 
@@ -23,7 +26,9 @@ public class FamilyLeaderboardController {
     @GetMapping("/app/api/leaderboard")
     public LeaderboardDto leaderboard(@AuthenticationPrincipal FamilyPrincipal p,
                                       @RequestParam(defaultValue = "school") String scope,
-                                      @RequestParam(required = false) String crewId) {
-        return leaderboard.leaderboard(p.familyId(), scope, crewId, Instant.now());
+                                      @RequestParam(required = false) String crewId,
+                                      @RequestParam(required = false) String metric,
+                                      @RequestParam(required = false) String profileId) {
+        return leaderboard.leaderboard(p, scope, crewId, metric, profileId, Instant.now());
     }
 }

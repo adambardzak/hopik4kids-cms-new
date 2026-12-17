@@ -5,22 +5,22 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.Instant;
 import java.util.List;
 
-/** Crews ("parta", docs/family-app.md §4.11): app shapes and admin "Party". */
+/** Crews ("parta", docs/family-app.md §4.11, members are profiles since docs/app-v2.md): app shapes and admin "Party". */
 public final class CrewDtos {
 
     private CrewDtos() {
     }
 
-    /** Only what crew members may see of each other's children. */
-    public record CrewChild(String nickname, String avatar) {
+    /**
+     * A member profile (docs/app-v2.md §4): only nickname, avatar and kind. {@code isMine} = a profile of my
+     * household; {@code points} challenge points and {@code xpThisMonth} XP this Prague calendar month.
+     */
+    public record CrewMember(String profileId, String nickname, String avatar, String kind,
+                             @JsonProperty("isMine") boolean isMine, @JsonProperty("isOwner") boolean isOwner,
+                             long points, long xpThisMonth) {
     }
 
-    /** {@code points}: challenge points this Prague calendar month (same as the leaderboard). */
-    public record CrewMember(String familyId, @JsonProperty("isMe") boolean isMe,
-                             @JsonProperty("isOwner") boolean isOwner, List<CrewChild> children, long points) {
-    }
-
-    /** Members by points, highest first. */
+    /** Members by points, highest first. {@code isOwner}: the owner profile is in my household. */
     public record Crew(String id, String name, String inviteCode, @JsonProperty("isOwner") boolean isOwner,
                        int memberCount, int maxMembers,
                        List<CrewMember> members) {
@@ -29,20 +29,21 @@ public final class CrewDtos {
     public record CrewPreview(String name, int memberCount, int maxMembers) {
     }
 
-    public record CreateRequest(String name) {
+    public record CreateRequest(String profileId, String name) {
     }
 
-    public record CodeRequest(String code) {
+    public record CodeRequest(String profileId, String code) {
     }
 
     // --- admin ---
 
-    public record AdminCrewRow(String id, String name, String inviteCode, int memberCount, String ownerFamilyId,
-                               Instant createdAt) {
+    public record AdminCrewRow(String id, String name, String inviteCode, int memberCount, String ownerProfileId,
+                               String ownerFamilyId, Instant createdAt) {
     }
 
-    public record AdminCrewMember(String familyId, @JsonProperty("isOwner") boolean isOwner, Instant joinedAt,
-                                  List<CrewChild> children, long points) {
+    public record AdminCrewMember(String profileId, String familyId, String nickname, String avatar, String kind,
+                                  @JsonProperty("isOwner") boolean isOwner, Instant joinedAt, long points,
+                                  long xpThisMonth) {
     }
 
     public record AdminCrewDetail(String id, String name, String inviteCode, Instant createdAt, int maxMembers,
