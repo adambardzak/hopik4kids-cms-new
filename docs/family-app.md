@@ -1,5 +1,10 @@
 # Modul `familyapp` — backend a administrace mobilní aplikace Hopík4Kids
 
+> **Hopík v2:** profily, tréninky, GPS, feed, XP a šatník popisuje [`docs/app-v2.md`](app-v2.md), který tento
+> dokument doplňuje a v těchto bodech mění: body, výzvy, výměny a party patří od migrace V39 **profilu**, ne
+> rodině (rodina = domácnost), `app_child` nahradil `app_profile`, denní součty nesou rodiče (telefon).
+> Kde se dokumenty liší, platí app-v2.md.
+>
 > Zadání modulu, který obsluhuje mobilní aplikaci pro rodiny (repo `../hopik4kids-mobile`).
 > Platí pro něj vše z `AGENTS.md` a `prd.md` (moduly, RBAC, audit, migrace, DTO).
 > **Kontrakt API je definovaný mobilní aplikací:** `hopik4kids-mobile/src/api/client.ts`
