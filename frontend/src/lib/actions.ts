@@ -499,10 +499,10 @@ export async function createSchoolInvoice(
 }
 
 // --- bulk email ---
-export async function fetchBulkRecipients(program: string): Promise<{ ok: boolean; emails: string[] }> {
+export async function fetchBulkRecipients(programs: string[]): Promise<{ ok: boolean; emails: string[] }> {
   try {
     const { getBulkRecipients } = await import("@/lib/admin-data");
-    const res = await getBulkRecipients(program);
+    const res = await getBulkRecipients(programs);
     return { ok: true, emails: res.items };
   } catch {
     return { ok: false, emails: [] };
@@ -510,7 +510,7 @@ export async function fetchBulkRecipients(program: string): Promise<{ ok: boolea
 }
 
 export async function sendBulkEmail(
-  program: string,
+  programs: string[],
   subject: string,
   body: string,
   testTo?: string,
@@ -518,7 +518,7 @@ export async function sendBulkEmail(
   try {
     const result = await api<{ total: number; sent: number; failed: number; started: boolean }>("/admin/api/bulk-email", {
       method: "POST",
-      body: { program, subject, body, testTo: testTo || null },
+      body: { programs, subject, body, testTo: testTo || null },
     });
     return { ok: true, result };
   } catch (e) {

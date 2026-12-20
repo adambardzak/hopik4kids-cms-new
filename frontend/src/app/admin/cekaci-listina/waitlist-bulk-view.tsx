@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Users, Mail, Trash2, Check, X, Send, RefreshCw } from "lucide-react";
 import type { Program, WaitlistEntry } from "@/lib/types";
@@ -93,19 +93,16 @@ function ProgramPicker({
   programs,
   value,
   onChange,
-  allOption,
 }: {
   programs: Program[];
   value: string;
   onChange: (id: string) => void;
-  allOption?: boolean;
 }) {
   return (
     <div className="mb-4 flex flex-col gap-1.5 sm:max-w-xs">
       <Label className="text-xs">Program</Label>
       <Select value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">— vyber program —</option>
-        {allOption && <option value="all">Všichni rodiče (všechny programy)</option>}
         {programs.map((p) => (
           <option key={p.id} value={p.id}>
             {p.name}
@@ -278,28 +275,44 @@ function WaitlistPanel({ programs }: { programs: Program[] }) {
   );
 }
 
+const PROGRAM_GROUPS: { type: Program["type"]; label: string }[] = [
+  { type: "school", label: "Školky a školy" },
+  { type: "club", label: "Kroužky" },
+  { type: "camp", label: "Tábory" },
+];
+
 function BulkEmailPanel({ programs }: { programs: Program[] }) {
   const toast = useToast();
   const confirm = useConfirm();
-  const [program, setProgram] = useState("");
+  const [everyone, setEveryone] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
   const [recipients, setRecipients] = useState<string[]>([]);
-  const [loadedFor, setLoadedFor] = useState("");
+  const [loaded, setLoaded] = useState(false);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [testTo, setTestTo] = useState("");
   const [pending, start] = useTransition();
-  const target = program === "all" ? "" : program;
+  const latest = useRef(0);
+  const target = everyone ? [] : selected;
+  const hasTarget = everyone || selected.length > 0;
+  const schools = programs.filter((p) => p.type === "school");
 
-  function pick(id: string) {
-    setProgram(id);
+  function choose(nextEveryone: boolean, nextSelected: string[]) {
+    setEveryone(nextEveryone);
+    setSelected(nextSelected);
     setRecipients([]);
-    setLoadedFor("");
-    if (!id) return;
-    start(async () => {
-      const res = await fetchBulkRecipients(id === "all" ? "" : id);
+    setLoaded(false);
+    if (!nextEveryone && nextSelected.length === 0) return;
+    const ticket = ++latest.current;
+    fetchBulkRecipients(nextEveryone ? [] : nextSelected).then((res) => {
+      if (ticket !== latest.current) return; // a newer click superseded this one
       setRecipients(res.emails);
-      setLoadedFor(id);
+      setLoaded(true);
     });
+  }
+
+  function toggle(id: string) {
+    choose(false, selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
   }
 
   async function sendTest() {
@@ -323,7 +336,11 @@ function BulkEmailPanel({ programs }: { programs: Program[] }) {
       toast.error("Vyplň předmět i text zprávy.");
       return;
     }
-    const who = program === "all" ? "VŠEM rodičům" : "rodičům tohoto programu";
+    const who = everyone
+      ? "VŠEM rodičům"
+      : selected.length === 1
+        ? "rodičům tohoto programu"
+        : `rodičům ${selected.length} vybraných programů`;
     if (!(await confirm({ message: `Odeslat e-mail ${recipients.length} příjemcům (${who})? Nejde vzít zpět.`, confirmLabel: "Odeslat" }))) return;
     start(async () => {
       const res = await sendBulkEmail(target, subject, body);
@@ -341,17 +358,71 @@ function BulkEmailPanel({ programs }: { programs: Program[] }) {
 
   return (
     <div className="max-w-2xl">
-      <ProgramPicker programs={programs} value={program} onChange={pick} allOption />
+      <Card className="mb-4">
+        <CardContent className="space-y-4 p-5">
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant={everyone ? "default" : "outline"}
+              onClick={() => choose(!everyone, [])}
+            >
+              Všichni rodiče
+            </Button>
+            {schools.length > 0 && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={everyone}
+                onClick={() => choose(false, schools.map((p) => p.id))}
+              >
+                Všechny školky
+              </Button>
+            )}
+            {selected.length > 0 && (
+              <Button type="button" size="sm" variant="ghost" onClick={() => choose(false, [])}>
+                Zrušit výběr
+              </Button>
+            )}
+          </div>
 
-      {!program ? (
+          <div className={everyone ? "pointer-events-none space-y-3 opacity-50" : "space-y-3"}>
+            {PROGRAM_GROUPS.map(({ type, label }) => {
+              const group = programs.filter((p) => p.type === type);
+              if (group.length === 0) return null;
+              return (
+                <fieldset key={type}>
+                  <legend className="mb-1 text-xs font-medium text-[var(--muted-foreground)]">{label}</legend>
+                  <div className="grid gap-1 sm:grid-cols-2">
+                    {group.map((p) => (
+                      <label key={p.id} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-[var(--muted)]">
+                        <input
+                          type="checkbox"
+                          checked={selected.includes(p.id)}
+                          onChange={() => toggle(p.id)}
+                          className="h-4 w-4"
+                        />
+                        {p.name}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
+
+      {!hasTarget ? (
         <p className="text-sm text-[var(--muted-foreground)]">
-          Vyber program, nebo „Všichni rodiče“ — e-mail se odešle rodičům aktivních účastníků (každý adresát dostane e-mail zvlášť a jen jednou).
+          Zaškrtni jednu nebo víc školek či programů, nebo zvol „Všichni rodiče“. E-mail dostanou rodiče aktivních účastníků (každý adresát zvlášť a jen jednou).
         </p>
       ) : (
         <Card>
           <CardContent className="space-y-4 p-5">
             <p className="text-sm text-[var(--muted-foreground)]">
-              {loadedFor === program
+              {loaded
                 ? `${recipients.length} příjemců (rodičů aktivních dětí).`
                 : "Načítám příjemce…"}
             </p>
@@ -391,7 +462,7 @@ function BulkEmailPanel({ programs }: { programs: Program[] }) {
               </Button>
             </div>
 
-            <Button onClick={send} disabled={pending || recipients.length === 0}>
+            <Button onClick={send} disabled={pending || !loaded || recipients.length === 0}>
               <Send className="h-4 w-4" />
               {pending ? "Odesílám…" : `Odeslat ${recipients.length} příjemcům`}
             </Button>

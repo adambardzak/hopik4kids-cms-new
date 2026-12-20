@@ -47,15 +47,19 @@ public class BulkEmailService {
         this.audit = audit;
     }
 
-    /** Recipient emails (distinct parent emails of active registrations); blank program = everyone. */
+    /** Recipient emails (distinct parent emails of active registrations); no programs = everyone. */
     @Transactional(readOnly = true)
-    public List<String> recipients(String programId) {
+    public List<String> recipients(List<String> programIds) {
+        List<String> ids = programIds == null ? List.of()
+                : programIds.stream().filter(i -> i != null && !i.isBlank()).distinct().toList();
         List<String> raw;
-        if (programId == null || programId.isBlank()) {
+        if (ids.isEmpty()) {
             raw = registrations.findAllParentEmails();
         } else {
-            programs.findById(programId).orElseThrow(() -> ApiException.notFound("Program nenalezen"));
-            raw = registrations.findParentEmailsByProgram(programId);
+            for (String id : ids) {
+                programs.findById(id).orElseThrow(() -> ApiException.notFound("Program nenalezen"));
+            }
+            raw = registrations.findParentEmailsByPrograms(ids);
         }
         // The same address can sit on several parent rows, differing only in case/whitespace.
         var unique = new LinkedHashMap<String, String>();
@@ -73,7 +77,7 @@ public class BulkEmailService {
     /**
      * @param testTo when non-null the mail goes only there (a preview), prefixed "TEST – ".
      */
-    public SendResult send(String programId, String subject, String body, String testTo) {
+    public SendResult send(List<String> programIds, String subject, String body, String testTo) {
         if (subject == null || subject.isBlank() || body == null || body.isBlank()) {
             throw ApiException.badRequest("MISSING_CONTENT", "Předmět i text jsou povinné");
         }
@@ -81,12 +85,13 @@ public class BulkEmailService {
             boolean ok = email.send(testTo.trim(), "TEST – " + subject, body);
             return new SendResult(1, ok ? 1 : 0, ok ? 0 : 1, false);
         }
-        List<String> emails = recipients(programId);
+        List<String> emails = recipients(programIds);
+        boolean everyone = programIds == null || programIds.stream().allMatch(i -> i == null || i.isBlank());
         if (emails.isEmpty()) {
             throw ApiException.badRequest("NO_RECIPIENTS", "Žádní příjemci");
         }
-        audit.record("bulk-email", programId == null || programId.isBlank() ? "All" : "Program",
-                programId == null || programId.isBlank() ? "all" : programId,
+        audit.record("bulk-email", everyone ? "All" : "Program",
+                everyone ? "all" : String.join(",", programIds),
                 "{\"total\":" + emails.size() + "}");
         worker.submit(() -> {
             int sent = 0, failed = 0;

@@ -87,7 +87,7 @@ public interface RegistrationRepository extends JpaRepository<Registration, Stri
     @Query("""
             select r from Registration r
             join fetch r.child c
-            where r.program.id = :programId
+            where r.program.id in :programIds
               and r.status = cz.hopik4kids.cms.registrations.domain.RegistrationStatus.ACTIVE
             order by c.fullName
             """)
@@ -100,16 +100,16 @@ public interface RegistrationRepository extends JpaRepository<Registration, Stri
 
     List<Registration> findByProgramId(String programId);
 
-    /** Distinct parent emails of active registrations in a program (for bulk email, prd §6A.3). */
+    /** Distinct parent emails of active registrations in the given programs (for bulk email, prd §6A.3). */
     @Query("""
             select distinct pa.email from Registration r
             join r.child c
             join c.parent pa
-            where r.program.id = :programId
+            where r.program.id in :programIds
               and r.status = cz.hopik4kids.cms.registrations.domain.RegistrationStatus.ACTIVE
               and pa.email is not null
             """)
-    List<String> findParentEmailsByProgram(@Param("programId") String programId);
+    List<String> findParentEmailsByPrograms(@Param("programIds") java.util.Collection<String> programIds);
 
     /** Distinct parent emails of all active registrations (bulk email to everyone). */
     @Query("""

@@ -20,7 +20,7 @@ export function BulkEmailDialog({ programId, programName, triggerClassName }: { 
 
   useEffect(() => {
     if (open && recipients === null) {
-      fetchBulkRecipients(programId).then((r) => setRecipients(r.emails));
+      fetchBulkRecipients([programId]).then((r) => setRecipients(r.emails));
     }
     if (!open) {
       setResult(null);
@@ -32,7 +32,7 @@ export function BulkEmailDialog({ programId, programName, triggerClassName }: { 
     setError(null);
     setResult(null);
     start(async () => {
-      const res = await sendBulkEmail(programId, subject, body);
+      const res = await sendBulkEmail([programId], subject, body);
       if (!res.ok) {
         setError(res.error ?? "Odeslání selhalo");
         return;

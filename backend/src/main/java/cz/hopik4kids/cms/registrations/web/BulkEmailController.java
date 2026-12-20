@@ -3,6 +3,7 @@ package cz.hopik4kids.cms.registrations.web;
 import cz.hopik4kids.cms.kernel.web.PageResponse;
 import cz.hopik4kids.cms.registrations.service.BulkEmailService;
 import jakarta.validation.constraints.NotBlank;
+import java.util.List;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -23,17 +24,18 @@ public class BulkEmailController {
         this.service = service;
     }
 
-    /** Preview recipients (distinct parent emails) for a program. */
+    /** Preview recipients (distinct parent emails) for the given programs; none = everyone. */
     @GetMapping("/recipients")
-    public PageResponse<String> recipients(@RequestParam(required = false) String program) {
+    public PageResponse<String> recipients(@RequestParam(required = false) List<String> program) {
         return PageResponse.ofAll(service.recipients(program));
     }
 
-    public record SendRequest(String program, @NotBlank String subject, @NotBlank String body, String testTo) {
+    /** {@code programs} empty/missing = every parent with an active registration. */
+    public record SendRequest(List<String> programs, @NotBlank String subject, @NotBlank String body, String testTo) {
     }
 
     @PostMapping
     public BulkEmailService.SendResult send(@RequestBody SendRequest req) {
-        return service.send(req.program(), req.subject(), req.body(), req.testTo());
+        return service.send(req.programs(), req.subject(), req.body(), req.testTo());
     }
 }

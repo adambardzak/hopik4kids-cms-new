@@ -243,8 +243,10 @@ export function aresLookup(ico: string) {
 }
 
 // --- bulk email ---
-export function getBulkRecipients(program: string) {
-  return api<PageResponse<string>>(`/admin/api/bulk-email/recipients?program=${encodeURIComponent(program)}`);
+/** Empty list = every parent with an active registration. */
+export function getBulkRecipients(programs: string[]) {
+  const qs = programs.map((p) => `program=${encodeURIComponent(p)}`).join("&");
+  return api<PageResponse<string>>(`/admin/api/bulk-email/recipients${qs ? `?${qs}` : ""}`);
 }
 
 // --- waitlist ---
