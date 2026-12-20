@@ -55,3 +55,19 @@ sudo certbot --nginx -d api.hopik4kids.cz
 ## Owneři (první přihlášení)
 
 Vytvořeni v DB. Hesla změnit po prvním loginu.
+
+## Test prostředí (větev `test`)
+
+Nové funkce se vyvíjejí ve větvi `test` a na produkci (`main`) jdou až po schválení.
+
+| Část | Kam | URL |
+|------|-----|-----|
+| Backend (test) | stejný VPS, vlastní kontejnery + prázdná DB | `https://test-api.hopik4kids.cz` |
+| Admin (test) | Vercel preview větve `test` | adresa z Vercelu |
+| E-maily | Mailpit (nic neodchází ven) | `ssh -L 8025:127.0.0.1:18097 deploy@46.62.209.17` → http://localhost:8025 |
+
+- Compose: `docker-compose.test.yml` (projekt `hopik-cms-test`, porty 18096/18097, vlastní volumes).
+- Kód: `~/hopik-cms-test` (clone, větev `test`). Secrets: `~/hopik-cms-test/.env` (NENÍ v gitu, vzor `deploy/env.test.example`).
+- Deploy testu: `cd ~/hopik-cms-test && git pull && docker compose -f docker-compose.test.yml up -d --build`.
+- DNS: `test-api.hopik4kids.cz. A 46.62.209.17`, pak nginx site z `deploy/nginx-test-api.hopik4kids.cz.conf` + `certbot --nginx -d test-api.hopik4kids.cz`.
+- Vercel: pro Preview větve `test` nastavit `BACKEND_URL = https://test-api.hopik4kids.cz`.
