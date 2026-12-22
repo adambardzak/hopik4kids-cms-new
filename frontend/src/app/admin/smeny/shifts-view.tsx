@@ -2,12 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
-import { CalendarPlus, Check, X, Clock, MapPin, Users2, Video } from "lucide-react";
+import { CalendarPlus, Check, X, Clock, MapPin, Users2, Video, MessageSquare, Send } from "lucide-react";
 import type { ShiftSlot } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { signupShift, cancelShift, approveShift, rejectShift } from "@/lib/actions";
+import { signupShift, cancelShift, approveShift, rejectShift, addShiftNote, deleteShiftNote } from "@/lib/actions";
+import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/page-header";
 import { useToast } from "@/components/ui/toast";
 import { useConfirm } from "@/components/ui/confirm";
@@ -40,17 +41,93 @@ function statusBadge(status?: string | null) {
   return null;
 }
 
+/** PR → trainers notes of one lesson. Everyone on the shift reads them; PR/owner/admin write. */
+function ShiftNotes({ slot, canNote }: { slot: ShiftSlot; canNote: boolean }) {
+  const router = useRouter();
+  const toast = useToast();
+  const [text, setText] = useState("");
+  const [pending, start] = useTransition();
+
+  if (slot.notes.length === 0 && !canNote) return null;
+
+  function add() {
+    if (!text.trim()) return;
+    start(async () => {
+      const res = await addShiftNote(slot.programId, slot.date, text.trim());
+      if (!res.ok) {
+        toast.error(res.error ?? "Poznámku se nepodařilo uložit");
+        return;
+      }
+      setText("");
+      router.refresh();
+    });
+  }
+
+  function remove(id: string) {
+    start(async () => {
+      const res = await deleteShiftNote(id);
+      if (!res.ok) toast.error(res.error ?? "Poznámku se nepodařilo smazat");
+      else router.refresh();
+    });
+  }
+
+  return (
+    <div className="mt-3 space-y-1.5 border-t border-[var(--border)] pt-3">
+      {slot.notes.length > 0 && (
+        <p className="flex items-center gap-1.5 text-xs font-medium text-[var(--muted-foreground)]">
+          <MessageSquare className="h-3.5 w-3.5" /> Vzkazy pro trenéry
+        </p>
+      )}
+      {slot.notes.map((n) => (
+        <div key={n.id} className="flex items-start justify-between gap-2 rounded-md bg-[var(--muted)] px-2.5 py-1.5 text-sm">
+          <span>
+            <span className="font-medium">{n.authorName}:</span> {n.text}
+          </span>
+          {(n.mine || canNote) && (
+            <button
+              title="Smazat vzkaz"
+              disabled={pending}
+              onClick={() => remove(n.id)}
+              className="shrink-0 rounded p-0.5 text-[var(--muted-foreground)] hover:text-[var(--destructive)]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+      ))}
+      {canNote && (
+        <div className="flex gap-1.5">
+          <Input
+            value={text}
+            maxLength={1000}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && add()}
+            placeholder="Vzkaz trenérům, např. natočte děti, jak běží proti kameře"
+            className="h-8 text-sm"
+          />
+          <Button type="button" size="sm" variant="outline" disabled={pending || !text.trim()} onClick={add} title="Přidat vzkaz">
+            <Send className="h-4 w-4" />
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function ShiftsView({
   open,
   mine,
   canApprove,
   filming = false,
+  canNote = false,
 }: {
   open: ShiftSlot[];
   mine: ShiftSlot[];
   canApprove: boolean;
   /** Current user is the PR manager: signs up to film lessons (no trainer slot, no approval). */
   filming?: boolean;
+  /** May write notes for the trainers (PR, owner, admin). */
+  canNote?: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -270,6 +347,8 @@ export function ShiftsView({
                           ))}
                         </div>
                       )}
+
+                      <ShiftNotes slot={s} canNote={canNote} />
 
                       <div className="mt-3">
                         {s.mySignupId ? (

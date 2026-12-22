@@ -1,5 +1,6 @@
 import { api } from "./api";
 import type {
+  LessonProgram,
   Article,
   AttendanceRow,
   AttendanceStats,
@@ -330,4 +331,9 @@ export function listWorkReports(period: string) {
 // --- media consents (PR manager) ---
 export function listMediaConsents() {
   return api<PageResponse<MediaConsentGroup>>("/admin/api/media-consents");
+}
+
+// --- lesson records ---
+export function listLessonPrograms() {
+  return api<PageResponse<LessonProgram>>("/admin/api/lesson-logs/programs");
 }

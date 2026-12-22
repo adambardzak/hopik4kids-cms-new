@@ -6,7 +6,12 @@ import type {
   AdminChallengeInput,
   AdminRewardInput,
   AdminSponsorInput,
+  ChildHistory,
+  LessonDetail,
+  LessonSummary,
   PickupRow,
+  PrPlanItem,
+  PrPlanShift,
   SchoolContractInput,
   WardrobeItemInput,
   WaitlistEntry,
@@ -711,5 +716,113 @@ export async function backfillWorkLogsFromShifts(): Promise<{ ok: boolean; creat
     return { ok: true, created: r.created };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Chyba" };
+  }
+}
+
+// --- PR notes on shifts ---
+export async function addShiftNote(programId: string, date: string, text: string): Promise<ActionResult> {
+  return run(() => api(`/admin/api/shifts/notes`, { method: "POST", body: { programId, date, text } }), "/admin/smeny");
+}
+
+export async function deleteShiftNote(noteId: string): Promise<ActionResult> {
+  return run(() => api(`/admin/api/shifts/notes/${noteId}`, { method: "DELETE" }), "/admin/smeny");
+}
+
+// --- PR week planner ---
+export async function fetchPrPlan(from: string, to: string) {
+  try {
+    const plan = await api<{ items: PrPlanItem[]; shifts: PrPlanShift[] }>(`/admin/api/pr-plan?from=${from}&to=${to}`);
+    return { ok: true as const, ...plan };
+  } catch (e) {
+    if (isRedirect(e)) throw e;
+    return { ok: false as const, items: [] as PrPlanItem[], shifts: [] as PrPlanShift[] };
+  }
+}
+
+export interface PrItemInput {
+  date?: string;
+  title?: string;
+  note?: string;
+  color?: string;
+  done?: boolean;
+}
+
+export async function createPrItem(body: PrItemInput): Promise<ActionResult> {
+  return run(() => api(`/admin/api/pr-plan`, { method: "POST", body }));
+}
+
+export async function updatePrItem(id: string, body: PrItemInput): Promise<ActionResult> {
+  return run(() => api(`/admin/api/pr-plan/${id}`, { method: "PUT", body }));
+}
+
+export async function deletePrItem(id: string): Promise<ActionResult> {
+  return run(() => api(`/admin/api/pr-plan/${id}`, { method: "DELETE" }));
+}
+
+// --- lesson records + notes about children ---
+export async function fetchLessons(program: string) {
+  try {
+    const res = await api<{ items: LessonSummary[] }>(`/admin/api/lesson-logs/lessons?program=${encodeURIComponent(program)}`);
+    return { ok: true as const, items: res.items };
+  } catch (e) {
+    if (isRedirect(e)) throw e;
+    return { ok: false as const, items: [] as LessonSummary[] };
+  }
+}
+
+export async function fetchLesson(program: string, date: string) {
+  try {
+    const lesson = await api<LessonDetail>(`/admin/api/lesson-logs?program=${encodeURIComponent(program)}&date=${date}`);
+    return { ok: true as const, lesson };
+  } catch (e) {
+    if (isRedirect(e)) throw e;
+    return { ok: false as const, lesson: null };
+  }
+}
+
+export async function saveLessonLog(
+  program: string,
+  date: string,
+  body: { topic: string; summary: string; worked: string; notWorked: string },
+): Promise<ActionResult> {
+  return run(() =>
+    api(`/admin/api/lesson-logs?program=${encodeURIComponent(program)}&date=${date}`, { method: "PUT", body }),
+  );
+}
+
+export async function fetchChildHistory(childId: string) {
+  try {
+    const history = await api<ChildHistory>(`/admin/api/lesson-logs/children/${childId}`);
+    return { ok: true as const, history };
+  } catch (e) {
+    if (isRedirect(e)) throw e;
+    return { ok: false as const, history: null };
+  }
+}
+
+export async function addChildNote(body: {
+  childId: string;
+  programId?: string;
+  date?: string;
+  category: string;
+  text: string;
+}): Promise<ActionResult> {
+  return run(() => api(`/admin/api/lesson-logs/notes`, { method: "POST", body }));
+}
+
+export async function deleteChildNote(noteId: string): Promise<ActionResult> {
+  return run(() => api(`/admin/api/lesson-logs/notes/${noteId}`, { method: "DELETE" }));
+}
+
+export async function toggleChildStar(childId: string, program: string, date: string) {
+  try {
+    const res = await api<{ star: boolean }>(`/admin/api/lesson-logs/star`, {
+      method: "POST",
+      body: { childId, program, date },
+    });
+    return { ok: true as const, star: res.star };
+  } catch (e) {
+    if (isRedirect(e)) throw e;
+    return { ok: false as const, star: false, error: e instanceof ApiRequestError ? e.message : "Neočekávaná chyba" };
   }
 }

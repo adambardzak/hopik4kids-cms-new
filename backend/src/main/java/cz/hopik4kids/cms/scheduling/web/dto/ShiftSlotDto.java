@@ -20,8 +20,12 @@ public record ShiftSlotDto(
         int pendingCount,
         String mySignupId,
         String myStatus,
-        List<ShiftSignupTrainerDto> signups
+        List<ShiftSignupTrainerDto> signups,
+        List<ShiftNoteDto> notes
 ) {
+    /** A message from PR to the trainers of this lesson ("film the kids running towards the camera"). */
+    public record ShiftNoteDto(String id, String text, String authorName, java.time.Instant createdAt, boolean mine) {}
+
     /** {@code kind} = TRAINER (regular shift) or FILMING (PR manager comes to film). */
     public record ShiftSignupTrainerDto(String signupId, String trainerId, String trainerName, String status,
                                         String kind) {}

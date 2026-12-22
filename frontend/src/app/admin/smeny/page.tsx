@@ -31,7 +31,7 @@ export default async function SmenyPage() {
             : "Přihlas se na volné hodiny. Admin přihlášení schvaluje."
         }
       />
-      <ShiftsView open={open} mine={mine} canApprove={canApprove} filming={filming} />
+      <ShiftsView open={open} mine={mine} canApprove={canApprove} filming={filming} canNote={canApprove || filming} />
     </div>
   );
 }

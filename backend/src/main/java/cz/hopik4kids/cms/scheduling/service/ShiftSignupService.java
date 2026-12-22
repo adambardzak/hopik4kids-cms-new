@@ -46,12 +46,14 @@ public class ShiftSignupService {
     private final AuditService audit;
     private final LessonOverrideRepository overrides;
     private final WorkLogService workLogs;
+    private final ShiftNoteService notes;
 
     public ShiftSignupService(ShiftSignupRepository signups, ProgramRepository programs,
                               UserRepository users, ScheduleService schedule, AuditService audit,
                               LessonOverrideRepository overrides,
-                              WorkLogService workLogs) {
+                              WorkLogService workLogs, ShiftNoteService notes) {
         this.workLogs = workLogs;
+        this.notes = notes;
         this.signups = signups;
         this.programs = programs;
         this.users = users;
@@ -81,6 +83,7 @@ public class ShiftSignupService {
             byKey.computeIfAbsent(key(s.getProgramId(), s.getLessonDate()), k -> new ArrayList<>()).add(s);
         }
         Map<String, String> trainerNames = new HashMap<>();
+        Map<String, List<ShiftSlotDto.ShiftNoteDto>> noteMap = notes.inRange(from, to);
 
         List<ShiftSlotDto> slots = new ArrayList<>();
         for (Program p : programs.findInternallyVisibleWithLocation()) {
@@ -115,7 +118,8 @@ public class ShiftSignupService {
                         p.getId(), p.getName(), p.getType().name().toLowerCase(), date,
                         startStr, endStr,
                         p.getLocation() == null ? null : p.getLocation().getName(),
-                        p.getTrainersNeeded(), approved, pending, mySignupId, myStatus, people));
+                        p.getTrainersNeeded(), approved, pending, mySignupId, myStatus, people,
+                        noteMap.getOrDefault(key(p.getId(), date), List.of())));
             }
         }
 
@@ -183,7 +187,8 @@ public class ShiftSignupService {
             slots.add(new ShiftSlotDto(
                     slotKey, name, type, o.getDate(),
                     startStr, endStr, locationName,
-                    trainersNeeded, approved, pending, mySignupId, myStatus, people));
+                    trainersNeeded, approved, pending, mySignupId, myStatus, people,
+                    noteMap.getOrDefault(key(slotKey, o.getDate()), List.of())));
         }
         slots.sort(Comparator.comparing(ShiftSlotDto::date)
                 .thenComparing(s -> s.startTime() == null ? "" : s.startTime()));

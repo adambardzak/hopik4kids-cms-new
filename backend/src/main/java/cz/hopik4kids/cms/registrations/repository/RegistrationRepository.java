@@ -87,7 +87,7 @@ public interface RegistrationRepository extends JpaRepository<Registration, Stri
     @Query("""
             select r from Registration r
             join fetch r.child c
-            where r.program.id in :programIds
+            where r.program.id = :programId
               and r.status = cz.hopik4kids.cms.registrations.domain.RegistrationStatus.ACTIVE
             order by c.fullName
             """)
@@ -120,6 +120,23 @@ public interface RegistrationRepository extends JpaRepository<Registration, Stri
               and pa.email is not null
             """)
     List<String> findAllParentEmails();
+
+    /** Active registrations of one child with the child fetched (name lookup for the child's record). */
+    @Query("""
+            select r from Registration r join fetch r.child c
+            where c.id = :childId
+              and r.status = cz.hopik4kids.cms.registrations.domain.RegistrationStatus.ACTIVE
+            """)
+    List<Registration> findActiveWithChildByChild(@Param("childId") String childId);
+
+    /** Whether the child has an active registration in any of the given programs (trainer-scoped access). */
+    @Query("""
+            select count(r) > 0 from Registration r
+            where r.child.id = :childId and r.program.id in :programIds
+              and r.status = cz.hopik4kids.cms.registrations.domain.RegistrationStatus.ACTIVE
+            """)
+    boolean existsActiveChildInPrograms(@Param("childId") String childId,
+                                        @Param("programIds") java.util.Collection<String> programIds);
 
     /** All active registrations with child+parent+program fetched (marketing/retention analysis). */
     @Query("""

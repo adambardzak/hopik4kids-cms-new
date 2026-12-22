@@ -1,6 +1,7 @@
 package cz.hopik4kids.cms.scheduling.web;
 
 import cz.hopik4kids.cms.kernel.web.PageResponse;
+import cz.hopik4kids.cms.scheduling.service.ShiftNoteService;
 import cz.hopik4kids.cms.scheduling.service.ShiftSignupService;
 import cz.hopik4kids.cms.scheduling.web.dto.ShiftSlotDto;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -25,9 +26,11 @@ import java.util.List;
 public class ShiftSignupController {
 
     private final ShiftSignupService service;
+    private final ShiftNoteService noteService;
 
-    public ShiftSignupController(ShiftSignupService service) {
+    public ShiftSignupController(ShiftSignupService service, ShiftNoteService noteService) {
         this.service = service;
+        this.noteService = noteService;
     }
 
     /** All lesson occurrences in the range (with occupancy + my own status). */
@@ -62,6 +65,24 @@ public class ShiftSignupController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void cancel(@PathVariable String signupId) {
         service.cancel(signupId);
+    }
+
+    // --- PR notes for trainers ---
+
+    public record NoteRequest(String programId, LocalDate date, String text) {}
+
+    @PostMapping("/notes")
+    @PreAuthorize("hasAnyRole('OWNER','ADMIN','PR')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void addNote(@RequestBody NoteRequest req) {
+        noteService.add(req.programId(), req.date(), req.text());
+    }
+
+    @DeleteMapping("/notes/{noteId}")
+    @PreAuthorize("hasAnyRole('OWNER','ADMIN','PR')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteNote(@PathVariable String noteId) {
+        noteService.delete(noteId);
     }
 
     // --- admin approval ---

@@ -77,6 +77,16 @@ export interface ShiftSlot {
   mySignupId?: string | null;
   myStatus?: string | null;
   signups: ShiftSignupTrainer[];
+  notes: ShiftNote[];
+}
+
+/** A message from PR to the trainers of a lesson. */
+export interface ShiftNote {
+  id: string;
+  text: string;
+  authorName: string;
+  createdAt: string;
+  mine: boolean;
 }
 
 export interface DocumentItem {
@@ -929,4 +939,84 @@ export interface BankMatch {
   invoiceNumber?: string | null;
   invoiceAmount?: number | null;
   invoiceAlreadyPaid: boolean;
+}
+
+// --- PR week planner ---
+export type PrColor = "blue" | "yellow" | "red" | "green" | "purple" | "orange" | "pink" | "gray";
+
+export interface PrPlanItem {
+  id: string;
+  date: string;
+  title: string;
+  note?: string | null;
+  color: PrColor;
+  done: boolean;
+  authorName?: string | null;
+}
+
+/** A lesson a PR manager committed to film (from the shifts). */
+export interface PrPlanShift {
+  date: string;
+  startTime?: string | null;
+  endTime?: string | null;
+  programName: string;
+  locationName?: string | null;
+  personName: string;
+}
+
+// --- lesson records + notes about children ---
+export interface LessonProgram {
+  id: string;
+  name: string;
+  type: string;
+}
+
+export interface LessonSummary {
+  date: string;
+  hasLog: boolean;
+  topic?: string | null;
+  stars: number;
+  notes: number;
+}
+
+export interface LessonChild {
+  childId: string;
+  name: string;
+  star: boolean;
+  noteCount: number;
+  starTotal: number;
+}
+
+export interface LessonDetail {
+  programId: string;
+  programName: string;
+  date: string;
+  topic?: string | null;
+  summary?: string | null;
+  worked?: string | null;
+  notWorked?: string | null;
+  authorName?: string | null;
+  updatedAt?: string | null;
+  children: LessonChild[];
+}
+
+export type ChildNoteCategory = "STRENGTH" | "WEAKNESS" | "INTEREST" | "BEHAVIOR" | "OTHER";
+
+export interface ChildNoteItem {
+  id: string;
+  kind: string;
+  category?: ChildNoteCategory | null;
+  text?: string | null;
+  authorName?: string | null;
+  programName?: string | null;
+  lessonDate?: string | null;
+  createdAt: string;
+  mine: boolean;
+}
+
+export interface ChildHistory {
+  childId: string;
+  name: string;
+  starTotal: number;
+  notes: ChildNoteItem[];
 }
