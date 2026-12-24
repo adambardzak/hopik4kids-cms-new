@@ -44,7 +44,7 @@ export default async function RozvrhPage({
     <div className="flex min-h-0 flex-1 flex-col">
       <PageHeader
         title="Rozvrh"
-        description="Týdenní přehled lekcí. Prázdná okna = volné termíny, které můžete nabídnout školce."
+        description="Týdenní přehled lekcí. Kliknutím na prázdné místo v kalendáři přidáš akci."
       />
       <div className="min-h-0 flex-1">
         <ScheduleView
