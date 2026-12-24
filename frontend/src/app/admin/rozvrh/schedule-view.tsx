@@ -522,20 +522,19 @@ export function ScheduleView({
 }
 
 function Legend() {
+  const items = [
+    { dot: "bg-blue-500", label: "Kroužek" },
+    { dot: "bg-violet-500", label: "Škola" },
+    { dot: "bg-teal-500", label: "Skrytý z webu", hint: "Probíhá, ale na webu není (např. školka se přihlásila sama)" },
+    { dot: "bg-red-500", label: "Plno" },
+  ];
   return (
-    <div className="hidden items-center gap-3 text-xs text-[var(--muted-foreground)] md:flex">
-      <span className="flex items-center gap-1">
-        <span className="h-2.5 w-2.5 rounded-sm bg-blue-500" /> Kroužek
-      </span>
-      <span className="flex items-center gap-1">
-        <span className="h-2.5 w-2.5 rounded-sm bg-violet-500" /> Škola
-      </span>
-      <span className="flex items-center gap-1" title="Probíhá, ale na webu není (např. školka se přihlásila sama)">
-        <span className="h-2.5 w-2.5 rounded-sm bg-teal-500" /> Skrytý z webu
-      </span>
-      <span className="flex items-center gap-1">
-        <span className="h-2.5 w-2.5 rounded-sm bg-red-500" /> Plno
-      </span>
+    <div className="hidden items-center gap-4 text-xs text-[var(--muted-foreground)] xl:flex">
+      {items.map((i) => (
+        <span key={i.label} className="flex items-center gap-1.5 whitespace-nowrap" title={i.hint}>
+          <span className={`h-2.5 w-2.5 shrink-0 rounded-sm ${i.dot}`} /> {i.label}
+        </span>
+      ))}
     </div>
   );
 }
