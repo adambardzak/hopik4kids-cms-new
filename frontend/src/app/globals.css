@@ -9,20 +9,33 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-canvas: var(--canvas);
+  --color-primary-soft: var(--primary-soft);
+  --color-sun: var(--sun);
+  --font-sans: var(--font-figtree), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-figtree), system-ui, sans-serif;
   --radius: 0.625rem;
 }
 
 :root {
+  /* Surfaces: canvas is the page, background is what sits on it (cards, sidebar, inputs). */
+  --canvas: #f4f5f9;
   --background: #ffffff;
-  --foreground: #0a0a0a;
-  --primary: #1A2B47;
+  --foreground: #161b2b;
+  --muted: #eef0f6;
+  --muted-foreground: #5d667e;
+  --border: #e2e5ee;
+  /* Brand: a tenant overrides --primary (and --accent) only; the soft tint is derived from it. */
+  --primary: #3347d6;
   --primary-foreground: #ffffff;
-  --accent: #1A2B47;
-  --accent-fg: #ffffff;
-  --muted: #f4f4f5;
-  --muted-foreground: #71717a;
-  --border: #e4e4e7;
+  --accent: var(--primary);
+  --accent-fg: var(--primary-foreground);
+  --primary-soft: color-mix(in srgb, var(--primary) 9%, var(--background));
+  --sun: #f5b82e;
   --destructive: #dc2626;
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --shadow-card: 0 1px 2px rgb(22 27 43 / 0.05);
   color-scheme: light;
 
   /* Semantic status colors (light) */
@@ -51,16 +64,20 @@
 }
 
 .dark {
-  --background: #0b0f19;
-  --foreground: #e5e7eb;
-  --primary: #3b6fb8;
+  --canvas: #0c1019;
+  --background: #151b29;
+  --foreground: #e8ebf4;
+  --muted: #1e2535;
+  --muted-foreground: #98a2b8;
+  --border: #2a3246;
+  --primary: #5b6cf0;
   --primary-foreground: #ffffff;
-  --accent: #2a4066;
-  --accent-fg: #ffffff;
-  --muted: #1c2333;
-  --muted-foreground: #9aa4b2;
-  --border: #2a3244;
+  --accent: var(--primary);
+  --accent-fg: var(--primary-foreground);
+  --primary-soft: color-mix(in srgb, var(--primary) 16%, var(--background));
+  --sun: #f5b82e;
   --destructive: #ef4444;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35);
   color-scheme: dark;
 
   /* Semantic status colors (dark) — brighter text, translucent backgrounds */
@@ -92,9 +109,19 @@
 }
 
 body {
-  background: var(--background);
+  background: var(--canvas);
   color: var(--foreground);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-sans);
+  font-feature-settings: "tnum" 1, "cv11" 1;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Page titles and big numbers: the one place with a distinct voice. */
+.font-display {
+  font-family: var(--font-bricolage), var(--font-figtree), system-ui, sans-serif;
+  letter-spacing: -0.015em;
+  /* Display optical size: the more characterful cut of Bricolage. */
+  font-variation-settings: "opsz" 60, "wdth" 100;
 }
 
 /* Semantic status utilities — theme-aware via CSS vars (readable in dark mode) */
@@ -181,35 +208,6 @@ textarea,
   to { opacity: 1; transform: translateY(0); }
 }
 .h4k-fade-in { animation: h4k-content-in 200ms ease; }
-
-/*
- * Active sidebar item: concave ("inverted radius") corners on the right edge, so the
- * accent pill flows smoothly into the accent gutter/content ring instead of a hard 90°.
- * The pseudo-elements sit just above/below the pill on its right edge and carve a
- * background-colored quarter-circle out of the accent, producing the inward curve.
- */
-.h4k-nav-active {
-  position: relative;
-}
-.h4k-nav-active::before,
-.h4k-nav-active::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  width: 8px;
-  height: 8px;
-  pointer-events: none;
-}
-/* upper concave corner: accent field with a background-colored circle carving the inward curve */
-.h4k-nav-active::before {
-  top: -8px;
-  background: radial-gradient(circle 8px at left top, transparent 8px, var(--accent) 8px);
-}
-/* lower concave corner */
-.h4k-nav-active::after {
-  bottom: -8px;
-  background: radial-gradient(circle 8px at left bottom, transparent 8px, var(--accent) 8px);
-}
 
 /* Loading skeleton shimmer */
 @keyframes h4k-skeleton-pulse {

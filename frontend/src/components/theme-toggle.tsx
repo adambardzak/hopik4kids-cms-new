@@ -28,10 +28,10 @@ export function ThemeToggle({ iconOnly = false }: { iconOnly?: boolean }) {
     return (
       <button
         onClick={toggle}
-        className="flex w-full items-center justify-center rounded-md p-2 hover:bg-[var(--muted)]"
+        className="flex items-center justify-center rounded-md p-2 text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)]"
         aria-label={dark ? "Světlý režim" : "Tmavý režim"}
       >
-        {dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+        {dark ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
       </button>
     );
   }

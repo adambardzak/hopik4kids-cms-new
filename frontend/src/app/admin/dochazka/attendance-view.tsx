@@ -230,7 +230,7 @@ export function AttendanceView({ programs }: { programs: Program[] }) {
             </div>
           )}
           {/* Sticky so the live "present" counter and Save stay visible while scrolling the roster. */}
-          <div className="sticky top-0 z-10 -mx-1 flex flex-col gap-2 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+          <div className="sticky top-0 z-10 -mx-1 flex flex-col gap-2 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--background)] px-3 py-2 shadow-[var(--shadow-card)] sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
               <span
                 className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-base font-bold tabular-nums text-white"
@@ -253,7 +253,46 @@ export function AttendanceView({ programs }: { programs: Program[] }) {
             </div>
           </div>
 
-          <div className="rounded-lg border border-[var(--border)] bg-[var(--background)]">
+          {/* Phone: one card per child with big tap targets (trainers mark attendance standing in a gym). */}
+          <div className="space-y-2 md:hidden">
+            {rows.map((r) => {
+              const cur = draft[r.childId]?.status ?? null;
+              return (
+                <div key={r.childId} className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--background)] p-3 shadow-[var(--shadow-card)]">
+                  <p className="mb-2 font-semibold">{r.childName}</p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {(Object.keys(STATUS_META) as AttendanceStatus[]).map((s) => {
+                      const meta = STATUS_META[s];
+                      const Icon = meta.icon;
+                      const isActive = cur === s;
+                      return (
+                        <button
+                          key={s}
+                          onClick={() => setStatus(r.childId, s)}
+                          aria-pressed={isActive}
+                          style={isActive ? meta.activeStyle : undefined}
+                          className={`flex h-12 flex-col items-center justify-center gap-0.5 rounded-[var(--radius-control)] border text-[11px] font-semibold transition-colors ${
+                            isActive ? meta.active : "border-[var(--border)] text-[var(--muted-foreground)] active:bg-[var(--muted)]"
+                          }`}
+                        >
+                          <Icon className="h-4 w-4" />
+                          {meta.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <Input
+                    className="mt-2 h-9"
+                    placeholder="Poznámka"
+                    value={draft[r.childId]?.note ?? ""}
+                    onChange={(e) => setNote(r.childId, e.target.value)}
+                  />
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--background)] md:block">
             <Table>
               <TableHeader>
                 <TableRow>

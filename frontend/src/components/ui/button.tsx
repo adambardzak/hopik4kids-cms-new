@@ -4,14 +4,15 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-control)] text-sm font-semibold transition-[background-color,box-shadow,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)] active:translate-y-px disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
-        default: "bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90",
+        default: "bg-[var(--primary)] text-[var(--primary-foreground)] shadow-sm hover:brightness-110",
+        soft: "bg-[var(--primary-soft)] text-[var(--primary)] hover:brightness-95",
         destructive: "bg-[var(--destructive)] text-white hover:opacity-90",
         success: "bg-[var(--success-solid)] text-white hover:brightness-95",
-        outline: "border border-[var(--border)] bg-transparent hover:bg-[var(--muted)]",
+        outline: "border border-[var(--border)] bg-[var(--background)] shadow-sm hover:bg-[var(--muted)]",
         ghost: "hover:bg-[var(--muted)]",
       },
       size: {

@@ -45,7 +45,8 @@ async function getRegistration(): Promise<ServiceWorkerRegistration | null> {
  * Verifies an actual server-registered subscription (not just Notification.permission),
  * so a silently-failed subscribe can be retried instead of falsely showing "enabled".
  */
-export function NotificationToggle() {
+/** {@code quiet}: hide the "not available / blocked" explanations (compact placements such as the sidebar). */
+export function NotificationToggle({ quiet = false }: { quiet?: boolean } = {}) {
   const [state, setState] = useState<State>("loading");
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -148,6 +149,7 @@ export function NotificationToggle() {
   if (state === "loading") return null;
 
   if (state === "unsupported") {
+    if (quiet) return null;
     return (
       <p className="mb-2 flex items-start gap-1.5 text-xs text-[var(--muted-foreground)]">
         <BellOff className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -167,6 +169,7 @@ export function NotificationToggle() {
   }
 
   if (state === "denied") {
+    if (quiet) return null;
     return (
       <p className="mb-2 flex items-start gap-1.5 text-xs text-[var(--muted-foreground)]">
         <BellOff className="mt-0.5 h-3.5 w-3.5 shrink-0" />

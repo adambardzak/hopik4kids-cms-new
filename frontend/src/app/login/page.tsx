@@ -49,11 +49,11 @@ function LoginForm() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[var(--muted)] p-4">
+    <div className="flex min-h-screen items-center justify-center bg-[var(--canvas)] p-4">
       <Card className="w-full max-w-sm">
         <CardHeader>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.svg" alt="Hopík4Kids" className="mb-2 h-12 w-auto" />
+          <img src="/logo.svg" alt="Hopík4Kids" className="mb-3 h-14 w-auto self-start" />
           <CardTitle>Přihlášení do administrace</CardTitle>
         </CardHeader>
         <CardContent>

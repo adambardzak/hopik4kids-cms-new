@@ -227,7 +227,7 @@ export default async function DashboardPage() {
                 ) : (
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-2xl font-bold text-warning">{czk(stats.unpaidAmount)}</p>
+                      <p className="font-display text-3xl font-bold text-warning">{czk(stats.unpaidAmount)}</p>
                       <p className="text-sm text-[var(--muted-foreground)]">
                         {stats.unpaidCount}× čeká na platbu
                       </p>
@@ -368,7 +368,7 @@ function Metric({
         </span>
         <span className="text-sm font-medium text-[var(--muted-foreground)]">{label}</span>
       </div>
-      <p className={`text-2xl font-bold tabular-nums ${t.value}`}>{value}</p>
+      <p className={`font-display text-3xl font-bold tabular-nums ${t.value}`}>{value}</p>
       {progress != null && (
         <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--muted)]">
           <div className={`h-full rounded-full ${t.bar}`} style={{ width: `${Math.min(100, progress)}%` }} />

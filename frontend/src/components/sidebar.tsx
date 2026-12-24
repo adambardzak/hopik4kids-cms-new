@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, LayoutDashboard, Users2, CalendarDays, CalendarClock, ClipboardCheck, FileText, TrendingUp, BookOpen, CalendarPlus, MapPin, Newspaper, ClipboardList, Menu, X, Hourglass, Clock, Receipt, ArrowLeftRight, CalendarRange, FileEdit, Settings, Mail, Camera, Smartphone, Trophy, House, Gift, Handshake, QrCode, School, UsersRound, Activity, Flag, Shirt, type LucideIcon } from "lucide-react";
+import { LogOut, LayoutDashboard, Users2, CalendarDays, CalendarClock, ClipboardCheck, FileText, TrendingUp, BookOpen, CalendarPlus, MapPin, Newspaper, ClipboardList, Menu, X, Hourglass, Clock, Receipt, ArrowLeftRight, CalendarRange, FileEdit, Settings, Mail, Camera, Smartphone, Trophy, House, Gift, Handshake, QrCode, School, UsersRound, Activity, Flag, Shirt, NotebookPen, Clapperboard, type LucideIcon } from "lucide-react";
 import type { IconKey, NavModule } from "@/lib/nav";
 import { activeItemHref, moduleForPath } from "@/lib/nav";
 import type { Session } from "@/lib/types";
@@ -47,6 +47,8 @@ const ICONS: Record<IconKey, LucideIcon> = {
   workouts: Activity,
   reports: Flag,
   wardrobe: Shirt,
+  lessonlog: NotebookPen,
+  prplan: Clapperboard,
 };
 
 const ROLE_LABELS: Record<string, string> = {
@@ -84,45 +86,13 @@ export function Sidebar({ modules, session }: { modules: NavModule[]; session: S
     router.refresh();
   }
 
-  // Desktop: compact module list (module pages become tabs at the top of the page).
-  const nav = (
-    <nav className="flex flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden py-2 pl-2">
-      {modules.map((m) => {
-        // The dashboard is a plain link; other modules link to their first page.
-        const target = m.items[0]?.href ?? "/admin";
-        const Icon = ICONS[m.icon];
-        const active = activeModule?.id === m.id;
-        const label = m.title ?? m.items[0]?.label ?? "";
-        return (
-          <Tooltip key={m.id} label={label} side="right">
-            <Link
-              href={target}
-              aria-label={label}
-              className={cn(
-                "flex items-center justify-center py-2.5 pl-3 pr-3 text-sm font-medium transition-colors",
-              active
-                ? "h4k-nav-active rounded-l-lg rounded-r-none" // full-bleed right so it meets the accent gutter
-                : "mr-2 rounded-lg hover:bg-[var(--muted)]",
-              )}
-              style={active ? { background: "var(--accent)", color: "var(--accent-fg)", marginRight: "-2px" } : undefined}
-            >
-              <Icon className="h-5 w-5 shrink-0" />
-            </Link>
-          </Tooltip>
-        );
-      })}
-    </nav>
-  );
-
-  // Mobile drawer: full flat list grouped by module (no tabs — everything is one tap here).
-  const mobileNav = (
-    <nav className="flex flex-1 flex-col gap-3 overflow-y-auto overflow-x-hidden px-3 py-2">
+  // One grouped list for desktop and the mobile drawer: every page is one click away.
+  const navList = (
+    <nav className="flex flex-1 flex-col gap-5 overflow-y-auto overflow-x-hidden px-3 py-2">
       {modules.map((m) => (
-        <div key={m.id} className="flex flex-col gap-1">
+        <div key={m.id} className="flex flex-col gap-0.5">
           {m.title && (
-            <p className="px-3 pb-1 pt-1 text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
-              {m.title}
-            </p>
+            <p className="px-3 pb-1 text-xs font-semibold text-[var(--muted-foreground)]">{m.title}</p>
           )}
           {m.items.map((item) => {
             const active = item.href === activeItemHref(m.items, pathname);
@@ -131,13 +101,16 @@ export function Sidebar({ modules, session }: { modules: NavModule[]; session: S
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors",
-                  active ? "" : "hover:bg-[var(--muted)]",
+                  "relative flex items-center gap-3 rounded-[var(--radius-control)] px-3 py-2 text-sm transition-colors",
+                  active
+                    ? "bg-[var(--primary-soft)] font-semibold text-[var(--primary)]"
+                    : "font-medium text-[var(--foreground)]/80 hover:bg-[var(--muted)] hover:text-[var(--foreground)]",
                 )}
-                style={active ? { background: "var(--accent)", color: "var(--accent-fg)" } : undefined}
               >
-                <Icon className="h-4 w-4" />
+                {active && <span className="absolute -left-3 top-2 bottom-2 w-1 rounded-r-full bg-[var(--primary)]" />}
+                <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={active ? 2.25 : 1.9} />
                 {item.label}
               </Link>
             );
@@ -147,48 +120,47 @@ export function Sidebar({ modules, session }: { modules: NavModule[]; session: S
     </nav>
   );
 
-  const footer = (
-    <div className="flex flex-col items-center gap-1 border-t border-[var(--border)] p-2">
-      <ThemeToggle iconOnly />
-      <Tooltip label="Odhlásit se" side="right">
-        <button
-          onClick={logout}
-          aria-label="Odhlásit se"
-          className="flex w-full items-center justify-center rounded-md p-2 hover:bg-[var(--muted)]"
-        >
-          <LogOut className="h-5 w-5" />
-        </button>
-      </Tooltip>
-    </div>
-  );
+  const initials = (session.name ?? session.email)
+    .split(/[\s@.]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
 
-  const mobileFooter = (
-    <div className="border-t border-[var(--border)] p-4">
-      <div className="mb-2">
-        <p className="truncate text-sm font-medium">{session.name ?? session.email}</p>
-        <p className="text-xs text-[var(--muted-foreground)]">{ROLE_LABELS[session.role] ?? session.role}</p>
+  const account = (
+    <div className="border-t border-[var(--border)] p-3">
+      <div className="flex items-center gap-3 rounded-[var(--radius-control)] px-2 py-1.5">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--primary-soft)] text-sm font-bold text-[var(--primary)]">
+          {initials}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold">{session.name ?? session.email}</p>
+          <p className="text-xs text-[var(--muted-foreground)]">{ROLE_LABELS[session.role] ?? session.role}</p>
+        </div>
+        <ThemeToggle iconOnly />
+        <Tooltip label="Odhlásit se" side="top">
+          <button
+            onClick={logout}
+            aria-label="Odhlásit se"
+            className="rounded-md p-2 text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)]"
+          >
+            <LogOut className="h-[18px] w-[18px]" />
+          </button>
+        </Tooltip>
       </div>
-      {(session.role === "owner" || session.role === "admin") && <NotificationToggle />}
-      <ThemeToggle />
-      <Button variant="outline" size="sm" className="w-full" onClick={logout}>
-        <LogOut className="h-4 w-4" />
-        Odhlásit se
-      </Button>
+      {(session.role === "owner" || session.role === "admin") && (
+        <div className="mt-1 px-2">
+          <NotificationToggle quiet />
+        </div>
+      )}
     </div>
   );
 
   const brand = (
-    <div className="flex items-center justify-center py-6">
+    <div className="flex items-center gap-2.5 px-5 py-5">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/logo.svg" alt="Hopík4Kids" className="h-9 w-auto shrink-0" />
-    </div>
-  );
-
-  const mobileBrand = (
-    <div className="flex items-center gap-2.5 p-6">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/logo.svg" alt="Hopík4Kids" className="h-9 w-auto" />
-      <span className="text-lg font-bold">Hopík4Kids</span>
+      <img src="/logo.svg" alt="" className="h-8 w-auto shrink-0" />
+      <span className="font-display text-lg font-bold">Hopík4Kids</span>
     </div>
   );
 
@@ -211,15 +183,15 @@ export function Sidebar({ modules, session }: { modules: NavModule[]; session: S
           <Menu className="h-5 w-5" />
         </button>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo.svg" alt="Hopík4Kids" className="h-7 w-auto" />
-        <span className="font-bold">Hopík4Kids</span>
+        <img src="/logo.svg" alt="" className="h-7 w-auto" />
+        <span className="font-display font-bold">Hopík4Kids</span>
       </div>
 
-      {/* Desktop sidebar: fixed icon rail; labels shown as tooltips on hover. */}
-      <aside className="hidden h-full w-16 shrink-0 flex-col overflow-hidden bg-[var(--background)] md:flex">
+      {/* Desktop sidebar: all pages, grouped by module. */}
+      <aside className="hidden h-full w-64 shrink-0 flex-col overflow-hidden border-r border-[var(--border)] bg-[var(--background)] md:flex">
         {brand}
-        {nav}
-        {footer}
+        {navList}
+        {account}
       </aside>
 
       {/* Mobile drawer + overlay */}
@@ -239,7 +211,7 @@ export function Sidebar({ modules, session }: { modules: NavModule[]; session: S
             }}
           >
             <div className="flex items-center justify-between pr-2">
-              {mobileBrand}
+              {brand}
               <button
                 onClick={() => setOpen(false)}
                 className="rounded-md p-2 hover:bg-[var(--muted)]"
@@ -248,8 +220,8 @@ export function Sidebar({ modules, session }: { modules: NavModule[]; session: S
                 <X className="h-5 w-5" />
               </button>
             </div>
-            {mobileNav}
-            {mobileFooter}
+            {navList}
+            {account}
           </aside>
         </div>
       )}

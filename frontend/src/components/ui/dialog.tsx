@@ -23,7 +23,7 @@ const DialogContent = React.forwardRef<
         data-slot="dialog-content"
         onClick={(e) => e.stopPropagation()}
         className={cn(
-          "relative z-50 my-auto w-full max-w-lg rounded-lg border border-[var(--border)] bg-[var(--background)] p-5 shadow-lg sm:p-6",
+          "relative z-50 my-auto w-full max-w-lg rounded-2xl border border-[var(--border)] bg-[var(--background)] p-5 shadow-2xl sm:p-6",
           className,
         )}
         {...props}

@@ -12,8 +12,8 @@ const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttributes<HT
       <select
         ref={ref}
         className={cn(
-          "h-10 w-full appearance-none rounded-md border border-[var(--border)] bg-transparent pl-3 pr-9 text-sm",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-50",
+          "h-10 w-full appearance-none rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--background)] pl-3 pr-9 text-sm shadow-sm",
+          "focus-visible:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]/25 disabled:cursor-not-allowed disabled:opacity-50",
           className,
         )}
         {...props}
