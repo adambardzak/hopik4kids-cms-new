@@ -186,7 +186,7 @@ function ItemDialog({ initial, onClose }: { initial: FormState; onClose: () => v
             <Input id="w-name" maxLength={60} value={f.name} onChange={(e) => set("name", e.target.value)} />
           </div>
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={f.active} onChange={(e) => set("active", e.target.checked)} />
+            <Input type="checkbox" checked={f.active} onChange={(e) => set("active", e.target.checked)} />
             Nabízet v aplikaci
           </label>
           {error && <p className="text-sm text-[var(--destructive)]">{error}</p>}

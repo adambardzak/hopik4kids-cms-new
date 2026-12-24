@@ -173,7 +173,7 @@ export function NotificationToggle({ quiet = false }: { quiet?: boolean } = {}) 
     return (
       <p className="mb-2 flex items-start gap-1.5 text-xs text-[var(--muted-foreground)]">
         <BellOff className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-        <span>Notifikace jsou blokované. Povol je v nastavení telefonu → aplikace → Hopík4Kids → Oznámení.</span>
+        <span>Notifikace jsou blokované. Povol je v nastavení telefonu u aplikace Hopík4Kids, v části Oznámení.</span>
       </p>
     );
   }

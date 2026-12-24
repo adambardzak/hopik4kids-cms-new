@@ -28,6 +28,7 @@ import {
 import { useToast } from "@/components/ui/toast";
 import { useConfirm } from "@/components/ui/confirm";
 import { EmptyState } from "@/components/page-header";
+import { Textarea } from "@/components/ui/textarea";
 
 const WAITLIST_STATUS: Record<
   WaitlistEntry["status"],
@@ -397,7 +398,7 @@ function BulkEmailPanel({ programs }: { programs: Program[] }) {
                   <div className="grid gap-1 sm:grid-cols-2">
                     {group.map((p) => (
                       <label key={p.id} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-[var(--muted)]">
-                        <input
+                        <Input
                           type="checkbox"
                           checked={selected.includes(p.id)}
                           onChange={() => toggle(p.id)}
@@ -438,12 +439,12 @@ function BulkEmailPanel({ programs }: { programs: Program[] }) {
 
             <div>
               <Label>Text zprávy</Label>
-              <textarea
+              <Textarea
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
                 rows={8}
                 placeholder="Dobrý den, …"
-                className="w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm"
+               
               />
             </div>
 

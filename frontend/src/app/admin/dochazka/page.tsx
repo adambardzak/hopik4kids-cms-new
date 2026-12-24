@@ -21,7 +21,7 @@ export default async function DochazkaPage() {
         <EmptyState
           message={
             isTrainer
-              ? "Nemáš přiřazené žádné kroužky. Požádej administrátora, aby tě přiřadil ke tvým programům (Nastavení → Programy → přiřadit trenéra)."
+              ? "Nemáš přiřazené žádné kroužky. Požádej administrátora, aby tě přiřadil ke tvým programům (v Nastavení otevři Programy a přiřaď trenéra)."
               : "Zatím žádné kroužky. Přidej program typu kroužek nebo cvičení ve škole."
           }
         />

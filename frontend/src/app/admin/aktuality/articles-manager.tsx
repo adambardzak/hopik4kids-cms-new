@@ -23,6 +23,8 @@ import { deleteArticle, saveArticle } from "@/lib/actions";
 import { RichTextEditor } from "@/components/rich-text-editor";
 import { useToast } from "@/components/ui/toast";
 import { useConfirm } from "@/components/ui/confirm";
+import { Textarea } from "@/components/ui/textarea";
+import { FileInput } from "@/components/ui/file-input";
 
 function slugify(s: string): string {
   return s
@@ -197,7 +199,7 @@ export function ArticlesManager({
             </div>
             <div className="flex flex-col gap-1.5">
               <Label>Perex</Label>
-              <textarea
+              <Textarea
                 className="min-h-20 rounded-md border border-[var(--border)] bg-transparent px-3 py-2 text-sm"
                 value={form.excerpt ?? ""}
                 onChange={(e) => setForm((f) => ({ ...f, excerpt: e.target.value }))}
@@ -216,11 +218,12 @@ export function ArticlesManager({
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={form.coverUrl} alt="" className="mb-2 h-32 w-auto rounded-md object-cover" />
               )}
-              <input
-                type="file"
+              <FileInput
                 accept="image/*"
-                onChange={(e) => e.target.files?.[0] && uploadCover(e.target.files[0])}
-                className="text-sm"
+                label={form.coverUrl ? "Vyměnit obrázek" : "Nahrát obrázek"}
+                fileName={null}
+                disabled={uploading}
+                onFile={(f) => f && uploadCover(f)}
               />
               {uploading && <p className="text-xs text-[var(--muted-foreground)]">Nahrávám…</p>}
             </div>

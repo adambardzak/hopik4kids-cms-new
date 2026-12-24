@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { fetchBulkRecipients, sendBulkEmail } from "@/lib/actions";
+import { Textarea } from "@/components/ui/textarea";
 
 /** Dialog to email all parents of a program's active participants (prd §6A.3). */
 export function BulkEmailDialog({ programId, programName, triggerClassName }: { programId: string; programName: string; triggerClassName?: string }) {
@@ -66,7 +67,7 @@ export function BulkEmailDialog({ programId, programName, triggerClassName }: { 
           </div>
           <div className="flex flex-col gap-1.5">
             <Label>Text</Label>
-            <textarea
+            <Textarea
               className="min-h-32 rounded-md border border-[var(--border)] bg-transparent px-3 py-2 text-sm"
               value={body}
               onChange={(e) => setBody(e.target.value)}

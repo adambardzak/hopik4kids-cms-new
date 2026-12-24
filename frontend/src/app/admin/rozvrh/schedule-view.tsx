@@ -767,7 +767,7 @@ function OneOffDialog({
             />
           </div>
           <label className="flex items-center gap-2 text-sm">
-            <input
+            <Input
               type="checkbox"
               checked={adminOnly}
               onChange={(e) => setAdminOnly(e.target.checked)}

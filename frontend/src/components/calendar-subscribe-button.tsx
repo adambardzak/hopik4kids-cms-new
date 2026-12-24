@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarPlus, Copy, Check, ExternalLink } from "lucide-react";
+import { CalendarPlus, ChevronRight, Copy, Check, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
@@ -111,8 +111,8 @@ export function CalendarSubscribeButton() {
 
                 <div className="rounded-md border border-[var(--border)] p-3 text-xs text-[var(--muted-foreground)]">
                   <p className="mb-1 font-medium text-[var(--foreground)]">Ruční přidání:</p>
-                  <p>• iPhone: Nastavení → Kalendář → Účty → Přidat účet → Jiný → Přidat odběr kalendáře → vlož odkaz</p>
-                  <p>• Google Kalendář: Nastavení → Přidat kalendář → Z adresy URL → vlož odkaz</p>
+                  <Steps label="iPhone" steps={["Nastavení", "Kalendář", "Účty", "Přidat účet", "Jiný", "Přidat odběr kalendáře", "vlož odkaz"]} />
+                  <Steps label="Google Kalendář" steps={["Nastavení", "Přidat kalendář", "Z adresy URL", "vlož odkaz"]} />
                 </div>
               </>
             ) : (
@@ -122,5 +122,20 @@ export function CalendarSubscribeButton() {
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+/** A menu path ("Nastavení, Kalendář, …") with chevron icons between the steps. */
+function Steps({ label, steps }: { label: string; steps: string[] }) {
+  return (
+    <p className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
+      <span className="font-medium text-[var(--foreground)]">{label}:</span>
+      {steps.map((st, i) => (
+        <span key={st} className="inline-flex items-center gap-1">
+          {i > 0 && <ChevronRight className="h-3 w-3 shrink-0" />}
+          {st}
+        </span>
+      ))}
+    </p>
   );
 }

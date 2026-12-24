@@ -13,12 +13,12 @@ import { EmptyState } from "@/components/page-header";
 import { useToast } from "@/components/ui/toast";
 import { useConfirm } from "@/components/ui/confirm";
 
-const WEEKDAYS = ["Ne", "Po", "Út", "St", "Čt", "Pá", "So"];
-
-function fmtDate(iso: string) {
+const WEEKDAYS_LONG = ["Neděle", "Pondělí", "Úterý", "Středa", "Čtvrtek", "Pátek", "Sobota"];
+const longDay = (iso: string) => WEEKDAYS_LONG[new Date(iso + "T00:00:00").getDay()];
+const shortDate = (iso: string) => {
   const d = new Date(iso + "T00:00:00");
-  return `${WEEKDAYS[d.getDay()]} ${d.getDate()}. ${d.getMonth() + 1}.`;
-}
+  return `${d.getDate()}. ${d.getMonth() + 1}.`;
+};
 
 /** Slot length in hours from "HH:MM" start/end; 1 h when the end is unknown. */
 function slotHours(s: ShiftSlot): number {
@@ -46,6 +46,7 @@ function ShiftNotes({ slot, canNote }: { slot: ShiftSlot; canNote: boolean }) {
   const router = useRouter();
   const toast = useToast();
   const [text, setText] = useState("");
+  const [composing, setComposing] = useState(false);
   const [pending, start] = useTransition();
 
   if (slot.notes.length === 0 && !canNote) return null;
@@ -59,6 +60,7 @@ function ShiftNotes({ slot, canNote }: { slot: ShiftSlot; canNote: boolean }) {
         return;
       }
       setText("");
+      setComposing(false);
       router.refresh();
     });
   }
@@ -72,44 +74,51 @@ function ShiftNotes({ slot, canNote }: { slot: ShiftSlot; canNote: boolean }) {
   }
 
   return (
-    <div className="mt-3 space-y-1.5 border-t border-[var(--border)] pt-3">
-      {slot.notes.length > 0 && (
-        <p className="flex items-center gap-1.5 text-xs font-medium text-[var(--muted-foreground)]">
-          <MessageSquare className="h-3.5 w-3.5" /> Vzkazy pro trenéry
-        </p>
-      )}
+    <div className="mt-3 space-y-2 border-t border-[var(--border)] pt-3">
       {slot.notes.map((n) => (
-        <div key={n.id} className="flex items-start justify-between gap-2 rounded-md bg-[var(--muted)] px-2.5 py-1.5 text-sm">
-          <span>
-            <span className="font-medium">{n.authorName}:</span> {n.text}
+        <div key={n.id} className="flex items-start justify-between gap-2 rounded-[var(--radius-control)] bg-[var(--muted)] px-3 py-2 text-sm">
+          <span className="flex items-start gap-2">
+            <MessageSquare className="mt-0.5 h-4 w-4 shrink-0 text-[var(--muted-foreground)]" />
+            <span>
+              <span className="font-semibold">{n.authorName}:</span> {n.text}
+            </span>
           </span>
           {(n.mine || canNote) && (
             <button
               title="Smazat vzkaz"
+              aria-label="Smazat vzkaz"
               disabled={pending}
               onClick={() => remove(n.id)}
-              className="shrink-0 rounded p-0.5 text-[var(--muted-foreground)] hover:text-[var(--destructive)]"
+              className="shrink-0 rounded p-1 text-[var(--muted-foreground)] hover:text-[var(--destructive)]"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="h-4 w-4" />
             </button>
           )}
         </div>
       ))}
-      {canNote && (
-        <div className="flex gap-1.5">
-          <Input
-            value={text}
-            maxLength={1000}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && add()}
-            placeholder="Vzkaz trenérům, např. natočte děti, jak běží proti kameře"
-            className="h-8 text-sm"
-          />
-          <Button type="button" size="sm" variant="outline" disabled={pending || !text.trim()} onClick={add} title="Přidat vzkaz">
-            <Send className="h-4 w-4" />
+      {canNote &&
+        (composing ? (
+          <div className="flex gap-2">
+            <Input
+              autoFocus
+              value={text}
+              maxLength={1000}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && add()}
+              placeholder="Např. natočte děti, jak běží proti kameře"
+            />
+            <Button type="button" onClick={add} disabled={pending || !text.trim()}>
+              <Send className="h-4 w-4" /> Odeslat
+            </Button>
+            <Button type="button" variant="ghost" onClick={() => setComposing(false)} aria-label="Zrušit">
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+        ) : (
+          <Button type="button" variant="ghost" size="sm" onClick={() => setComposing(true)}>
+            <MessageSquare className="h-4 w-4" /> Vzkaz trenérům
           </Button>
-        </div>
-      )}
+        ))}
     </div>
   );
 }
@@ -235,89 +244,118 @@ export function ShiftsView({
           message={tab === "open" ? "Žádné hodiny v příštích 6 týdnech." : "Zatím nejsi přihlášený/á na žádnou hodinu."}
         />
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-8">
           {byDate.map(([date, daySlots]) => (
-            <div key={date}>
-              <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
-                {fmtDate(date)}
+            <section key={date} className="md:grid md:grid-cols-[9rem_1fr] md:gap-6">
+              <h3 className="mb-3 md:sticky md:top-0 md:mb-0 md:self-start md:pt-3">
+                <span className="block text-sm font-medium text-[var(--muted-foreground)]">{longDay(date)}</span>
+                <span className="font-display text-2xl font-bold tabular-nums">{shortDate(date)}</span>
               </h3>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="space-y-3">
                 {daySlots.map((s) => {
                   const key = `${s.programId}|${s.date}`;
                   const full = !filming && s.approvedCount >= s.trainersNeeded;
                   const filmers = s.signups.filter((p) => p.kind === "FILMING" && p.status === "APPROVED");
                   const busy = busyKey === key || (s.mySignupId ? busyKey === s.mySignupId : false);
                   return (
-                    <div key={key} className="rounded-lg border border-[var(--border)] bg-[var(--background)] p-4">
-                      <div className="mb-1 flex items-start justify-between gap-2">
-                        <p className="font-medium leading-tight">{s.programName}</p>
-                        {statusBadge(s.myStatus)}
-                      </div>
-                      <div className="space-y-1 text-sm text-[var(--muted-foreground)]">
-                        {s.startTime && (
-                          <p className="flex items-center gap-1.5">
-                            <Clock className="h-3.5 w-3.5" />
-                            {s.startTime}
-                            {s.endTime ? `–${s.endTime}` : ""}
-                          </p>
-                        )}
-                        {s.locationName && (
-                          <p className="flex items-center gap-1.5">
-                            <MapPin className="h-3.5 w-3.5" />
-                            {s.locationName}
-                          </p>
-                        )}
-                        <p className="flex items-center gap-1.5">
-                          <Users2 className="h-3.5 w-3.5" />
-                          {s.approvedCount}/{s.trainersNeeded} trenérů
-                          {s.pendingCount > 0 && ` (+${s.pendingCount} čeká)`}
-                        </p>
-                        {filmers.length > 0 && (
-                          <p className="flex items-center gap-1.5 font-medium text-info">
-                            <Video className="h-3.5 w-3.5" />
-                            Natáčí: {filmers.map((p) => p.trainerName).join(", ")}
-                          </p>
-                        )}
+                    <div key={key} className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--background)] p-4 shadow-[var(--shadow-card)]">
+                      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-6">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-base font-semibold leading-tight">{s.programName}</p>
+                            {statusBadge(s.myStatus)}
+                          </div>
+                          <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[var(--muted-foreground)]">
+                            {s.startTime && (
+                              <span className="flex items-center gap-1.5 tabular-nums">
+                                <Clock className="h-3.5 w-3.5" />
+                                {s.startTime}
+                                {s.endTime ? `–${s.endTime}` : ""}
+                              </span>
+                            )}
+                            {s.locationName && (
+                              <span className="flex items-center gap-1.5">
+                                <MapPin className="h-3.5 w-3.5" />
+                                {s.locationName}
+                              </span>
+                            )}
+                            <span className="flex items-center gap-1.5">
+                              <Users2 className="h-3.5 w-3.5" />
+                              {s.approvedCount}/{s.trainersNeeded} trenérů
+                              {s.pendingCount > 0 && ` (+${s.pendingCount} čeká)`}
+                            </span>
+                            {filmers.length > 0 && (
+                              <span className="flex items-center gap-1.5 font-medium text-info">
+                                <Video className="h-3.5 w-3.5" />
+                                Natáčí: {filmers.map((p) => p.trainerName).join(", ")}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <div className="shrink-0 md:w-48">
+                          {s.mySignupId ? (
+                            <Button
+                              variant="outline"
+                              className="w-full"
+                              disabled={busy}
+                              onClick={() => act(s.mySignupId!, () => cancelShift(s.mySignupId!))}
+                            >
+                              {filming ? "Zrušit natáčení" : "Zrušit přihlášení"}
+                            </Button>
+                          ) : (
+                            <Button
+                              className="w-full"
+                              disabled={busy || full}
+                              onClick={() => act(key, () => signupShift(s.programId, s.date))}
+                            >
+                              {filming ? <Video className="h-4 w-4" /> : <CalendarPlus className="h-4 w-4" />}
+                              {filming ? "Přijdu natáčet" : full ? "Obsazeno" : "Přihlásit se"}
+                            </Button>
+                          )}
+                        </div>
                       </div>
 
-                      {/* Signed-up trainers (visible to admins for approval) */}
+                      {/* Signed-up trainers (admins approve here) */}
                       {canApprove && s.signups.length > 0 && (
-                        <div className="mt-3 space-y-1.5 border-t border-[var(--border)] pt-3">
+                        <div className="mt-3 flex flex-wrap gap-2 border-t border-[var(--border)] pt-3">
                           {s.signups.map((p) => (
-                            <div key={p.signupId} className="flex items-center justify-between gap-2 text-sm">
+                            <div key={p.signupId} className="flex items-center gap-1.5 rounded-full border border-[var(--border)] py-1 pl-3 pr-1.5 text-sm">
                               <span className="flex items-center gap-1.5">
                                 {p.trainerName}
                                 {p.kind === "FILMING" && <Video className="h-3.5 w-3.5 text-info" aria-label="natáčení" />}
-                                {p.status === "APPROVED" && <Check className="h-3.5 w-3.5 text-[var(--success,green)]" />}
+                                {p.status === "PENDING" && <span className="text-xs text-warning">čeká</span>}
                               </span>
                               {p.status === "APPROVED" && (
                                 <button
                                   title="Zrušit potvrzení"
+                                  aria-label={`Zrušit ${p.trainerName} tuto hodinu`}
                                   disabled={isPending}
                                   onClick={async () => {
                                     if (!(await confirm({ message: `Zrušit ${p.trainerName} tuto hodinu? Odstraní se i z výkazů.`, danger: true, confirmLabel: "Zrušit hodinu" }))) return;
                                     act(p.signupId, () => cancelShift(p.signupId));
                                   }}
-                                  className="rounded p-1 text-[var(--destructive)] hover:bg-[var(--muted)]"
+                                  className="rounded-full p-1 text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--destructive)]"
                                 >
                                   <X className="h-4 w-4" />
                                 </button>
                               )}
                               {p.status === "PENDING" && (
-                                <span className="flex gap-1">
+                                <span className="flex">
                                   <button
                                     title="Schválit"
+                                    aria-label={`Schválit ${p.trainerName}`}
                                     disabled={isPending}
                                     onClick={() => act(p.signupId, () => approveShift(p.signupId))}
-                                    className="rounded p-1 text-[var(--success,green)] hover:bg-[var(--muted)]"
+                                    className="rounded-full p-1 text-success hover:bg-[var(--muted)]"
                                   >
                                     <Check className="h-4 w-4" />
                                   </button>
                                   <button
                                     title="Zamítnout"
+                                    aria-label={`Zamítnout ${p.trainerName}`}
                                     disabled={isPending}
                                     onClick={() => act(p.signupId, () => rejectShift(p.signupId))}
-                                    className="rounded p-1 text-[var(--destructive)] hover:bg-[var(--muted)]"
+                                    className="rounded-full p-1 text-[var(--destructive)] hover:bg-[var(--muted)]"
                                   >
                                     <X className="h-4 w-4" />
                                   </button>
@@ -328,54 +366,29 @@ export function ShiftsView({
                         </div>
                       )}
 
-                      {/* Co-trainers on this shift (read-only, visible to trainers so they know
-                          who they're working with — not just the count). */}
+                      {/* Co-trainers (read-only) so a trainer knows who they work with. */}
                       {!canApprove && s.signups.some((p) => p.kind !== "FILMING") && (
-                        <div className="mt-3 space-y-1 border-t border-[var(--border)] pt-3">
-                          <p className="text-xs font-medium text-[var(--muted-foreground)]">
-                            {filming ? "Trenéři:" : "Jde s tebou:"}
-                          </p>
+                        <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--border)] pt-3 text-sm">
+                          <span className="text-[var(--muted-foreground)]">{filming ? "Trenéři:" : "Jde s tebou:"}</span>
                           {s.signups.filter((p) => p.kind !== "FILMING").map((p) => (
-                            <div key={p.signupId} className="flex items-center gap-1.5 text-sm">
+                            <span key={p.signupId} className="inline-flex items-center gap-1">
                               {p.trainerName}
                               {p.status === "APPROVED" ? (
-                                <Check className="h-3.5 w-3.5 text-[var(--success,green)]" />
+                                <Check className="h-3.5 w-3.5 text-success" />
                               ) : (
                                 <span className="text-xs text-[var(--muted-foreground)]">(čeká na schválení)</span>
                               )}
-                            </div>
+                            </span>
                           ))}
-                        </div>
+                        </p>
                       )}
 
                       <ShiftNotes slot={s} canNote={canNote} />
-
-                      <div className="mt-3">
-                        {s.mySignupId ? (
-                          <Button
-                            variant="outline"
-                            className="w-full"
-                            disabled={busy}
-                            onClick={() => act(s.mySignupId!, () => cancelShift(s.mySignupId!))}
-                          >
-                            {filming ? "Zrušit natáčení" : "Zrušit přihlášení"}
-                          </Button>
-                        ) : (
-                          <Button
-                            className="w-full"
-                            disabled={busy || full}
-                            onClick={() => act(key, () => signupShift(s.programId, s.date))}
-                          >
-                            {filming ? <Video className="h-4 w-4" /> : <CalendarPlus className="h-4 w-4" />}
-                            {filming ? "Přijdu natáčet" : full ? "Obsazeno" : "Přihlásit se"}
-                          </Button>
-                        )}
-                      </div>
                     </div>
                   );
                 })}
               </div>
-            </div>
+            </section>
           ))}
         </div>
       )}

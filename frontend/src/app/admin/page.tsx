@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertTriangle, TrendingUp, Users, CalendarDays, Wallet, Plus, ShieldAlert, Clock, MapPin, ClipboardCheck, ClipboardList } from "lucide-react";
+import { ArrowRight, AlertTriangle, TrendingUp, Users, CalendarDays, Wallet, Plus, ShieldAlert, Clock, MapPin, ClipboardCheck, ClipboardList } from "lucide-react";
 import { getSession } from "@/lib/session";
 import { getDashboardStats, listSchedule, listRegistrations } from "@/lib/admin-data";
 import { ApiRequestError } from "@/lib/api";
@@ -122,15 +122,13 @@ export default async function DashboardPage() {
           {/* Today's lessons */}
           {todayLessons.length === 0 ? (
             <div className="flex items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--background)] px-5 py-3.5 text-sm">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--accent)]/10 text-[var(--accent)]">
-                <CalendarDays className="h-[18px] w-[18px]" />
-              </span>
+              <CalendarDays className="h-[18px] w-[18px] shrink-0 text-[var(--muted-foreground)]" />
               <span className="text-[var(--muted-foreground)]">
                 <span className="font-medium text-[var(--foreground)]">Dnešní lekce · {todayLabel}</span>
                 {" — "}dnes nejsou naplánované žádné lekce.
               </span>
-              <Link href="/admin/rozvrh" className="ml-auto shrink-0 text-sm font-medium text-[var(--accent)] hover:underline">
-                Zobrazit rozvrh →
+              <Link href="/admin/rozvrh" className="ml-auto inline-flex shrink-0 items-center gap-1 text-sm font-medium text-[var(--primary)] hover:underline">
+                Zobrazit rozvrh <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
           ) : (
@@ -215,9 +213,7 @@ export default async function DashboardPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--warning-bg)] text-[var(--warning-fg)]">
-                    <Wallet className="h-4 w-4" />
-                  </span>
+                  <Wallet className="h-4 w-4 text-[var(--muted-foreground)]" />
                   Nezaplacené registrace
                 </CardTitle>
               </CardHeader>
@@ -233,7 +229,7 @@ export default async function DashboardPage() {
                       </p>
                     </div>
                     <Button variant="outline" size="sm" asChild>
-                      <Link href="/admin/registrace?paymentStatus=unpaid">Zobrazit →</Link>
+                      <Link href="/admin/registrace?paymentStatus=unpaid">Zobrazit <ArrowRight className="h-4 w-4" /></Link>
                     </Button>
                   </div>
                 )}
@@ -249,9 +245,7 @@ export default async function DashboardPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--warning-bg)] text-[var(--warning-fg)]">
-                    <AlertTriangle className="h-4 w-4" />
-                  </span>
+                  <AlertTriangle className="h-4 w-4 text-[var(--muted-foreground)]" />
                   Nenaplněné programy
                 </CardTitle>
               </CardHeader>
@@ -275,8 +269,8 @@ export default async function DashboardPage() {
                       ))}
                     </ul>
                     <div className="mt-3 border-t border-[var(--border)] pt-3 text-right">
-                      <Link href="/admin/programy" className="text-sm font-medium text-[var(--accent)] hover:underline">
-                        Všechny programy →
+                      <Link href="/admin/programy" className="inline-flex items-center gap-1 text-sm font-medium text-[var(--primary)] hover:underline">
+                        Všechny programy <ArrowRight className="h-4 w-4" />
                       </Link>
                     </div>
                   </>
@@ -290,13 +284,11 @@ export default async function DashboardPage() {
             <Card>
               <CardHeader className="flex-row items-center justify-between space-y-0">
                 <CardTitle className="flex items-center gap-2 text-base">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--accent)]/10 text-[var(--accent)]">
-                    <ClipboardList className="h-4 w-4" />
-                  </span>
+                  <ClipboardList className="h-4 w-4 text-[var(--muted-foreground)]" />
                   Poslední registrace
                 </CardTitle>
-                <Link href="/admin/registrace" className="text-sm font-medium text-[var(--accent)] hover:underline">
-                  Všechny →
+                <Link href="/admin/registrace" className="inline-flex items-center gap-1 text-sm font-medium text-[var(--primary)] hover:underline">
+                  Všechny <ArrowRight className="h-4 w-4" />
                 </Link>
               </CardHeader>
               <CardContent>
@@ -319,7 +311,7 @@ export default async function DashboardPage() {
                         ) : (
                           <Badge variant={pay.variant}>{pay.label}</Badge>
                         )}
-                        <span className="w-20 shrink-0 text-right text-sm text-[var(--muted-foreground)] tabular-nums">
+                        <span className="w-24 shrink-0 whitespace-nowrap text-right text-sm text-[var(--muted-foreground)] tabular-nums">
                           {czDate(r.createdAt)}
                         </span>
                       </li>
@@ -352,21 +344,19 @@ function Metric({
   href?: string;
   progress?: number;
 }) {
-  const tones: Record<string, { chip: string; ring: string; bar: string; value: string }> = {
-    neutral: { chip: "bg-[var(--muted)] text-[var(--foreground)]", ring: "", bar: "bg-[var(--foreground)]", value: "" },
-    brand: { chip: "bg-[var(--accent)]/10 text-[var(--accent)]", ring: "", bar: "bg-[var(--accent)]", value: "" },
-    success: { chip: "bg-[var(--success-bg)] text-[var(--success-fg)]", ring: "", bar: "bg-[var(--success-solid)]", value: "text-success" },
-    warning: { chip: "bg-[var(--warning-bg)] text-[var(--warning-fg)]", ring: "", bar: "bg-[var(--warning-solid)]", value: "text-warning" },
+  const tones: Record<string, { ring: string; bar: string; value: string }> = {
+    neutral: { ring: "", bar: "bg-[var(--foreground)]", value: "" },
+    brand: { ring: "", bar: "bg-[var(--accent)]", value: "" },
+    success: { ring: "", bar: "bg-[var(--success-solid)]", value: "text-success" },
+    warning: { ring: "", bar: "bg-[var(--warning-solid)]", value: "text-warning" },
   };
   const t = tones[tone];
 
   const inner = (
     <div className="flex h-full flex-col p-5">
-      <div className="mb-3 flex items-center gap-2.5">
-        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${t.chip}`}>
-          <Icon className="h-[18px] w-[18px]" />
-        </span>
+      <div className="mb-3 flex items-center justify-between gap-2">
         <span className="text-sm font-medium text-[var(--muted-foreground)]">{label}</span>
+        <Icon className="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" />
       </div>
       <p className={`font-display text-3xl font-bold tabular-nums ${t.value}`}>{value}</p>
       {progress != null && (

@@ -18,7 +18,7 @@ export default async function ZaznamyPage() {
         <EmptyState
           message={
             isTrainer
-              ? "Nemáš přiřazené žádné programy. Požádej administrátora, aby tě přiřadil (Nastavení → Programy)."
+              ? "Nemáš přiřazené žádné programy. Požádej administrátora, aby tě přiřadil (v Nastavení otevři Programy)."
               : "Zatím žádné programy."
           }
         />

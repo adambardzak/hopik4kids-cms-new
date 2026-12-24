@@ -401,7 +401,7 @@ export function WorkLogView({
                         <TableCell className="font-medium">{r.userName}</TableCell>
                         <TableCell className="text-right tabular-nums">{fmtHours(r.totalHours)}</TableCell>
                         <TableCell className="text-right tabular-nums">
-                          {r.hourlyRate != null ? czk(r.hourlyRate) : <span className="text-warning" title="Nastav sazbu v Nastavení → Tým">nenastaveno</span>}
+                          {r.hourlyRate != null ? czk(r.hourlyRate) : <span className="text-warning" title="Sazbu nastavíš v Týmu">nenastaveno</span>}
                         </TableCell>
                         <TableCell className="text-right font-medium tabular-nums">{czk(r.totalAmount)}</TableCell>
                         <TableCell>

@@ -29,6 +29,7 @@ import {
 } from "@/lib/actions";
 import { useToast } from "@/components/ui/toast";
 import { useConfirm } from "@/components/ui/confirm";
+import { Textarea } from "@/components/ui/textarea";
 
 const WEEKDAYS = ["Ne", "Po", "Út", "St", "Čt", "Pá", "So"];
 
@@ -312,12 +313,12 @@ function LessonEditor({
 
 function Area({ value, onChange, rows }: { value: string; onChange: (v: string) => void; rows: number }) {
   return (
-    <textarea
+    <Textarea
       value={value}
       onChange={(e) => onChange(e.target.value)}
       rows={rows}
       maxLength={4000}
-      className="w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm"
+     
     />
   );
 }

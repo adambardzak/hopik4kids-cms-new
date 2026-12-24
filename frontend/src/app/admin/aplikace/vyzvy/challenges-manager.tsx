@@ -40,6 +40,7 @@ import {
   pragueToday,
   toPragueLocal,
 } from "@/lib/family-app";
+import { Textarea } from "@/components/ui/textarea";
 
 // Mirrors AdminChallengeService limits; the backend stays the source of truth.
 const MAX_DAYS = 92;
@@ -555,7 +556,7 @@ function ChallengeDialog({
               <div className="flex flex-wrap gap-x-5 gap-y-2">
                 {AUDIENCES.map((a) => (
                   <label key={a} className="flex items-center gap-2 text-sm">
-                    <input
+                    <Input
                       type="checkbox"
                       checked={f.audiences.includes(a)}
                       onChange={() => set("audiences", toggle(f.audiences, a))}
@@ -578,7 +579,7 @@ function ChallengeDialog({
                 <div className="flex flex-wrap gap-x-5 gap-y-2">
                   {WORKOUT_TYPES.map((t) => (
                     <label key={t} className="flex items-center gap-2 text-sm">
-                      <input
+                      <Input
                         type="checkbox"
                         checked={f.workoutTypes.includes(t)}
                         onChange={() => set("workoutTypes", toggle(f.workoutTypes, t))}
@@ -697,7 +698,7 @@ function ChallengeDialog({
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="ch-desc">Popis</Label>
-              <textarea
+              <Textarea
                 id="ch-desc"
                 className="min-h-24 rounded-md border border-[var(--border)] bg-transparent px-3 py-2 text-sm disabled:opacity-50"
                 maxLength={2000}
@@ -710,7 +711,7 @@ function ChallengeDialog({
 
             <div className="flex flex-col gap-1.5">
                 <label className="flex items-center gap-2 text-sm font-medium">
-                  <input
+                  <Input
                     type="checkbox"
                     checked={f.customGrace}
                     onChange={(e) =>

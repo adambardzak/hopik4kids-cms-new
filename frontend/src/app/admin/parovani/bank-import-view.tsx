@@ -17,6 +17,8 @@ import {
 } from "@/components/ui/table";
 import { useConfirm } from "@/components/ui/confirm";
 import { czk } from "@/lib/format";
+import { Input } from "@/components/ui/input";
+import { FileInput } from "@/components/ui/file-input";
 
 function status(m: BankMatch): string {
   return (m.matchStatus || "").toLowerCase();
@@ -119,16 +121,16 @@ export function BankImportView() {
     <div className="space-y-4">
       <Card>
         <CardContent className="flex flex-wrap items-center gap-3 p-4">
-          <input
-            ref={fileRef}
-            type="file"
+          <FileInput
+            inputRef={fileRef}
             accept=".csv,text/csv"
-            onChange={(e) => {
-              setFile(e.target.files?.[0] ?? null);
+            fileName={file?.name}
+            label="Vybrat CSV výpis"
+            onFile={(f) => {
+              setFile(f);
               setMatches(null);
               setResult(null);
             }}
-            className="text-sm file:mr-3 file:rounded file:border-0 file:bg-[var(--muted)] file:px-3 file:py-1.5 file:text-sm"
           />
           <Button onClick={loadPreview} disabled={loading || !file}>
             <Upload className="h-4 w-4" /> {loading ? "Načítám…" : "Načíst výpis"}
@@ -179,7 +181,7 @@ export function BankImportView() {
                       <TableRow key={m.txId}>
                         <TableCell>
                           {canSelect && (
-                            <input
+                            <Input
                               type="checkbox"
                               checked={selected.has(m.txId)}
                               onChange={() => toggle(m.txId)}

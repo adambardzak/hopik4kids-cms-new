@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { setFamilyPremium } from "@/lib/actions";
 import { useToast } from "@/components/ui/toast";
 import { addDays, formatDate, pragueToday } from "@/lib/family-app";
+import { Textarea } from "@/components/ui/textarea";
 
 // Mirrors AdminFamilyService limits.
 const MAX_NOTE = 500;
@@ -126,7 +127,7 @@ function GrantDialog({
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="premium-note">Poznámka</Label>
-            <textarea
+            <Textarea
               id="premium-note"
               className="min-h-20 rounded-md border border-[var(--border)] bg-transparent px-3 py-2 text-sm"
               maxLength={MAX_NOTE}

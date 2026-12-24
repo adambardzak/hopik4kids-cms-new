@@ -83,7 +83,7 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
           <Input id="f-to" type="date" name="do" defaultValue={sp.do ?? ""} />
         </div>
         <label className="flex items-center gap-2 self-end pb-2.5 text-sm">
-          <input type="checkbox" name="smazane" value="1" defaultChecked={deleted} />
+          <Input type="checkbox" name="smazane" value="1" defaultChecked={deleted} />
           Jen smazané
         </label>
         <div className="flex items-end gap-2">

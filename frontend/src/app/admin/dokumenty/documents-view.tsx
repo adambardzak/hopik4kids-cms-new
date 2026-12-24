@@ -15,6 +15,8 @@ import { saveDocument, deleteDocument } from "@/lib/actions";
 import { EmptyState } from "@/components/page-header";
 import { useToast } from "@/components/ui/toast";
 import { useConfirm } from "@/components/ui/confirm";
+import { Textarea } from "@/components/ui/textarea";
+import { FileInput } from "@/components/ui/file-input";
 
 const CATEGORIES: { value: DocumentCategory; label: string }[] = [
   { value: "pravidla", label: "Pravidla" },
@@ -225,12 +227,12 @@ export function DocumentsView({ documents, canEdit, canSetAdminVisibility }: { d
               {(form.fileUrl || form.fileName) && (
                 <p className="text-xs text-[var(--muted-foreground)]">Aktuální: {form.fileName ?? form.fileUrl}</p>
               )}
-              <input type="file" accept="application/pdf,image/*" onChange={(e) => e.target.files?.[0] && uploadFile(e.target.files[0])} className="text-sm" />
+              <FileInput accept="application/pdf,image/*" label="Nahrát soubor" disabled={uploading} onFile={(f) => f && uploadFile(f)} />
               {uploading && <p className="text-xs text-[var(--muted-foreground)]">Nahrávám…</p>}
             </div>
             <div className="flex flex-col gap-1.5">
               <Label>Text dokumentu (nepovinné, HTML)</Label>
-              <textarea
+              <Textarea
                 className="min-h-32 rounded-md border border-[var(--border)] bg-transparent px-3 py-2 text-sm"
                 value={form.content ?? ""}
                 onChange={(e) => setForm((f) => ({ ...f, content: e.target.value }))}

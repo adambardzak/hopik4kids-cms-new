@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, LayoutDashboard, Users2, CalendarDays, CalendarClock, ClipboardCheck, FileText, TrendingUp, BookOpen, CalendarPlus, MapPin, Newspaper, ClipboardList, Menu, X, Hourglass, Clock, Receipt, ArrowLeftRight, CalendarRange, FileEdit, Settings, Mail, Camera, Smartphone, Trophy, House, Gift, Handshake, QrCode, School, UsersRound, Activity, Flag, Shirt, NotebookPen, Clapperboard, type LucideIcon } from "lucide-react";
+import { LogOut, ChevronDown, LayoutDashboard, Users2, CalendarDays, CalendarClock, ClipboardCheck, FileText, TrendingUp, BookOpen, CalendarPlus, MapPin, Newspaper, ClipboardList, Menu, X, Hourglass, Clock, Receipt, ArrowLeftRight, CalendarRange, FileEdit, Settings, Mail, Camera, Smartphone, Trophy, House, Gift, Handshake, QrCode, School, UsersRound, Activity, Flag, Shirt, NotebookPen, Clapperboard, type LucideIcon } from "lucide-react";
 import type { IconKey, NavModule } from "@/lib/nav";
 import { activeItemHref, moduleForPath } from "@/lib/nav";
 import type { Session } from "@/lib/types";
@@ -66,6 +66,18 @@ export function Sidebar({ modules, session }: { modules: NavModule[]; session: S
   const [open, setOpen] = useState(false);
 
   const activeModule = moduleForPath(pathname, session.role);
+  // Only the module you are in is expanded; the others stay one line each.
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set(activeModule ? [activeModule.id] : ["provoz"]));
+  useEffect(() => {
+    if (activeModule) setExpanded((prev) => (prev.has(activeModule.id) ? prev : new Set(prev).add(activeModule.id)));
+  }, [activeModule]);
+  const toggleModule = (id: string) =>
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
 
   // Close the mobile drawer whenever the route changes.
   useEffect(() => {
@@ -88,35 +100,46 @@ export function Sidebar({ modules, session }: { modules: NavModule[]; session: S
 
   // One grouped list for desktop and the mobile drawer: every page is one click away.
   const navList = (
-    <nav className="flex flex-1 flex-col gap-5 overflow-y-auto overflow-x-hidden px-3 py-2">
-      {modules.map((m) => (
-        <div key={m.id} className="flex flex-col gap-0.5">
-          {m.title && (
-            <p className="px-3 pb-1 text-xs font-semibold text-[var(--muted-foreground)]">{m.title}</p>
-          )}
-          {m.items.map((item) => {
-            const active = item.href === activeItemHref(m.items, pathname);
-            const Icon = ICONS[item.icon];
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "relative flex items-center gap-3 rounded-[var(--radius-control)] px-3 py-2 text-sm transition-colors",
-                  active
-                    ? "bg-[var(--primary-soft)] font-semibold text-[var(--primary)]"
-                    : "font-medium text-[var(--foreground)]/80 hover:bg-[var(--muted)] hover:text-[var(--foreground)]",
-                )}
+    <nav className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overflow-x-hidden px-3 py-2">
+      {modules.map((m) => {
+        const open = !m.title || expanded.has(m.id);
+        return (
+          <div key={m.id} className="flex flex-col gap-0.5">
+            {m.title && (
+              <button
+                type="button"
+                onClick={() => toggleModule(m.id)}
+                aria-expanded={open}
+                className="flex items-center justify-between rounded-[var(--radius-control)] px-3 py-1.5 text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
               >
-                {active && <span className="absolute -left-3 top-2 bottom-2 w-1 rounded-r-full bg-[var(--primary)]" />}
-                <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={active ? 2.25 : 1.9} />
-                {item.label}
-              </Link>
-            );
-          })}
-        </div>
-      ))}
+                {m.title}
+                <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", !open && "-rotate-90")} />
+              </button>
+            )}
+            {open &&
+              m.items.map((item) => {
+                const active = item.href === activeItemHref(m.items, pathname);
+                const Icon = ICONS[item.icon];
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "flex items-center gap-3 rounded-[var(--radius-control)] px-3 py-2 text-sm transition-colors",
+                      active
+                        ? "bg-[var(--muted)] font-semibold text-[var(--foreground)]"
+                        : "font-medium text-[var(--muted-foreground)] hover:bg-[var(--muted)]/70 hover:text-[var(--foreground)]",
+                    )}
+                  >
+                    <Icon className={cn("h-[18px] w-[18px] shrink-0", active && "text-[var(--primary)]")} strokeWidth={1.9} />
+                    {item.label}
+                  </Link>
+                );
+              })}
+          </div>
+        );
+      })}
     </nav>
   );
 

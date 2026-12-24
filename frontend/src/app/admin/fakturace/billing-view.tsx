@@ -251,7 +251,7 @@ function InvoicesTable({
     return (
       <EmptyState
         icon={FileText}
-        message="Zatím žádné faktury. Faktury vytvoříš u registrace (Registrace → detail → Vystavit fakturu)."
+        message="Zatím žádné faktury. Faktury vytvoříš u registrace (detail registrace, tlačítko Vystavit fakturu)."
       />
     );
   }

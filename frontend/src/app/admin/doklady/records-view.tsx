@@ -23,6 +23,7 @@ import { deleteRecord } from "@/lib/actions";
 import { useToast } from "@/components/ui/toast";
 import { useConfirm } from "@/components/ui/confirm";
 import { czk, czDate } from "@/lib/format";
+import { FileInput } from "@/components/ui/file-input";
 
 const TYPE_META: Record<RecordDocument["type"], { label: string; icon: typeof Receipt; variant: "info" | "success" | "warning" | "default" }> = {
   receipt: { label: "Účtenka", icon: Receipt, variant: "info" },
@@ -239,12 +240,7 @@ export function RecordsView({
             </div>
             <div>
               <Label>Soubor (PDF nebo obrázek)</Label>
-              <input
-                type="file"
-                accept="application/pdf,image/*"
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                className="w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm file:mr-3 file:rounded file:border-0 file:bg-[var(--muted)] file:px-3 file:py-1 file:text-sm"
-              />
+              <FileInput accept="application/pdf,image/*" fileName={file?.name} onFile={setFile} />
             </div>
             <div>
               <Label>Název (nepovinné)</Label>

@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { adjustFamilyPoints, deleteFamily } from "@/lib/actions";
 import { useToast } from "@/components/ui/toast";
 import { formatNumber, pointsLabel } from "@/lib/family-app";
+import { Textarea } from "@/components/ui/textarea";
 
 // Mirrors AdminFamilyService limits.
 const MAX_ADJUST = 100_000;
@@ -157,7 +158,7 @@ function PointsDialog({
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="adjust-note">Důvod</Label>
-            <textarea
+            <Textarea
               id="adjust-note"
               className="min-h-20 rounded-md border border-[var(--border)] bg-transparent px-3 py-2 text-sm"
               maxLength={MAX_NOTE}

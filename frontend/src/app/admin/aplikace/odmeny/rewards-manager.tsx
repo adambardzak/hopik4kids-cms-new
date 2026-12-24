@@ -33,6 +33,7 @@ import {
   plural,
   pointsLabel,
 } from "@/lib/family-app";
+import { Textarea } from "@/components/ui/textarea";
 
 // Mirrors AdminRewardService limits; the backend stays the source of truth.
 const MAX_PRICE = 1_000_000;
@@ -444,7 +445,7 @@ function RewardDialog({
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="rw-desc">Popis</Label>
-              <textarea
+              <Textarea
                 id="rw-desc"
                 className="min-h-20 rounded-md border border-[var(--border)] bg-transparent px-3 py-2 text-sm disabled:opacity-50"
                 maxLength={2000}
@@ -651,7 +652,7 @@ function CodesDialog({ reward, onClose }: { reward: AdminReward; onClose: () => 
               />
             </div>
           ) : (
-            <textarea
+            <Textarea
               aria-label="Kódy"
               className="min-h-40 rounded-md border border-[var(--border)] bg-transparent px-3 py-2 font-mono text-sm"
               placeholder={"HOPIK-A1B2\nHOPIK-C3D4\n…"}

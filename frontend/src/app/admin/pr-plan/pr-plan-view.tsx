@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { createPrItem, updatePrItem, deletePrItem, fetchPrPlan } from "@/lib/actions";
 import { useToast } from "@/components/ui/toast";
 import { useConfirm } from "@/components/ui/confirm";
+import { Textarea } from "@/components/ui/textarea";
 
 const DAYS = ["Po", "Út", "St", "Čt", "Pá", "So", "Ne"];
 
@@ -226,11 +227,11 @@ export function PrPlanView() {
               </div>
               <div>
                 <Label>Poznámka</Label>
-                <textarea
+                <Textarea
                   value={draft.note}
                   onChange={(e) => setDraft({ ...draft, note: e.target.value })}
                   rows={4}
-                  className="w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm"
+                 
                 />
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
@@ -255,7 +256,7 @@ export function PrPlanView() {
                 </div>
               </div>
               <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={draft.done} onChange={(e) => setDraft({ ...draft, done: e.target.checked })} className="h-4 w-4" />
+                <Input type="checkbox" checked={draft.done} onChange={(e) => setDraft({ ...draft, done: e.target.checked })} className="h-4 w-4" />
                 Hotovo
               </label>
               <div className="flex justify-between gap-2">

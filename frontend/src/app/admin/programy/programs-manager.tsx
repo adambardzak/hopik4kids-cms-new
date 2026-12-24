@@ -406,7 +406,7 @@ export function ProgramsManager({
               </Field>
               <Field label="Zájem o kroužek">
                 <label className="flex items-center gap-2 text-sm">
-                  <input
+                  <Input
                     type="checkbox"
                     checked={!!form.interestOnly}
                     onChange={(e) => set("interestOnly", e.target.checked)}
@@ -457,7 +457,7 @@ export function ProgramsManager({
                     const checked = (form.trainerIds ?? []).includes(t.id);
                     return (
                       <label key={t.id} className="flex items-center gap-2 text-sm">
-                        <input
+                        <Input
                           type="checkbox"
                           checked={checked}
                           onChange={(e) => {
