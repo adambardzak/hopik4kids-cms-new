@@ -67,10 +67,13 @@ export function Sidebar({ modules, session }: { modules: NavModule[]; session: S
 
   const activeModule = moduleForPath(pathname, session.role);
   // Only the module you are in is expanded; the others stay one line each.
-  const [expanded, setExpanded] = useState<Set<string>>(() => new Set(activeModule ? [activeModule.id] : ["provoz"]));
+  const activeId = activeModule?.id;
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set(["provoz", ...(activeId ? [activeId] : [])]));
+  // Opens a group when you navigate into it. Keyed on the id (not the module object, which is a new
+  // object every render), otherwise the group you are in could never be collapsed by hand.
   useEffect(() => {
-    if (activeModule) setExpanded((prev) => (prev.has(activeModule.id) ? prev : new Set(prev).add(activeModule.id)));
-  }, [activeModule]);
+    if (activeId) setExpanded((prev) => (prev.has(activeId) ? prev : new Set(prev).add(activeId)));
+  }, [activeId]);
   const toggleModule = (id: string) =>
     setExpanded((prev) => {
       const next = new Set(prev);
