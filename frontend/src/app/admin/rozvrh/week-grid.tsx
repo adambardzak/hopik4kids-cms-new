@@ -38,9 +38,8 @@ export function WeekGrid({ entries, weekStart, colorOf, onSelect, onSlotClick }:
   const showWeekend = entries.some((e) => e.weekday >= 6);
   const dayCount = showWeekend ? 7 : 5;
 
-  // Visible hours follow the content, so a typical afternoon schedule isn't a sea of empty morning.
-  const { startHour, endHour } = useMemo(() => {
-    if (entries.length === 0) return { startHour: 8, endHour: 19 };
+  // A full working day (7–21) is always clickable; it only grows when a lesson falls outside.
+  const { startHour, endHour, firstStart } = useMemo(() => {
     let min = 24 * 60;
     let max = 0;
     for (const e of entries) {
@@ -48,11 +47,11 @@ export function WeekGrid({ entries, weekStart, colorOf, onSelect, onSlotClick }:
       min = Math.min(min, s);
       max = Math.max(max, e.endTime ? toMinutes(e.endTime) : s + (e.durationMin ?? 45));
     }
-    let s = Math.max(6, Math.floor(min / 60) - 1);
-    let en = Math.min(23, Math.ceil(max / 60) + 1);
-    if (en - s < 6) en = Math.min(23, s + 6);
-    if (en - s < 6) s = Math.max(0, en - 6);
-    return { startHour: s, endHour: en };
+    return {
+      startHour: entries.length ? Math.min(7, Math.floor(min / 60)) : 7,
+      endHour: entries.length ? Math.min(24, Math.max(21, Math.ceil(max / 60))) : 21,
+      firstStart: entries.length ? min : 8 * 60,
+    };
   }, [entries]);
 
   const hours: number[] = [];
@@ -66,17 +65,17 @@ export function WeekGrid({ entries, weekStart, colorOf, onSelect, onSlotClick }:
     return Array.from({ length: dayCount }, (_, i) => packDay(map[i + 1] ?? []));
   }, [entries, dayCount]);
 
-  // Scroll to the first lesson (or to the morning) once per week.
+  // Open scrolled to the first lesson of the week (or the morning), not the empty early hours.
   useEffect(() => {
     const el = bodyRef.current;
     if (!el) return;
-    el.scrollTop = 0;
-  }, [weekStart]);
+    el.scrollTop = Math.max(0, yOf(Math.max(startHour * 60, firstStart - 60)));
+  }, [weekStart, firstStart, startHour]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function minuteAt(e: React.MouseEvent<HTMLDivElement>): number {
     const rect = e.currentTarget.getBoundingClientRect();
     const raw = startHour * 60 + ((e.clientY - rect.top) / HOUR_PX) * 60;
-    return Math.max(startHour * 60, Math.min(endHour * 60 - 60, Math.floor(raw / SNAP_MIN) * SNAP_MIN));
+    return Math.max(startHour * 60, Math.min(endHour * 60 - 30, Math.floor(raw / SNAP_MIN) * SNAP_MIN));
   }
 
   const nowVisible = nowMin != null && nowMin >= startHour * 60 && nowMin <= endHour * 60;
@@ -159,7 +158,7 @@ export function WeekGrid({ entries, weekStart, colorOf, onSelect, onSlotClick }:
                 {onSlotClick && hover?.day === di && (
                   <div
                     className="pointer-events-none absolute inset-x-1 z-[1] flex items-start gap-1 rounded-lg border border-dashed border-[var(--primary)]/50 bg-[var(--primary-soft)] px-2 py-1 text-xs font-medium text-[var(--primary)]"
-                    style={{ top: yOf(hover.min), height: HOUR_PX - 2 }}
+                    style={{ top: yOf(hover.min), height: Math.min(HOUR_PX, (endHour * 60 - hover.min) * (HOUR_PX / 60)) - 2 }}
                   >
                     <Plus className="mt-px h-3.5 w-3.5" /> {fmtMinutes(hover.min)}
                   </div>

@@ -231,7 +231,6 @@ export function RegistrationsTable({
             {grouped.map((g, i) => (
               <ProgramGroup
                 key={g.id}
-                tint={i % 2 === 0 ? "a" : "b"}
                 programId={g.id}
                 name={g.name}
                 meta={g.meta}
@@ -280,9 +279,7 @@ function ProgramGroup({
   rows,
   occupancy,
   onDetail,
-  tint,
 }: {
-  tint: "a" | "b";
   occupancy: { taken: number; capacity: number } | null;
   programId: string;
   name: string;
@@ -300,8 +297,7 @@ function ProgramGroup({
 
   return (
     <div
-      className="overflow-hidden rounded-lg border-2"
-      style={{ background: `var(--group-${tint}-bg)`, borderColor: `var(--group-${tint}-border)` }}
+      className="overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--background)] shadow-[var(--shadow-card)]"
     >
       <div className="flex flex-wrap items-center gap-3 px-4 py-3">
         <button onClick={() => setOpen((o) => !o)} className="flex w-full flex-1 items-center gap-3 text-left sm:w-auto">

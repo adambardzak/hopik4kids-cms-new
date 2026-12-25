@@ -45,6 +45,7 @@ function statusBadge(status?: string | null) {
 function ShiftNotes({ slot, canNote }: { slot: ShiftSlot; canNote: boolean }) {
   const router = useRouter();
   const toast = useToast();
+  const confirm = useConfirm();
   const [text, setText] = useState("");
   const [composing, setComposing] = useState(false);
   const [pending, start] = useTransition();
@@ -65,7 +66,8 @@ function ShiftNotes({ slot, canNote }: { slot: ShiftSlot; canNote: boolean }) {
     });
   }
 
-  function remove(id: string) {
+  async function remove(id: string) {
+    if (!(await confirm({ message: "Smazat tento vzkaz?", danger: true, confirmLabel: "Smazat" }))) return;
     start(async () => {
       const res = await deleteShiftNote(id);
       if (!res.ok) toast.error(res.error ?? "Poznámku se nepodařilo smazat");
@@ -298,7 +300,10 @@ export function ShiftsView({
                               variant="outline"
                               className="w-full"
                               disabled={busy}
-                              onClick={() => act(s.mySignupId!, () => cancelShift(s.mySignupId!))}
+                              onClick={async () => {
+                                if (!(await confirm({ message: filming ? "Zrušit natáčení této hodiny?" : "Opravdu zrušit přihlášení na tuto hodinu?", danger: true, confirmLabel: "Zrušit přihlášení", cancelLabel: "Ponechat" }))) return;
+                                act(s.mySignupId!, () => cancelShift(s.mySignupId!));
+                              }}
                             >
                               {filming ? "Zrušit natáčení" : "Zrušit přihlášení"}
                             </Button>
@@ -354,7 +359,10 @@ export function ShiftsView({
                                     title="Zamítnout"
                                     aria-label={`Zamítnout ${p.trainerName}`}
                                     disabled={isPending}
-                                    onClick={() => act(p.signupId, () => rejectShift(p.signupId))}
+                                    onClick={async () => {
+                                      if (!(await confirm({ message: `Zamítnout přihlášení: ${p.trainerName}?`, danger: true, confirmLabel: "Zamítnout" }))) return;
+                                      act(p.signupId, () => rejectShift(p.signupId));
+                                    }}
                                     className="rounded-full p-1 text-[var(--destructive)] hover:bg-[var(--muted)]"
                                   >
                                     <X className="h-4 w-4" />

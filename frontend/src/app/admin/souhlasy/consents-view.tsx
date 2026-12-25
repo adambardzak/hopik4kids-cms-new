@@ -32,19 +32,18 @@ export function ConsentsView({ groups }: { groups: MediaConsentGroup[] }) {
         </span>
       </div>
       {visible.map((g, i) => (
-        <Group key={g.programId} group={g} tint={i % 2 === 0 ? "a" : "b"} />
+        <Group key={g.programId} group={g} />
       ))}
     </div>
   );
 }
 
-function Group({ group, tint }: { group: MediaConsentGroup; tint: "a" | "b" }) {
+function Group({ group }: { group: MediaConsentGroup }) {
   const [open, setOpen] = useState(false);
   const without = group.children.length - group.consentCount;
   return (
     <div
-      className="overflow-hidden rounded-lg border-2"
-      style={{ background: `var(--group-${tint}-bg)`, borderColor: `var(--group-${tint}-border)` }}
+      className="overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--background)] shadow-[var(--shadow-card)]"
     >
       <button onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-3 px-4 py-3 text-left">
         {open ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}

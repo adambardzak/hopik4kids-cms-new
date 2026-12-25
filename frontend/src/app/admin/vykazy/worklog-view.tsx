@@ -494,7 +494,9 @@ export function WorkLogView({
                             </Button>
                           )}
                           {privileged && canEdit && w.status !== "rejected" && (
-                            <Button variant="ghost" size="sm" title="Zamítnout záznam (nezapočítá se)" onClick={() => run(() => setWorkLogStatus(w.id, "rejected"))} disabled={pending}>
+                            <Button variant="ghost" size="sm" title="Zamítnout záznam (nezapočítá se)" onClick={async () => {
+                              if (await confirm({ message: "Zamítnout tento záznam? Nezapočítá se do výplat.", danger: true, confirmLabel: "Zamítnout" })) run(() => setWorkLogStatus(w.id, "rejected"));
+                            }} disabled={pending}>
                               <X className="h-4 w-4 text-danger" />
                             </Button>
                           )}
