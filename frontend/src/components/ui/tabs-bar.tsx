@@ -29,7 +29,7 @@ export function TabsBar<T extends string>({
             className={cn(
               "flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary)]",
               active
-                ? "border-[var(--primary)] text-[var(--foreground)]"
+                ? "border-[color:var(--primary)] text-[var(--foreground)]"
                 : "border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]",
             )}
           >
