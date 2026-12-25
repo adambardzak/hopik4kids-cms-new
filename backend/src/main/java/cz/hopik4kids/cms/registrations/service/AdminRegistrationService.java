@@ -51,9 +51,9 @@ public class AdminRegistrationService {
     }
 
     @Transactional(readOnly = true)
-    public List<AdminRegistrationDto> list(String programId, String paymentStatus, String q) {
+    public List<AdminRegistrationDto> list(String programId, String paymentStatus, String q, String scope) {
         PaymentStatus ps = EnumParser.parse(PaymentStatus.class, paymentStatus, "paymentStatus");
-        List<Registration> rows = registrations.findForAdmin(blankToNull(programId), ps, blankToNull(q));
+        List<Registration> rows = registrations.findForAdmin(blankToNull(programId), ps, blankToNull(q), normalizeScope(scope), java.time.LocalDate.now());
         // Batch-load invoices to derive overdue + invoiceId without N+1.
         Map<String, Invoice> byReg = invoices
                 .findByRegistrationIdIn(rows.stream().map(Registration::getId).toList())
@@ -62,6 +62,10 @@ public class AdminRegistrationService {
         return rows.stream()
                 .map(r -> toDto(r, byReg.get(r.getId())))
                 .toList();
+    }
+
+    private static String normalizeScope(String scope) {
+        return "past".equals(scope) || "all".equals(scope) ? scope : "current";
     }
 
     @Transactional(readOnly = true)
@@ -88,7 +92,7 @@ public class AdminRegistrationService {
             programs.save(program);
         }
         int sent = 0, failed = 0;
-        for (Registration r : registrations.findForAdmin(programId, null, null)) {
+        for (Registration r : registrations.findForAdmin(programId, null, null, "all", java.time.LocalDate.now())) {
             if (r.getStatus() != RegistrationStatus.ACTIVE || r.getPriceSnapshot() <= 0
                     || invoices.findByRegistrationId(r.getId()).isPresent()) {
                 continue;

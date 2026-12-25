@@ -56,7 +56,7 @@ public class AttendancePdfService {
         }
         Program program = programs.findByIdWithLocation(programId)
                 .orElseThrow(() -> ApiException.notFound("Program nenalezen"));
-        List<AdminRegistrationDto> rows = registrations.list(programId, null, null).stream()
+        List<AdminRegistrationDto> rows = registrations.list(programId, null, null, "all").stream()
                 .filter(r -> !"cancelled".equals(r.status()))
                 .toList();
 

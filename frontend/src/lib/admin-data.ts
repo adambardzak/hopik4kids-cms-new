@@ -44,12 +44,13 @@ import type {
 
 // --- registrations ---
 export function listRegistrations(
-  params: { program?: string; paymentStatus?: string; q?: string } = {},
+  params: { program?: string; paymentStatus?: string; q?: string; scope?: string } = {},
 ) {
   const query = new URLSearchParams();
   if (params.program) query.set("program", params.program);
   if (params.paymentStatus) query.set("paymentStatus", params.paymentStatus);
   if (params.q) query.set("q", params.q);
+  if (params.scope) query.set("scope", params.scope);
   const qs = query.toString();
   return api<PageResponse<Registration>>(`/admin/api/registrations${qs ? `?${qs}` : ""}`);
 }

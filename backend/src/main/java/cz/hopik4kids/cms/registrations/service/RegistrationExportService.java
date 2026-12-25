@@ -33,8 +33,8 @@ public class RegistrationExportService {
         this.registrations = registrations;
     }
 
-    public byte[] exportCsv(String programId, String paymentStatus) {
-        List<AdminRegistrationDto> rows = registrations.list(programId, paymentStatus, null);
+    public byte[] exportCsv(String programId, String paymentStatus, String scope) {
+        List<AdminRegistrationDto> rows = registrations.list(programId, paymentStatus, null, scope);
         StringBuilder sb = new StringBuilder("\uFEFF");
         sb.append(String.join(";", HEADERS)).append('\n');
         for (AdminRegistrationDto r : rows) {
@@ -50,8 +50,8 @@ public class RegistrationExportService {
         return sb.toString().getBytes(StandardCharsets.UTF_8);
     }
 
-    public byte[] exportXlsx(String programId, String paymentStatus) {
-        List<AdminRegistrationDto> rows = registrations.list(programId, paymentStatus, null);
+    public byte[] exportXlsx(String programId, String paymentStatus, String scope) {
+        List<AdminRegistrationDto> rows = registrations.list(programId, paymentStatus, null, scope);
         try (Workbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Sheet sheet = wb.createSheet("Registrace");
             Row header = sheet.createRow(0);

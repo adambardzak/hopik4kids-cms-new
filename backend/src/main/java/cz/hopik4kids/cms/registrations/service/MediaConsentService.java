@@ -31,7 +31,7 @@ public class MediaConsentService {
     public List<MediaConsentGroupDto> list() {
         Collator cs = Collator.getInstance(Locale.forLanguageTag("cs"));
         Map<String, List<Registration>> byProgram = new LinkedHashMap<>();
-        for (Registration r : registrations.findForAdmin(null, null, null)) {
+        for (Registration r : registrations.findForAdmin(null, null, null, "current", java.time.LocalDate.now())) {
             if (r.getStatus() == RegistrationStatus.CANCELLED
                     || r.getProgram().getStatus() == ProgramStatus.ARCHIVED) {
                 continue;

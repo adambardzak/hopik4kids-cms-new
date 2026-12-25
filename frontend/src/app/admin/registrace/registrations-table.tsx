@@ -27,6 +27,8 @@ import { WaitlistDialog } from "@/components/waitlist-dialog";
 import { EmptyState } from "@/components/page-header";
 import { useToast } from "@/components/ui/toast";
 import { useConfirm } from "@/components/ui/confirm";
+import { Segmented } from "@/components/ui/segmented";
+import { isEnded, type SeasonScope } from "@/lib/season";
 
 const PAGE_SIZE = 25;
 
@@ -77,7 +79,7 @@ export function RegistrationsTable({
 }: {
   registrations: Registration[];
   programs: Program[];
-  filters: { program: string; paymentStatus: string; q: string };
+  filters: { program: string; paymentStatus: string; q: string; scope: SeasonScope };
   exportQuery: string;
 }) {
   const router = useRouter();
@@ -102,6 +104,7 @@ export function RegistrationsTable({
     // "overdue" is a client-side (derived) filter — keep it in the URL but not sent to the API.
     if (merged.paymentStatus) q.set("paymentStatus", merged.paymentStatus);
     if (merged.q) q.set("q", merged.q);
+    if (merged.scope !== "current") q.set("scope", merged.scope);
     router.push(`/admin/registrace${q.toString() ? `?${q}` : ""}`);
   }
 
@@ -163,8 +166,18 @@ export function RegistrationsTable({
           </span>
         </div>
 
-        {/* Toolbar: search + filters + export on a single wrapping row */}
+        {/* Toolbar: season + search + filters + export on a single wrapping row */}
         <div className="flex flex-wrap items-center gap-2">
+          <Segmented
+            aria-label="Sezóna"
+            value={filters.scope}
+            onChange={(scope) => pushFilters({ scope, program: "" })}
+            options={[
+              { value: "current", label: "Aktuální" },
+              { value: "past", label: "Minulé" },
+              { value: "all", label: "Vše" },
+            ]}
+          />
           <div className="relative min-w-[200px] flex-1 sm:max-w-xs">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted-foreground)]" />
             <Input
@@ -180,11 +193,13 @@ export function RegistrationsTable({
               onChange={(e) => pushFilters({ program: e.target.value })}
             >
               <option value="">Všechny programy</option>
-              {programs.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
+              {programs
+                .filter((p) => p.id === filters.program || filters.scope === "all" || isEnded(p) === (filters.scope === "past"))
+                .map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
             </Select>
           </div>
           <div className="w-auto min-w-[150px] max-w-[180px]">

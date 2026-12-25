@@ -15,6 +15,8 @@ public interface RegistrationRepository extends JpaRepository<Registration, Stri
      * Admin listing with optional filters (prd §5.2b, §6.3). Fetches child+parent+program to
      * avoid N+1 and to allow personalId decryption inside the transaction. Optional case-insensitive
      * fulltext over child name, parent name and parent email.
+     * {@code scope}: current (running programs), past (ended or archived - last season) or all;
+     * ignored when a single program is asked for.
      */
     @Query("""
             select r from Registration r
@@ -23,6 +25,16 @@ public interface RegistrationRepository extends JpaRepository<Registration, Stri
             join fetch r.program p
             where (:programId is null or p.id = :programId)
               and (:paymentStatus is null or r.paymentStatus = :paymentStatus)
+              and (
+                :programId is not null
+                or :scope = 'all'
+                or (:scope = 'past' and (
+                      p.status = cz.hopik4kids.cms.core.domain.ProgramStatus.ARCHIVED
+                      or coalesce(p.validTo, p.endDate) < :today))
+                or (:scope = 'current'
+                      and p.status <> cz.hopik4kids.cms.core.domain.ProgramStatus.ARCHIVED
+                      and (coalesce(p.validTo, p.endDate) is null or coalesce(p.validTo, p.endDate) >= :today))
+              )
               and (
                 :q is null
                 or lower(c.fullName) like lower(concat('%', cast(:q as string), '%'))
@@ -33,7 +45,9 @@ public interface RegistrationRepository extends JpaRepository<Registration, Stri
             """)
     List<Registration> findForAdmin(@Param("programId") String programId,
                                     @Param("paymentStatus") PaymentStatus paymentStatus,
-                                    @Param("q") String q);
+                                    @Param("q") String q,
+                                    @Param("scope") String scope,
+                                    @Param("today") java.time.LocalDate today);
 
     // --- dashboard metrics (prd §6A.1) ---
 

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
-import { Plus, Pencil, Trash2, Rocket } from "lucide-react";
+import { Plus, Pencil, Trash2, Rocket, Copy } from "lucide-react";
 import type { Location, Program, Trainer } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -23,6 +23,8 @@ import { confirmProgramOpening, deleteProgram, fetchSkippedDates, saveProgram, s
 import { TermPlanner, lessonDates } from "./term-planner";
 import { useToast } from "@/components/ui/toast";
 import { useConfirm } from "@/components/ui/confirm";
+import { Segmented } from "@/components/ui/segmented";
+import { isEnded, type SeasonScope } from "@/lib/season";
 
 const WEEKDAYS = ["", "Pondělí", "Úterý", "Středa", "Čtvrtek", "Pátek", "Sobota", "Neděle"];
 const TYPE_LABELS: Record<string, string> = { club: "Kroužek", school: "Škola", camp: "Kemp" };
@@ -55,6 +57,14 @@ export function ProgramsManager({
   // Lessons of the period that will not take place; only saved once the planner was used.
   const [skipped, setSkipped] = useState<string[]>([]);
   const [planTouched, setPlanTouched] = useState(false);
+  const [scope, setScope] = useState<SeasonScope>("current");
+  const [copying, setCopying] = useState(false);
+
+  const shown = useMemo(
+    () => programs.filter((p) => scope === "all" || isEnded(p) === (scope === "past")),
+    [programs, scope],
+  );
+  const endedCount = useMemo(() => programs.filter((p) => isEnded(p)).length, [programs]);
 
   const locationName = useMemo(() => {
     const m = new Map(locations.map((l) => [l.id, l.name]));
@@ -62,6 +72,7 @@ export function ProgramsManager({
   }, [locations]);
 
   function openCreate() {
+    setCopying(false);
     setForm({ type: "club", status: "active", shirtPolicy: "optional", accessMode: "public", price: 0 });
     setError(null);
     setSkipped([]);
@@ -69,7 +80,35 @@ export function ProgramsManager({
     setOpen(true);
   }
 
+  /** Next season: same programme, dates a year later, no children, hidden until the owner publishes. */
+  function openCopy(p: Program) {
+    const plusYear = (d?: string | null) => {
+      if (!d) return null;
+      const x = new Date(d + "T00:00:00Z");
+      x.setUTCFullYear(x.getUTCFullYear() + 1);
+      return x.toISOString().slice(0, 10);
+    };
+    setForm({
+      ...p,
+      id: undefined,
+      spotsTaken: 0,
+      status: "hidden",
+      interestOnly: false,
+      validFrom: plusYear(p.validFrom),
+      validTo: plusYear(p.validTo),
+      startDate: plusYear(p.startDate),
+      endDate: plusYear(p.endDate),
+      accessCode: undefined,
+    });
+    setError(null);
+    setSkipped([]);
+    setPlanTouched(false);
+    setCopying(true);
+    setOpen(true);
+  }
+
   function openEdit(p: Program) {
+    setCopying(false);
     setForm({ ...p });
     setError(null);
     setSkipped([]);
@@ -162,7 +201,17 @@ export function ProgramsManager({
 
   return (
     <div>
-      <div className="mb-4 flex justify-end">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <Segmented
+          aria-label="Sezóna"
+          value={scope}
+          onChange={setScope}
+          options={[
+            { value: "current", label: "Aktuální" },
+            { value: "past", label: endedCount ? `Minulé (${endedCount})` : "Minulé" },
+            { value: "all", label: "Vše" },
+          ]}
+        />
         <Button onClick={openCreate}>
           <Plus className="h-4 w-4" /> Přidat program
         </Button>
@@ -184,7 +233,14 @@ export function ProgramsManager({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {programs.map((p) => {
+              {shown.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={8} className="py-8 text-center text-sm text-[var(--muted-foreground)]">
+                    {scope === "past" ? "Žádné minulé programy." : "Žádné programy."}
+                  </TableCell>
+                </TableRow>
+              )}
+              {shown.map((p) => {
                 const st = STATUS_LABELS[p.status] ?? STATUS_LABELS.active;
                 const full = p.capacity != null && p.spotsTaken >= p.capacity;
                 return (
@@ -205,7 +261,11 @@ export function ProgramsManager({
                       </span>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={st.variant}>{st.label}</Badge>
+                      {isEnded(p) && p.status !== "archived" ? (
+                        <Badge>Ukončený</Badge>
+                      ) : (
+                        <Badge variant={st.variant}>{st.label}</Badge>
+                      )}
                       {p.interestOnly && (
                         <Badge variant="info" className="ml-1">Zjišťujeme zájem</Badge>
                       )}
@@ -217,6 +277,7 @@ export function ProgramsManager({
                             <Rocket className="h-3.5 w-3.5" /> Otevřít kroužek
                           </Button>
                         )}
+                        <IconAction label="Zkopírovat do nové sezóny" icon={Copy} onClick={() => openCopy(p)} />
                         <IconAction label="Upravit" icon={Pencil} onClick={() => openEdit(p)} />
                         <IconAction
                           label="Smazat"
@@ -237,9 +298,14 @@ export function ProgramsManager({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[85vh] overflow-auto">
           <DialogHeader>
-            <DialogTitle>{form.id ? "Upravit program" : "Nový program"}</DialogTitle>
+            <DialogTitle>{form.id ? "Upravit program" : copying ? "Nová sezóna: kopie programu" : "Nový program"}</DialogTitle>
           </DialogHeader>
           <div className="grid gap-4">
+            {copying && (
+              <p className="rounded-[var(--radius-control)] bg-[var(--primary-soft)] px-3 py-2 text-sm">
+                Termíny jsou posunuté o rok a program je skrytý, dokud ho nezveřejníš. Děti a registrace se nekopírují.
+              </p>
+            )}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="Typ">
                 <Select

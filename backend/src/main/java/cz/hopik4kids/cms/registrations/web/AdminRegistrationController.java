@@ -31,8 +31,9 @@ public class AdminRegistrationController {
     public PageResponse<AdminRegistrationDto> list(
             @RequestParam(required = false) String program,
             @RequestParam(required = false) String paymentStatus,
-            @RequestParam(required = false) String q) {
-        return PageResponse.ofAll(service.list(program, paymentStatus, q));
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String scope) {
+        return PageResponse.ofAll(service.list(program, paymentStatus, q, scope));
     }
 
     @GetMapping("/{id}")

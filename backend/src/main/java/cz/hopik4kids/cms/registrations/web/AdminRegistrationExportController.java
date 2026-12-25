@@ -27,12 +27,13 @@ public class AdminRegistrationExportController {
     public ResponseEntity<byte[]> exportRegistrations(
             @RequestParam(required = false) String program,
             @RequestParam(required = false) String paymentStatus,
+            @RequestParam(defaultValue = "all") String scope,
             @RequestParam(defaultValue = "csv") String format) {
 
         boolean xlsx = "xlsx".equalsIgnoreCase(format);
         byte[] body = xlsx
-                ? export.exportXlsx(program, paymentStatus)
-                : export.exportCsv(program, paymentStatus);
+                ? export.exportXlsx(program, paymentStatus, scope)
+                : export.exportCsv(program, paymentStatus, scope);
 
         String filename = "registrace." + (xlsx ? "xlsx" : "csv");
         MediaType contentType = xlsx
