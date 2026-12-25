@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { Search, ChevronDown, ChevronRight, Users, Eye, FileSpreadsheet, FileText, Printer, Camera, Layers, CircleDollarSign } from "lucide-react";
+import { Search, ChevronDown, ChevronRight, Users, Eye, FileSpreadsheet, FileText, Printer, Camera, Layers, CircleDollarSign, Pencil, Check, Clock, X } from "lucide-react";
 import type { Program, Registration } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -19,7 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { cancelRegistration, moveRegistration, setPaymentStatus, updateParentName } from "@/lib/actions";
 import { createInvoiceReturningId } from "@/lib/actions";
 import { BulkEmailDialog } from "@/components/bulk-email-dialog";
@@ -255,7 +255,7 @@ export function RegistrationsTable({
         )}
       </div>
 
-      <DetailDialog
+      <DetailSheet
         detail={detail}
         programs={programs}
         onClose={() => setDetail(null)}
@@ -263,8 +263,9 @@ export function RegistrationsTable({
         onPayment={(id, s) =>
           startTransition(async () => {
             await setPaymentStatus(id, s);
+            // Stay in the panel: show the new state right away, the list refreshes behind it.
+            setDetail((d) => (d && d.id === id ? { ...d, paymentStatus: s as Registration["paymentStatus"] } : d));
             router.refresh();
-            setDetail(null);
           })
         }
         onCancel={(id) =>
@@ -459,7 +460,7 @@ function ConsentIcon({
   );
 }
 
-function DetailDialog({
+function DetailSheet({
   detail,
   programs,
   onClose,
@@ -532,139 +533,129 @@ function DetailDialog({
     });
   }
 
+  const cancelled = detail?.status === "cancelled";
+  const free = detail ? detail.priceSnapshot === 0 : false;
+  const payLabel: Record<string, string> = { unpaid: "Nezaplaceno", invoice_sent: "Faktura odeslána", paid: "Zaplaceno" };
+
   return (
-    <Dialog open={detail !== null} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[85vh] overflow-auto">
+    <Sheet open={detail !== null} onOpenChange={(o) => !o && onClose()}>
+      <SheetContent>
         {detail && (
           <>
-            <DialogHeader>
-              <DialogTitle>{detail.childName}</DialogTitle>
-            </DialogHeader>
-
-            <div className="space-y-4">
-              {/* Dítě */}
-              <section>
-                <SectionTitle>Dítě</SectionTitle>
-                <dl className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
-                  <Field label="Datum narození" value={new Date(detail.birthDate).toLocaleDateString("cs-CZ")} />
-                  <Field label="Rodné číslo" value={detail.personalId} />
-                  <Field label="Adresa" value={detail.childAddress} />
-                  <Field label="Pojišťovna" value={detail.healthInsurance} />
-                  <Field label="Třída" value={detail.className} />
-                  <Field label="Alergie" value={detail.allergies} />
-                </dl>
-              </section>
-
-              {/* Rodič */}
-              <section>
-                <SectionTitle>Rodič</SectionTitle>
-                <dl className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
-                  {editingName ? (
-                    <>
-                      <dt className="text-[var(--muted-foreground)]">Jméno</dt>
-                      <dd className="flex flex-wrap gap-2">
-                        <Input value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} className="h-8 basis-full" autoFocus />
-                        <Button size="sm" onClick={saveName} disabled={savingName || !nameDraft.trim()}>
-                          Uložit
-                        </Button>
-                        <Button size="sm" variant="ghost" onClick={() => setEditingName(false)} disabled={savingName}>
-                          Zrušit
-                        </Button>
-                      </dd>
-                    </>
-                  ) : (
-                    <>
-                      <dt className="text-[var(--muted-foreground)]">Jméno</dt>
-                      <dd className="flex items-center gap-2 font-medium break-words">
-                        {detail.parentName || "—"}
-                        <button
-                          type="button"
-                          className="text-xs font-normal text-[var(--primary)] hover:underline"
-                          onClick={() => {
-                            setNameDraft(detail.parentName ?? "");
-                            setEditingName(true);
-                          }}
-                        >
-                          Upravit
-                        </button>
-                      </dd>
-                    </>
-                  )}
-                  <Field label="Telefon" value={detail.parentPhone} href={detail.parentPhone ? `tel:${detail.parentPhone}` : undefined} />
-                  <Field label="E-mail" value={detail.parentEmail} href={detail.parentEmail ? `mailto:${detail.parentEmail}` : undefined} />
-                  <Field label="Druhý rodič" value={detail.secondParentName} />
-                  <Field label="Telefon 2" value={detail.secondParentPhone} href={detail.secondParentPhone ? `tel:${detail.secondParentPhone}` : undefined} />
-                </dl>
-              </section>
-
-              {/* Přihláška */}
-              <section>
-                <SectionTitle>Přihláška</SectionTitle>
-                <dl className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
-                  <Field label="Program" value={[detail.programName, programMeta(detail)].filter(Boolean).join(" — ")} />
-                  <Field label="Dres" value={detail.wantsShirt ? detail.shirtSize ?? "ano" : "ne"} />
-                  <Field label="Přezdívka" value={detail.nickName} />
-                  <Field label="Cena" value={detail.priceSnapshot > 0 ? `${detail.priceSnapshot} Kč` : "Zdarma"} />
-                  <Field label="Souhlas s osobními údaji" value={detail.consentPersonalData ? "ano" : "ne"} />
-                  <Field label="Souhlas s fotografováním" value={detail.consentMedia ? "ano" : "ne"} />
-                  <Field
-                    label="Potvrzení o platbě"
-                    value={detail.insuranceConfirmationSent ? "odesláno" : "odešle se po zaplacení"}
-                  />
-                  <Field label="Poznámka" value={detail.note} />
-                </dl>
-              </section>
+            {/* Header */}
+            <div className="border-b border-[var(--border)] px-6 pb-4 pt-5">
+              <SheetTitle className="font-display pr-8 text-2xl font-bold leading-tight">{detail.childName}</SheetTitle>
+              <SheetDescription className="mt-1 text-sm text-[var(--muted-foreground)]">
+                {[detail.programName, programMeta(detail)].filter(Boolean).join(" · ")}
+              </SheetDescription>
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                {cancelled ? (
+                  <Badge variant="danger">Zrušeno</Badge>
+                ) : free ? (
+                  <Badge>Zdarma</Badge>
+                ) : (
+                  <Badge variant={detail.paymentStatus === "paid" ? "success" : detail.paymentStatus === "invoice_sent" ? "info" : "warning"}>
+                    {payLabel[detail.paymentStatus] ?? detail.paymentStatus}
+                  </Badge>
+                )}
+                {detail.overdue && detail.paymentStatus !== "paid" && !cancelled && <Badge variant="danger">Po splatnosti</Badge>}
+              </div>
             </div>
 
-            <div className="mt-6 rounded-lg border border-[var(--border)] bg-[var(--muted)] p-4">
-              <SectionTitle>Akce</SectionTitle>
-
-              {/* Stav platby — segmented picker */}
-              {detail.priceSnapshot === 0 ? (
-                <div className="flex items-center gap-2">
-                  <span className="text-sm text-[var(--muted-foreground)]">Platba:</span>
-                  <Badge variant="default">Zdarma</Badge>
-                </div>
-              ) : (
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-xs font-medium text-[var(--muted-foreground)]">Stav platby</span>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--background)] p-1">
-                      {(["unpaid", "invoice_sent", "paid"] as const).map((s) => {
-                        const active = detail.paymentStatus === s;
-                        return (
-                          <button
-                            key={s}
-                            type="button"
-                            disabled={isPending || detail.status === "cancelled"}
-                            onClick={() => onPayment(detail.id, s)}
-                            className={cn(
-                              "whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors disabled:opacity-50",
-                              active
-                                ? s === "paid"
-                                  ? "bg-[var(--success-solid)] text-white shadow-sm"
-                                  : "bg-[var(--primary)] text-[var(--primary-foreground)] shadow-sm"
-                                : "text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)]",
-                            )}
-                          >
-                            {s === "paid" ? "Zaplaceno" : s === "invoice_sent" ? "Faktura odeslána" : "Nezaplaceno"}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    {detail.overdue && detail.paymentStatus !== "paid" && (
-                      <Badge variant="danger">Po splatnosti</Badge>
-                    )}
+            {/* Body */}
+            <div className="flex-1 space-y-7 overflow-y-auto px-6 py-5">
+              {/* Platba */}
+              {!cancelled && (
+                <section>
+                  <SectionTitle>Platba</SectionTitle>
+                  <div className="flex items-end justify-between gap-3">
+                    <span className="font-display text-3xl font-bold">{free ? "Zdarma" : `${detail.priceSnapshot.toLocaleString("cs-CZ")} Kč`}</span>
+                    <InvoiceButton registrationId={detail.id} />
                   </div>
-                </div>
+                  {!free && (
+                    <Segmented
+                      className="mt-3 w-full [&>button]:flex-1"
+                      aria-label="Stav platby"
+                      value={detail.paymentStatus as "unpaid" | "invoice_sent" | "paid"}
+                      onChange={(s) => !isPending && onPayment(detail.id, s)}
+                      options={[
+                        { value: "unpaid", label: "Nezaplaceno" },
+                        { value: "invoice_sent", label: "Faktura odeslána" },
+                        { value: "paid", label: "Zaplaceno" },
+                      ]}
+                    />
+                  )}
+                </section>
               )}
 
-              {/* Přesun do jiného termínu */}
-              {detail.status !== "cancelled" && moveOptions.length > 0 && (
-                <div className="mt-4 flex flex-col gap-1.5 border-t border-[var(--border)] pt-4">
-                  <span className="text-xs font-medium text-[var(--muted-foreground)]">Přesunout do jiného termínu</span>
+              <section>
+                <SectionTitle>Dítě</SectionTitle>
+                <dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
+                  <Field label="Datum narození" value={new Date(detail.birthDate).toLocaleDateString("cs-CZ")} />
+                  <Field label="Rodné číslo" value={detail.personalId} />
+                  <Field label="Pojišťovna" value={detail.healthInsurance} />
+                  <Field label="Třída" value={detail.className} />
+                  <Field label="Adresa" value={detail.childAddress} wide />
+                  <Field label="Alergie" value={detail.allergies} wide />
+                </dl>
+              </section>
+
+              <section>
+                <div className="mb-3 flex items-center justify-between">
+                  <SectionTitle className="mb-0">Rodič</SectionTitle>
+                  {!editingName && (
+                    <button
+                      type="button"
+                      className="flex items-center gap-1 text-xs font-medium text-[var(--primary)] hover:underline"
+                      onClick={() => {
+                        setNameDraft(detail.parentName ?? "");
+                        setEditingName(true);
+                      }}
+                    >
+                      <Pencil className="h-3 w-3" /> Opravit jméno
+                    </button>
+                  )}
+                </div>
+                {editingName ? (
+                  <div className="mb-4 flex flex-wrap gap-2">
+                    <Input value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} className="basis-full" autoFocus />
+                    <Button size="sm" onClick={saveName} disabled={savingName || !nameDraft.trim()}>Uložit</Button>
+                    <Button size="sm" variant="ghost" onClick={() => setEditingName(false)} disabled={savingName}>Zrušit</Button>
+                  </div>
+                ) : null}
+                <dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
+                  {!editingName && <Field label="Jméno" value={detail.parentName} wide />}
+                  <Field label="Telefon" value={detail.parentPhone} href={detail.parentPhone ? `tel:${detail.parentPhone}` : undefined} />
+                  <Field label="E-mail" value={detail.parentEmail} href={detail.parentEmail ? `mailto:${detail.parentEmail}` : undefined} />
+                  {(detail.secondParentName || detail.secondParentPhone) && (
+                    <>
+                      <Field label="Druhý rodič" value={detail.secondParentName} />
+                      <Field label="Telefon" value={detail.secondParentPhone} href={detail.secondParentPhone ? `tel:${detail.secondParentPhone}` : undefined} />
+                    </>
+                  )}
+                </dl>
+              </section>
+
+              <section>
+                <SectionTitle>Přihláška</SectionTitle>
+                <dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
+                  <Field label="Dres" value={detail.wantsShirt ? detail.shirtSize ?? "ano" : "ne"} />
+                  <Field label="Přezdívka" value={detail.nickName} />
+                  <Field label="Poznámka" value={detail.note} wide />
+                </dl>
+                <ul className="mt-4 grid gap-2 text-sm">
+                  <Consent ok={detail.consentPersonalData} label="Souhlas s osobními údaji" />
+                  <Consent ok={detail.consentMedia} label="Souhlas s fotografováním" />
+                  <Consent ok={detail.insuranceConfirmationSent} label="Potvrzení o platbě" yes="odesláno" no="odešle se po zaplacení" neutralNo />
+                </ul>
+              </section>
+
+              {/* Přesun */}
+              {!cancelled && moveOptions.length > 0 && (
+                <section>
+                  <SectionTitle>Přesunout do jiného termínu</SectionTitle>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Select value={moveTarget} onChange={(e) => setMoveTarget(e.target.value)} className="min-w-[220px] flex-1">
+                    <Select value={moveTarget} onChange={(e) => setMoveTarget(e.target.value)} className="min-w-[200px] flex-1">
                       <option value="">Vyber termín…</option>
                       {moveOptions.map((p) => {
                         const full = p.capacity != null && p.spotsTaken >= p.capacity;
@@ -675,65 +666,72 @@ function DetailDialog({
                         );
                       })}
                     </Select>
-                    <Button size="sm" disabled={!moveTarget || moving || isPending} onClick={doMove}>
+                    <Button size="sm" variant="outline" disabled={!moveTarget || moving || isPending} onClick={doMove}>
                       Přesunout
                     </Button>
                   </div>
-                </div>
+                  <p className="mt-2 text-xs text-[var(--muted-foreground)]">Platba a faktura zůstávají beze změny.</p>
+                </section>
               )}
-
-              {/* Faktura + zrušení */}
-              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-4">
-                <InvoiceButton registrationId={detail.id} disabled={detail.status === "cancelled"} />
-                {detail.status !== "cancelled" && (
-                  <Button
-                    size="sm"
-                    variant="destructive"
-                    className="ml-auto"
-                    disabled={isPending}
-                    onClick={async () => {
-                      if (!(await confirm({ message: "Opravdu zrušit tuto registraci? Uvolní se místo v programu.", danger: true, confirmLabel: "Zrušit registraci" }))) return;
-                      onCancel(detail.id);
-                    }}
-                  >
-                    Zrušit registraci
-                  </Button>
-                )}
-              </div>
             </div>
+
+            {/* Footer: the one destructive action, away from the everyday ones */}
+            {!cancelled && (
+              <div className="flex items-center justify-between border-t border-[var(--border)] px-6 py-3">
+                <span className="text-xs text-[var(--muted-foreground)]">Zrušením se uvolní místo v programu.</span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="text-[var(--destructive)]"
+                  disabled={isPending}
+                  onClick={async () => {
+                    if (!(await confirm({ message: "Opravdu zrušit tuto registraci? Uvolní se místo v programu.", danger: true, confirmLabel: "Zrušit registraci" }))) return;
+                    onCancel(detail.id);
+                  }}
+                >
+                  Zrušit registraci
+                </Button>
+              </div>
+            )}
           </>
         )}
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   );
 }
 
-function SectionTitle({ children }: { children: React.ReactNode }) {
-  return (
-    <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
-      {children}
-    </h3>
-  );
+function SectionTitle({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <h3 className={cn("mb-3 text-sm font-semibold", className)}>{children}</h3>;
 }
 
-function Field({ label, value, href }: { label: string; value?: string | null; href?: string }) {
+function Field({ label, value, href, wide }: { label: string; value?: string | null; href?: string; wide?: boolean }) {
   return (
-    <>
-      <dt className="text-[var(--muted-foreground)]">{label}</dt>
-      <dd className="font-medium break-words">
+    <div className={cn("min-w-0", wide && "col-span-2")}>
+      <dt className="text-xs text-[var(--muted-foreground)]">{label}</dt>
+      <dd className="mt-0.5 break-words">
         {value ? (
           href ? (
-            <a href={href} className="text-[var(--primary)] hover:underline">
-              {value}
-            </a>
+            <a href={href} className="text-[var(--primary)] hover:underline">{value}</a>
           ) : (
             value
           )
         ) : (
-          "—"
+          <span className="text-[var(--muted-foreground)]">—</span>
         )}
       </dd>
-    </>
+    </div>
+  );
+}
+
+function Consent({ ok, label, yes = "ano", no = "ne", neutralNo }: { ok: boolean; label: string; yes?: string; no?: string; neutralNo?: boolean }) {
+  return (
+    <li className="flex items-center justify-between gap-3">
+      <span className="text-[var(--muted-foreground)]">{label}</span>
+      <span className={cn("flex items-center gap-1.5", ok ? "text-success" : neutralNo ? "text-[var(--muted-foreground)]" : "text-danger")}>
+        {ok ? <Check className="h-4 w-4" /> : neutralNo ? <Clock className="h-4 w-4" /> : <X className="h-4 w-4" />}
+        {ok ? yes : no}
+      </span>
+    </li>
   );
 }
 
