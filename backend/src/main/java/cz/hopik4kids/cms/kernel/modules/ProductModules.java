@@ -11,7 +11,9 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Sellable feature packages. The core (programs, places, team, registrations, consents, waitlist,
+ * Feature packages. schedule, billing and content are what is sold; {@code app} (the family app)
+ * is Hopík4Kids-specific and not part of the product, so every other customer runs with
+ * {@code CMS_MODULES_DISABLED=app}. The core (programs, places, team, registrations, consents, waitlist,
  * bulk e-mail) is always on; each package below can be switched off per deployment with
  * {@code CMS_MODULES_DISABLED=billing,app}. A switched-off package disappears from the admin menu
  * and its API answers 404, so a customer on a smaller plan cannot reach it by URL either.
@@ -36,7 +38,7 @@ public class ProductModules {
         add("content", "Web a obsah", "Aktuality, dokumenty, marketing a PR plán",
                 "/admin/api/articles", "/admin/api/documents", "/admin/api/marketing",
                 "/admin/api/pr-plan", "/api/articles");
-        add("app", "Aplikace pro rodiče", "Výzvy, odměny, domácnosti, šatník a další",
+        add("app", "Aplikace Hopík", "Jen pro Hopík4Kids, neprodává se: výzvy, odměny, domácnosti, šatník a další",
                 "/admin/api/family-app", "/app/api");
     }
 

@@ -83,8 +83,11 @@ Zbytek jde vypnout proměnnou `CMS_MODULES_DISABLED` v `.env` backendu (čárkou
 | `schedule` | Provoz | rozvrh, docházka, záznamy z lekcí, směny, výkazy práce |
 | `billing` | Finance | fakturace, párování plateb, doklady |
 | `content` | Web a obsah | aktuality, dokumenty, marketing, PR plán |
-| `app` | Aplikace pro rodiče | výzvy, odměny, domácnosti, šatník… |
+| `app` | Aplikace Hopík (neprodává se) | výzvy, odměny, domácnosti, šatník… |
 
 Vypnutý balíček zmizí z menu a jeho API vrací 404 `MODULE_DISABLED`. Je to záměrně konfigurace
 a ne přepínač v UI: vlastník zákazníka si nesmí zapnout, co nemá v tarifu.
 Příklad: `CMS_MODULES_DISABLED=billing,app`, pak `docker compose up -d`.
+
+Balíček `app` (rodinná aplikace) je jen pro Hopík4Kids a není součástí produktu. Každá další
+instance má mít `CMS_MODULES_DISABLED=app` (plus případně další vypnuté balíčky).
