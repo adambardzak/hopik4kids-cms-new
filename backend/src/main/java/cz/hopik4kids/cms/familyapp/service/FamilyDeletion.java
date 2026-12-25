@@ -1,6 +1,5 @@
 package cz.hopik4kids.cms.familyapp.service;
 
-import cz.hopik4kids.cms.core.service.MediaService;
 import cz.hopik4kids.cms.familyapp.domain.AppParent;
 import cz.hopik4kids.cms.familyapp.domain.AppProfile;
 import cz.hopik4kids.cms.familyapp.domain.Redemption;
@@ -50,14 +49,15 @@ public class FamilyDeletion {
     private final WorkoutParticipantRepository participants;
     private final WorkoutPhotoRepository photos;
     private final ContentReportRepository reports;
-    private final MediaService media;
+    private final WorkoutService workoutService;
 
     public FamilyDeletion(AppFamilyRepository families, AppParentRepository parents, AppProfileRepository profiles,
                           AppSessionRepository sessions, AppPushTokenRepository pushTokens,
                           AppLoginCodeRepository loginCodes, DailyActivityRepository activity,
                           RedemptionRepository redemptions, RewardRepository rewards, CrewService crews,
                           WorkoutRepository workouts, WorkoutParticipantRepository participants,
-                          WorkoutPhotoRepository photos, ContentReportRepository reports, MediaService media) {
+                          WorkoutPhotoRepository photos, ContentReportRepository reports,
+                          WorkoutService workoutService) {
         this.families = families;
         this.parents = parents;
         this.profiles = profiles;
@@ -72,7 +72,7 @@ public class FamilyDeletion {
         this.participants = participants;
         this.photos = photos;
         this.reports = reports;
-        this.media = media;
+        this.workoutService = workoutService;
     }
 
     /**
@@ -171,11 +171,10 @@ public class FamilyDeletion {
         }
         reports.deleteFiledByFamily(familyId);
         List<String> workoutIds = workouts.findByFamilyId(familyId).stream().map(Workout::getId).toList();
-        List<String> mediaIds = workoutIds.isEmpty() ? List.of()
-                : photos.findByWorkoutIdIn(workoutIds).stream().map(WorkoutPhoto::getMediaId).toList();
+        List<WorkoutPhoto> files = workoutIds.isEmpty() ? List.of() : photos.findByWorkoutIdIn(workoutIds);
         workouts.deleteAllByFamilyId(familyId); // participants, photos, reactions, reports cascade
         workouts.flush();
-        mediaIds.forEach(media::deleteStored);
+        files.forEach(workoutService::deleteFile);
         anonymiseRedemptions(familyId);
         profiles.deleteAll(all);
         profiles.flush();

@@ -7,7 +7,11 @@ import jakarta.persistence.Table;
 
 import java.time.Instant;
 
-/** Photo of an adult workout (max 4), stored as a re-encoded JPEG without EXIF in the media table. */
+/**
+ * Photo of an adult workout (max 4), a re-encoded JPEG without EXIF. New photos are files in the private photo
+ * directory ({@code fileName}, served through signed URLs, see {@code PhotoUrls}); photos uploaded before V41 live
+ * in the public media table ({@code mediaId}).
+ */
 @Entity
 @Table(name = "workout_photo")
 public class WorkoutPhoto extends BaseEntity {
@@ -15,8 +19,11 @@ public class WorkoutPhoto extends BaseEntity {
     @Column(name = "workout_id", nullable = false)
     private String workoutId;
 
-    @Column(name = "media_id", nullable = false)
+    @Column(name = "media_id")
     private String mediaId;
+
+    @Column(name = "file_name", length = 64)
+    private String fileName;
 
     @Column(nullable = false)
     private int position;
@@ -42,6 +49,14 @@ public class WorkoutPhoto extends BaseEntity {
 
     public void setMediaId(String mediaId) {
         this.mediaId = mediaId;
+    }
+
+    public String getFileName() {
+        return fileName;
+    }
+
+    public void setFileName(String fileName) {
+        this.fileName = fileName;
     }
 
     public int getPosition() {

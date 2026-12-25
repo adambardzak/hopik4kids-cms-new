@@ -31,6 +31,7 @@ import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import cz.hopik4kids.cms.familyapp.workouts.PhotoUrls;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,14 +57,14 @@ public class AdminWorkoutService {
     private final ContentReportRepository reports;
     private final AppProfileRepository profiles;
     private final WorkoutService workoutService;
-    private final MediaUrls mediaUrls;
+    private final PhotoUrls photoUrls;
     private final UserRepository users;
     private final AuditService audit;
 
     public AdminWorkoutService(WorkoutRepository workouts, WorkoutParticipantRepository participants,
                                WorkoutPhotoRepository photos, WorkoutReactionRepository reactions,
                                ContentReportRepository reports, AppProfileRepository profiles,
-                               WorkoutService workoutService, MediaUrls mediaUrls, UserRepository users,
+                               WorkoutService workoutService, PhotoUrls photoUrls, UserRepository users,
                                AuditService audit) {
         this.workouts = workouts;
         this.participants = participants;
@@ -72,7 +73,7 @@ public class AdminWorkoutService {
         this.reports = reports;
         this.profiles = profiles;
         this.workoutService = workoutService;
-        this.mediaUrls = mediaUrls;
+        this.photoUrls = photoUrls;
         this.users = users;
         this.audit = audit;
     }
@@ -144,7 +145,7 @@ public class AdminWorkoutService {
             return new AdminParticipant(p.getId(), p.getNickname(), p.getAvatar(), p.getKind().api(), x.getXpAwarded());
         }).toList();
         List<AdminPhoto> pics = photos.findByWorkoutIdOrderByPositionAscIdAsc(id).stream()
-                .map(x -> new AdminPhoto(x.getId(), mediaUrls.url(x.getMediaId()), x.getRemovedAt())).toList();
+                .map(x -> new AdminPhoto(x.getId(), photoUrls.forAdmin(x), x.getRemovedAt())).toList();
         Map<ReactionKind, Long> counts = reactions.findByWorkoutIdIn(List.of(id)).stream()
                 .collect(Collectors.groupingBy(WorkoutReaction::getKind, Collectors.counting()));
         List<AdminReportRow> reportRows = reports.findByWorkoutIdOrderByCreatedAtDesc(id).stream()
@@ -174,7 +175,7 @@ public class AdminWorkoutService {
 
     AdminReportRow reportRow(ContentReport r, Workout w) {
         String photoUrl = r.getPhotoId() == null ? null
-                : photos.findById(r.getPhotoId()).map(x -> mediaUrls.url(x.getMediaId())).orElse(null);
+                : photos.findById(r.getPhotoId()).map(photoUrls::forAdmin).orElse(null);
         List<String> names = w == null ? List.of() : participants.findByWorkoutIdOrderByCreatedAtAscIdAsc(w.getId())
                 .stream().map(x -> profiles.findById(x.getProfileId()).map(AppProfile::getNickname).orElse(null))
                 .filter(x -> x != null).toList();

@@ -52,6 +52,26 @@ public interface WorkoutRepository extends JpaRepository<Workout, String>, JpaSp
 
     List<Workout> findByFamilyId(String familyId);
 
+    /**
+     * Before a household joins another: its imports the other household has too (same Health record) lose the
+     * Health id, so the unique (household, external id) holds. Practically never happens.
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update Workout w set w.externalId = null where w.familyId = :from and w.externalId in"
+            + " (select x.externalId from Workout x where x.familyId = :to)")
+    void clearExternalIdsTakenIn(@Param("from") String from, @Param("to") String to);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update Workout w set w.familyId = :to where w.familyId = :from")
+    void moveFamily(@Param("from") String from, @Param("to") String to);
+
+    /** A parent leaves: the workouts only their profile took part in go with them; shared ones stay. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update Workout w set w.familyId = :to where w.familyId = :from"
+            + " and exists (select p.id from WorkoutParticipant p where p.workoutId = w.id and p.profileId = :profileId)"
+            + " and not exists (select p.id from WorkoutParticipant p where p.workoutId = w.id and p.profileId <> :profileId)")
+    void moveOnlyOfProfile(@Param("from") String from, @Param("profileId") String profileId, @Param("to") String to);
+
     @Modifying
     @Query("delete from Workout w where w.familyId = :familyId")
     void deleteAllByFamilyId(@Param("familyId") String familyId);

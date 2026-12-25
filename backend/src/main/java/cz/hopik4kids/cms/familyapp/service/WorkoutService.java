@@ -1,7 +1,6 @@
 package cz.hopik4kids.cms.familyapp.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import cz.hopik4kids.cms.core.domain.Media;
 import cz.hopik4kids.cms.core.service.MediaService;
 import cz.hopik4kids.cms.familyapp.domain.AppProfile;
 import cz.hopik4kids.cms.familyapp.domain.ProfileKind;
@@ -26,6 +25,8 @@ import cz.hopik4kids.cms.familyapp.web.dto.WorkoutDtos.NewWorkoutRequest;
 import cz.hopik4kids.cms.familyapp.web.dto.WorkoutDtos.Photo;
 import cz.hopik4kids.cms.familyapp.web.dto.WorkoutDtos.WorkoutPage;
 import cz.hopik4kids.cms.familyapp.workouts.PhotoProcessor;
+import cz.hopik4kids.cms.familyapp.workouts.PhotoStore;
+import cz.hopik4kids.cms.familyapp.workouts.PhotoUrls;
 import cz.hopik4kids.cms.familyapp.workouts.Polyline;
 import cz.hopik4kids.cms.familyapp.workouts.Polyline.Point;
 import cz.hopik4kids.cms.kernel.web.ApiException;
@@ -37,15 +38,18 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Function;
@@ -87,13 +91,15 @@ public class WorkoutService {
     private final XpService xp;
     private final ChallengeEvaluator evaluator;
     private final MediaService media;
+    private final PhotoStore photoStore;
+    private final PhotoUrls photoUrls;
     private final WorkoutViews views;
 
     public WorkoutService(WorkoutRepository workouts, WorkoutParticipantRepository participants,
                           WorkoutPhotoRepository photos, WorkoutReactionRepository reactions,
                           AppFamilyRepository families, AppProfileRepository profiles, Profiles profileLookup,
                           CrewService crews, XpService xp, ChallengeEvaluator evaluator, MediaService media,
-                          WorkoutViews views) {
+                          PhotoStore photoStore, PhotoUrls photoUrls, WorkoutViews views) {
         this.workouts = workouts;
         this.participants = participants;
         this.photos = photos;
@@ -105,6 +111,8 @@ public class WorkoutService {
         this.xp = xp;
         this.evaluator = evaluator;
         this.media = media;
+        this.photoStore = photoStore;
+        this.photoUrls = photoUrls;
         this.views = views;
     }
 
@@ -114,6 +122,9 @@ public class WorkoutService {
      * Imports a batch for the signed-in parent's adult profile (the phone owner). Dedup by {@code externalId}
      * within the household, deleted workouts included (never imported again). Items shorter than 3 min, longer
      * than 12 h or otherwise invalid are skipped, not an error: the phone just sends what Health has.
+     * <p>The same workout from two sources (recorded in the app and on a watch, or a copy another app wrote to
+     * Health) is skipped too, see {@link #duplicateOf}. The richest copy in a batch wins; a recording from the app
+     * keeps its route and only gains the watch's heart rate and calories.
      */
     @Transactional
     public ImportResult importBatch(FamilyPrincipal p, ImportRequest req) {
@@ -138,10 +149,26 @@ public class WorkoutService {
                 : new HashSet<>(workouts.findExistingExternalIds(p.familyId(), ids));
         int imported = 0;
         int skipped = 0;
-        Set<LocalDate> days = new TreeSet<>();
+        List<Workout> candidates = new ArrayList<>();
         for (ImportItem item : req.items()) {
             Workout w = item == null ? null : fromImport(item, now);
             if (w == null || !seen.add(w.getExternalId())) {
+                skipped++;
+            } else {
+                candidates.add(w);
+            }
+        }
+        candidates.sort(RICHEST_FIRST);
+        List<Workout> taken = candidates.isEmpty() ? new ArrayList<>() : new ArrayList<>(workouts.findOfProfileBetween(
+                owner.getId(),
+                candidates.stream().map(Workout::getStartedAt).min(Instant::compareTo).orElseThrow()
+                        .minus(Duration.ofSeconds(MAX_DURATION_SEC)),
+                candidates.stream().map(Workout::getEndedAt).max(Instant::compareTo).orElseThrow()));
+        Set<LocalDate> days = new TreeSet<>();
+        for (Workout w : candidates) {
+            Workout same = duplicateOf(w, taken);
+            if (same != null) {
+                enrich(same, w);
                 skipped++;
                 continue;
             }
@@ -154,6 +181,7 @@ public class WorkoutService {
             wp.setProfileId(owner.getId());
             participants.save(wp);
             days.add(FamilyTime.today(w.getStartedAt()));
+            taken.add(w);
             imported++;
         }
         workouts.flush();
@@ -162,6 +190,60 @@ public class WorkoutService {
             afterChange(List.of(owner), days, now);
         }
         return new ImportResult(imported, skipped);
+    }
+
+    /** Route first, then heart rate, then the longer one. */
+    private static final Comparator<Workout> RICHEST_FIRST = Comparator
+            .comparing((Workout w) -> w.getRoute() == null)
+            .thenComparing(w -> w.getAvgHeartRate() == null)
+            .thenComparing(Workout::getDurationSec, Comparator.reverseOrder());
+
+    /**
+     * The workout among {@code others} that {@code w} is a copy of: the two overlap for at least half of the shorter
+     * one. Type is ignored (a watch may call a run a walk). Null when there's none.
+     */
+    static Workout duplicateOf(Workout w, List<Workout> others) {
+        for (Workout o : others) {
+            long overlap = Duration.between(
+                    w.getStartedAt().isAfter(o.getStartedAt()) ? w.getStartedAt() : o.getStartedAt(),
+                    w.getEndedAt().isBefore(o.getEndedAt()) ? w.getEndedAt() : o.getEndedAt()).getSeconds();
+            long shorter = Math.min(Duration.between(w.getStartedAt(), w.getEndedAt()).getSeconds(),
+                    Duration.between(o.getStartedAt(), o.getEndedAt()).getSeconds());
+            if (overlap > 0 && overlap * 2 >= shorter) {
+                return o;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * A recording from the app gains what only the watch measured. It also takes the Health id, so the next import
+     * recognises the copy by id. Nothing else changes: the route, times and XP stay.
+     */
+    private void enrich(Workout kept, Workout copy) {
+        if (kept.getId() == null || kept.getSource() != WorkoutSource.APP) {
+            return;
+        }
+        boolean changed = false;
+        if (kept.getAvgHeartRate() == null && copy.getAvgHeartRate() != null) {
+            kept.setAvgHeartRate(copy.getAvgHeartRate());
+            changed = true;
+        }
+        if (kept.getMaxHeartRate() == null && copy.getMaxHeartRate() != null) {
+            kept.setMaxHeartRate(copy.getMaxHeartRate());
+            changed = true;
+        }
+        if (kept.getCalories() == null && copy.getCalories() != null) {
+            kept.setCalories(copy.getCalories());
+            changed = true;
+        }
+        if (kept.getExternalId() == null) {
+            kept.setExternalId(copy.getExternalId());
+            changed = true;
+        }
+        if (changed) {
+            workouts.save(kept);
+        }
     }
 
     /** The phone owner's adult profile: {@code profileId} must be it; missing = it, if there is one. */
@@ -363,15 +445,15 @@ public class WorkoutService {
             throw ApiException.badRequest("UNSUPPORTED_IMAGE", "Fotku se nepodařilo načíst");
         }
         PhotoProcessor.Processed jpeg = PhotoProcessor.process(bytes);
-        Media m = media.storeProcessed(jpeg.jpeg(), ".jpg", jpeg.width(), jpeg.height());
+        String fileName = photoStore.save(jpeg.jpeg());
         int position = photos.findByWorkoutIdOrderByPositionAscIdAsc(w.getId()).stream()
                 .mapToInt(WorkoutPhoto::getPosition).max().orElse(-1) + 1;
         WorkoutPhoto photo = new WorkoutPhoto();
         photo.setWorkoutId(w.getId());
-        photo.setMediaId(m.getId());
+        photo.setFileName(fileName);
         photo.setPosition(position);
         photo = photos.saveAndFlush(photo);
-        return new Photo(photo.getId(), views.mediaUrl(m.getId()));
+        return new Photo(photo.getId(), photoUrls.forApp(photo));
     }
 
     @Transactional
@@ -380,10 +462,34 @@ public class WorkoutService {
         Workout w = own(p, id);
         WorkoutPhoto photo = photos.findByIdAndWorkoutId(photoId, w.getId())
                 .orElseThrow(() -> ApiException.notFound("Fotka nenalezena"));
-        String mediaId = photo.getMediaId();
         photos.delete(photo);
         photos.flush();
-        media.deleteStored(mediaId);
+        deleteFile(photo);
+    }
+
+    /** The photo's file (private store) or legacy media row. Call after the row is gone. */
+    public void deleteFile(WorkoutPhoto photo) {
+        if (photo.getFileName() != null) {
+            photoStore.delete(photo.getFileName());
+        }
+        if (photo.getMediaId() != null) {
+            media.deleteStored(photo.getMediaId());
+        }
+    }
+
+    /**
+     * The file behind a signed photo URL (see {@link PhotoUrls}). App URLs: only while the photo isn't removed and
+     * its workout isn't deleted. Empty for anything else, so a wrong guess looks like a missing photo.
+     */
+    @Transactional(readOnly = true)
+    public Optional<Path> photoFile(String photoId, long expiresAt, boolean admin, String signature) {
+        if (!photoUrls.verify(photoId, expiresAt, admin, signature)) {
+            return Optional.empty();
+        }
+        return photos.findById(photoId)
+                .filter(x -> admin || (x.getRemovedAt() == null && workouts.findById(x.getWorkoutId())
+                        .map(w -> w.getDeletedAt() == null).orElse(false)))
+                .flatMap(x -> photoStore.find(x.getFileName()));
     }
 
     // --- reactions ---

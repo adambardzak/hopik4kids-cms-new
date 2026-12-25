@@ -15,6 +15,7 @@ import cz.hopik4kids.cms.familyapp.web.dto.WorkoutDtos.Participant;
 import cz.hopik4kids.cms.familyapp.web.dto.WorkoutDtos.Photo;
 import cz.hopik4kids.cms.familyapp.web.dto.WorkoutDtos.Reactions;
 import cz.hopik4kids.cms.familyapp.web.dto.WorkoutDtos.WorkoutPage;
+import cz.hopik4kids.cms.familyapp.workouts.PhotoUrls;
 import cz.hopik4kids.cms.familyapp.workouts.RoutePrivacy;
 import org.springframework.stereotype.Component;
 
@@ -41,15 +42,15 @@ public class WorkoutViews {
     private final WorkoutPhotoRepository photos;
     private final WorkoutReactionRepository reactions;
     private final AppProfileRepository profiles;
-    private final MediaUrls mediaUrls;
+    private final PhotoUrls photoUrls;
 
     public WorkoutViews(WorkoutParticipantRepository participants, WorkoutPhotoRepository photos,
-                        WorkoutReactionRepository reactions, AppProfileRepository profiles, MediaUrls mediaUrls) {
+                        WorkoutReactionRepository reactions, AppProfileRepository profiles, PhotoUrls photoUrls) {
         this.participants = participants;
         this.photos = photos;
         this.reactions = reactions;
         this.profiles = profiles;
-        this.mediaUrls = mediaUrls;
+        this.photoUrls = photoUrls;
     }
 
     /** {@code nextBefore} = start of the last item when the page is full. */
@@ -100,7 +101,7 @@ public class WorkoutViews {
             }
             String route = mine ? w.getRoute() : allAdults && !who.isEmpty() ? RoutePrivacy.trimmed(w.getRoute()) : null;
             List<Photo> photoDtos = pics.getOrDefault(w.getId(), List.of()).stream()
-                    .map(x -> new Photo(x.getId(), mediaUrls.url(x.getMediaId()))).toList();
+                    .map(x -> new Photo(x.getId(), photoUrls.forApp(x))).toList();
             Map<ReactionKind, Long> counts = new HashMap<>();
             Set<ReactionKind> my = EnumSet.noneOf(ReactionKind.class);
             for (WorkoutReaction r : reacts.getOrDefault(w.getId(), List.of())) {
@@ -117,9 +118,5 @@ public class WorkoutViews {
                     my.stream().map(ReactionKind::api).toList(), mine));
         }
         return out;
-    }
-
-    public String mediaUrl(String mediaId) {
-        return mediaUrls.url(mediaId);
     }
 }

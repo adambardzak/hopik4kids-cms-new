@@ -1,6 +1,7 @@
 # Java / backend
 backend/target/
 backend/media-uploads/
+backend/photo-uploads/
 *.class
 
 # Node / frontend

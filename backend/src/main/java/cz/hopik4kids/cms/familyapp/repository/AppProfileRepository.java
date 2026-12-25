@@ -4,6 +4,7 @@ import cz.hopik4kids.cms.familyapp.domain.AppProfile;
 import cz.hopik4kids.cms.familyapp.domain.ProfileKind;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -28,6 +29,11 @@ public interface AppProfileRepository extends JpaRepository<AppProfile, String> 
     long countByKind(ProfileKind kind);
 
     List<AppProfile> findByFamilyIdIn(Collection<String> familyIds);
+
+    /** A household joins another (docs/app-v2.md §3.9). */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update AppProfile p set p.familyId = :to where p.familyId = :from")
+    void moveFamily(@Param("from") String from, @Param("to") String to);
 
     /** Row lock: XP and level of one profile are recomputed one after another. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)

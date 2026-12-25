@@ -16,6 +16,14 @@ public interface DailyActivityRepository extends JpaRepository<DailyActivity, St
 
     List<DailyActivity> findByParentIdAndDateBetweenOrderByDateAsc(String parentId, LocalDate from, LocalDate to);
 
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update DailyActivity d set d.familyId = :to where d.familyId = :from")
+    void moveFamily(@Param("from") String from, @Param("to") String to);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update DailyActivity d set d.familyId = :to where d.parentId = :parentId")
+    void moveParent(@Param("parentId") String parentId, @Param("to") String to);
+
     @Modifying
     @Query("delete from DailyActivity d where d.familyId = :familyId")
     void deleteAllByFamilyId(@Param("familyId") String familyId);

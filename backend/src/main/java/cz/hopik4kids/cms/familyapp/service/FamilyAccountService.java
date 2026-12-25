@@ -18,6 +18,7 @@ import cz.hopik4kids.cms.familyapp.repository.WardrobeItemRepository;
 import cz.hopik4kids.cms.familyapp.security.FamilyPrincipal;
 import cz.hopik4kids.cms.familyapp.web.dto.ChildDto;
 import cz.hopik4kids.cms.familyapp.web.dto.FamilyDto;
+import cz.hopik4kids.cms.familyapp.web.dto.HouseholdDtos.Member;
 import cz.hopik4kids.cms.familyapp.web.dto.MeDto;
 import cz.hopik4kids.cms.familyapp.web.dto.NewChildRequest;
 import cz.hopik4kids.cms.familyapp.web.dto.ParentDto;
@@ -83,8 +84,11 @@ public class FamilyAccountService {
     public MeDto me(FamilyPrincipal p) {
         AppParent parent = parents.findById(p.parentId()).orElseThrow(FamilyAccountService::gone);
         List<AppProfile> all = profiles.findByFamilyIdOrderByCreatedAtAscIdAsc(p.familyId());
+        List<Member> members = parents.findByFamilyIdOrderByCreatedAtAsc(p.familyId()).stream()
+                .map(x -> new Member(x.getId(), x.getEmail(), x.getId().equals(p.parentId())))
+                .toList();
         return new MeDto(ParentDto.from(parent), familyDto(family(p)), childDtos(all),
-                profileViews.toDtos(all, p.parentId()));
+                profileViews.toDtos(all, p.parentId()), members);
     }
 
     // --- profiles (v2) ---

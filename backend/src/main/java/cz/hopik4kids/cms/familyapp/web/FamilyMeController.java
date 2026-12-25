@@ -2,9 +2,12 @@ package cz.hopik4kids.cms.familyapp.web;
 
 import cz.hopik4kids.cms.familyapp.security.FamilyPrincipal;
 import cz.hopik4kids.cms.familyapp.service.FamilyAccountService;
+import cz.hopik4kids.cms.familyapp.service.HouseholdService;
 import cz.hopik4kids.cms.familyapp.service.PushTokenService;
 import cz.hopik4kids.cms.familyapp.web.dto.ChildDto;
 import cz.hopik4kids.cms.familyapp.web.dto.FamilyDto;
+import cz.hopik4kids.cms.familyapp.web.dto.HouseholdDtos.Invite;
+import cz.hopik4kids.cms.familyapp.web.dto.HouseholdDtos.JoinRequest;
 import cz.hopik4kids.cms.familyapp.web.dto.LeaderboardOptInRequest;
 import cz.hopik4kids.cms.familyapp.web.dto.MeDto;
 import cz.hopik4kids.cms.familyapp.web.dto.NewChildRequest;
@@ -32,10 +35,12 @@ public class FamilyMeController {
 
     private final FamilyAccountService account;
     private final PushTokenService pushTokens;
+    private final HouseholdService household;
 
-    public FamilyMeController(FamilyAccountService account, PushTokenService pushTokens) {
+    public FamilyMeController(FamilyAccountService account, PushTokenService pushTokens, HouseholdService household) {
         this.account = account;
         this.pushTokens = pushTokens;
+        this.household = household;
     }
 
     @GetMapping("/me")
@@ -47,6 +52,26 @@ public class FamilyMeController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteAccount(@AuthenticationPrincipal FamilyPrincipal p) {
         account.deleteAccount(p);
+    }
+
+    // --- household (docs/app-v2.md §3.9) ---
+
+    @PostMapping("/me/household/invite")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Invite invite(@AuthenticationPrincipal FamilyPrincipal p) {
+        return household.invite(p);
+    }
+
+    @PostMapping("/me/household/join")
+    public MeDto join(@AuthenticationPrincipal FamilyPrincipal p, @RequestBody JoinRequest req) {
+        return household.join(p, req == null ? null : req.code());
+    }
+
+    /** Myself = leave; another adult of the household = remove them. */
+    @DeleteMapping("/me/household/members/{parentId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void removeMember(@AuthenticationPrincipal FamilyPrincipal p, @PathVariable String parentId) {
+        household.removeMember(p, parentId);
     }
 
     @PostMapping("/me/children")

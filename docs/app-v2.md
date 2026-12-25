@@ -44,6 +44,7 @@
    **[impl]** Den = den začátku tréninku (import starších tréninků se počítá do jejich dne). Denní strop se rozdává tréninkům dne podle času začátku a při každé změně (import, smazání) se přepočítá znovu, takže smazání uvolní strop pro pozdější trénink téhož dne. +50 XP za výzvu je mimo denní strop (ruční výzvy i výzvy z kroků). `xp` profilu = součet XP z nesmazaných tréninků + 50 × splněné výzvy, počítá se vždy znovu ze zdrojů. `nextLevelXp` = `50 × level²` (od kolika XP začíná další úroveň).
 2. **Import tréninků:** `POST /app/api/workouts/import` s dávkou; dedup podle `external_id`. Trénink kratší než 3 min nebo delší než 12 h se odmítne. Smazaný (`deleted_at`) se znovu neimportuje.
    **[impl]** Odmítnutá položka (krátká, dlouhá, neznámý typ, z budoucnosti víc než 10 min, bez `externalId`, nesmyslné hodnoty, neplatná trasa, duplicita v dávce) se jen započte do `skipped`, dávka se neodmítá. Dávka max 100 položek (jinak 400 `TOO_MANY_ITEMS`). Import patří jen **mému** dospělému profilu: `profileId` jiného profilu → 400 `INVALID_PROFILE`, bez dospělého profilu → 409 `ADULT_PROFILE_REQUIRED`, bez `profileId` = můj dospělý profil. Zdroj: volitelné `source` v těle (`healthkit` | `health_connect`, výchozí `healthkit`) — kontrakt ho neměl.
+   **[impl] Stejný trénink ze dvou zdrojů** (nahraný v appce a zároveň na hodinkách, nebo kopie, kterou do Zdraví zapsala jiná appka): položka, která se s nesmazaným tréninkem téhož dospělého profilu (nebo s dřívější položkou dávky) překrývá aspoň o polovinu kratšího z nich, se přeskočí (`skipped`). Typ se nekontroluje (hodinky můžou běh vzít jako chůzi). V dávce vyhrává nejbohatší kopie (s trasou, pak s tepem, pak delší). Nahrávka z appky si nechá trasu, časy i XP a doplní si z hodinek jen chybějící tep a kalorie a `external_id` (další import ji pozná už podle id). Trénink nahraný v appce se nikdy neodmítá.
 3. **Výzvy z tréninků:** po uložení/importu se přepočítají výzvy účastníků (stejný idempotentní mechanismus jako v1); `sync_grace_until` platí.
    **[impl]** Výzva se vyhodnocuje jen profilům, jejichž druh je v jejím publiku. Tréninky se počítají podle dne začátku (Europe/Prague) v rozsahu výzvy. `steps`/`distance` se plní jen dospělému profilu z telefonu jeho rodiče. Postup z tréninku nahraného v appce má `source: "manual"` (mobilní `DataSource` jiné hodnoty nezná).
 4. **Trasa pro ostatní:** server vrací `route` jen vlastní domácnosti v plné podobě; ostatním jen u dospělých účastníků a oříznutou o 300 m na obou koncích (když je trasa kratší než 1 km, nevrací se vůbec).
@@ -53,7 +54,9 @@
    **[impl]** Přepočítají se rozběhnuté výzvy (postup může klesnout); **splněná výzva zůstává splněná** i s body a +50 XP (v1: splnění je konečné, body mohly být utracené). Smazání účtu jednoho rodiče smaže jeho dospělý profil, jeho denní součty a hlášení, která podal; domácnost bez rodiče se smaže celá včetně souborů fotek.
 7. **Fotky:** jen pokud je mezi účastníky dospělý profil; max 4; JPEG/HEIC → JPEG, zmenšit na 2048 px, EXIF (vč. GPS) odstranit.
    **[impl]** Server (Java ImageIO) dekóduje **JPEG a PNG**; HEIC odmítne 400 `UNSUPPORTED_IMAGE`, appka posílá JPEG (převod při výběru fotky). Max 15 MB. Orientace z EXIF se před odstraněním EXIF promítne do pixelů. Výstup: nový JPEG (kvalita 0,85) bez jakýchkoli metadat. Bez dospělého účastníka 403 `PHOTOS_ADULT_ONLY`, pátá fotka 409 `TOO_MANY_PHOTOS`.
+   **[impl] Soukromí fotek (V41):** soubory leží v soukromém adresáři (`app.family.photo-dir`, mimo `/media`), API vrací podepsanou URL `GET /app/photos/{id}.jpg?e=<expirace>&s=<podpis>` (HMAC-SHA256, klíč odvozený z `JWT_SECRET`), bez session. Platí aspoň 24 h; expirace se zaokrouhluje nahoru na 6 h, takže URL je hodiny stejná a appka ji může cachovat. Špatný/prošlý podpis, odebraná fotka nebo smazaný trénink → 404. Admin dostane URL s `a=1`, ta ukáže i fotku odebranou po nahlášení. Odpověď `Cache-Control: private, max-age=21600`. Fotky nahrané před V41 (`media_id`) zůstávají ve veřejném media úložišti.
 8. **[impl] Profily a záložní profil v1:** v1 endpointy, které dostaly `profileId` (body, výzvy, odměny, party), bez něj použijí nejstarší dětský profil domácnosti (jinak nejstarší profil), aby fungovala appka, která je teď v obchodech. Domácnost bez profilu: čtení vrací prázdno/nuly, zápisy 400 `PROFILE_REQUIRED`. Profil cizí domácnosti = 404 `PROFILE_NOT_FOUND`. Profil smí měnit a mazat celá domácnost, jen cizí dospělý profil patří jeho rodiči (403 `NOT_MY_PROFILE`). Smazání profilu: opustí party (vlastnictví přejde jako v v1), smaže se jeho kniha bodů, postup, reakce, oblečení a účast v trénincích; trénink bez účastníků se soft-smaže; výměny zůstanou domácnosti bez profilu.
+9. **[impl] Víc dospělých v domácnosti (V41):** rodič vytvoří kód (`POST /me/household/invite`, 6 znaků jako kód party, platí 24 h, jednorázový, nový nahradí starý; v domácnosti max 4 dospělí, jinak 409 `HOUSEHOLD_FULL`). Druhý dospělý se přihlásí svým e-mailem a kód zadá (`POST /me/household/join`). Jeho domácnost se přestěhuje celá: profily (i děti), tréninky, denní součty a výměny; stará domácnost zanikne. Připojit se smí jen ten, kdo je ve své domácnosti sám (jinak 409 `LEAVE_FIRST`), dohromady max 10 dětí (409 `TOO_MANY_CHILDREN`) a bez aktivního předplatného ze storu (409 `ACTIVE_SUBSCRIPTION`, předplatné patří id domácnosti); ruční přístup z adminu se převezme. Import, který mají obě domácnosti (stejné `external_id`), u příchozího ztratí `external_id`. Špatný, prošlý nebo použitý kód 404 `INVITE_NOT_FOUND`, vlastní domácnost 409 `ALREADY_MEMBER`; kódy sdílí rate limit s kódy part. Odchod: `DELETE /me/household/members/{parentId}` (sám sebe = odejít, jiného dospělého = odebrat); dospělý odejde do nové vlastní domácnosti se svým dospělým profilem, tréninky, kde byl jediným účastníkem, svými denními součty a výměnami svého profilu; společné tréninky zůstanou v původní domácnosti (účast mu zůstane). Poslední dospělý odejít nemůže (409 `LAST_PARENT`, místo toho smazat účet). `GET /me` vrací `members: [{id, email, isMe}]` (jen vlastní domácnosti).
 
 ## 4. API pro appku (`/app/api/**`, session jako v1)
 
@@ -86,7 +89,10 @@ profilu mé domácnosti. `Workout` nevrací `maxHeartRate` (není v kontraktu, u
 
 | Metoda | Cesta | Pozn. |
 |---|---|---|
-| GET | `/me` | jako v1 + `profiles: Profile[]` (`children` zůstává do doby, než mobil přejde, pak se odstraní) |
+| GET | `/me` | jako v1 + `profiles: Profile[]` (`children` zůstává do doby, než mobil přejde, pak se odstraní); **[impl]** + `members: {id, email, isMe}[]` (§3.9) |
+| POST | `/me/household/invite` | **[impl]** → `{code, expiresAt}` (201), §3.9 |
+| POST | `/me/household/join` `{code}` | **[impl]** → `Me` mé nové domácnosti, §3.9 |
+| DELETE | `/me/household/members/{parentId}` | **[impl]** odejít / odebrat dospělého, 204, §3.9 |
 | POST | `/me/profiles` `{kind, nickname, avatar, schoolId}` | `adult` jen jednou na přihlášeného (409 `ADULT_PROFILE_EXISTS`); `schoolId` u dětí nepovinné, když je, musí být správného druhu (MŠ u školkového, ZŠ u školního, jinak 400 `INVALID_SCHOOL`); u dospělého vždy null (400) |
 | PUT | `/me/profiles/{id}` | totéž; `kind` nelze měnit z/do `adult` (400 `KIND_CHANGE_NOT_ALLOWED`) |
 | DELETE | `/me/profiles/{id}` | ne poslední profil (409 `LAST_PROFILE`) |
@@ -103,7 +109,7 @@ profilu mé domácnosti. `Workout` nevrací `maxHeartRate` (není v kontraktu, u
 | GET | `/workouts/{id}` | detail (§3.5) |
 | PATCH | `/workouts/{id}` `{title?, type?}` | jen vlastní; **[impl]** `title` null/prázdný název smaže, změna typu přepočítá výzvy |
 | DELETE | `/workouts/{id}` | jen vlastní |
-| POST | `/workouts/{id}/photos` multipart `file` | → `{id, url}` (201); jen §3.7 |
+| POST | `/workouts/{id}/photos` multipart `file` | → `{id, url}` (201); jen §3.7; **[impl]** `url` podepsaná, viz §3.7 |
 | DELETE | `/workouts/{id}/photos/{photoId}` | jen vlastní |
 | PUT | `/workouts/{id}/reactions/{kind}` `{profileId}` | idempotentní, 204; `profileId` = kdo z mé domácnosti reaguje |
 | DELETE | `/workouts/{id}/reactions/{kind}?profileId=` | idempotentní, 204 (`profileId` v query, DELETE nemá tělo) |
@@ -159,9 +165,5 @@ Rozhodnutí **[impl]** jsou u pravidel výše (§2, §3.1–3.8, §4, §5, §6).
 
 Otevřené:
 
-- **Soukromí fotek:** soubory leží ve veřejném media úložišti pod náhodným (neuhodnutelným) jménem; seznam fotek
-  vrací API jen domácnosti a partám, ale kdo zná URL, fotku stáhne. Stačí to, nebo podepsané/krátkodobé URL?
-- Jak se do domácnosti dostane druhý rodič (pozvánka)? v1 ani v2 tok nemá; API s ním počítá (`parent_id`, cizí
-  dospělý profil 403).
 - Push „někdo reagoval na tvůj trénink“ zatím není (mimo rozsah v2 CMS).
 - Výchozí `source` importu (`healthkit`) je odhad pro appku, která pole ještě neposílá; Android by ho měl poslat vždy.

@@ -68,6 +68,9 @@ app:
   family:
     # Family mobile app (docs/family-app.md).
     session-ttl-days: ${FAMILY_SESSION_TTL_DAYS:90}
+    # Workout photos: a private directory, served only through signed URLs at this base (docs/app-v2.md §3.7).
+    photo-dir: ${FAMILY_PHOTO_DIR:./photo-uploads}
+    photo-base-url: ${FAMILY_PHOTO_BASE_URL:http://localhost:8080/app/photos}
     login-code-ttl-minutes: ${FAMILY_LOGIN_CODE_TTL_MINUTES:10}
     # Max challenge points a family earns per Prague day; the rest is forfeited (§4.1).
     daily-points-cap: ${FAMILY_DAILY_POINTS_CAP:100}

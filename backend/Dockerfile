@@ -15,9 +15,10 @@ WORKDIR /app
 # Run as a non-root user.
 RUN groupadd --system app && useradd --system --gid app --home /app app
 
-# Media upload dir (mount a volume here in prod).
-RUN mkdir -p /data/media && chown -R app:app /data
-VOLUME ["/data/media"]
+# Media, records and private workout photo dirs (mount volumes here in prod). Created here so a new named
+# volume starts owned by the app user.
+RUN mkdir -p /data/media /data/records /data/photos && chown -R app:app /data
+VOLUME ["/data/media", "/data/photos"]
 
 COPY --from=build /app/target/*.jar app.jar
 RUN chown app:app app.jar

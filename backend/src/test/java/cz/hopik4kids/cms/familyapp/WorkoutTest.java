@@ -1,7 +1,6 @@
 package cz.hopik4kids.cms.familyapp;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import cz.hopik4kids.cms.core.repository.MediaRepository;
 import cz.hopik4kids.cms.familyapp.domain.Challenge;
 import cz.hopik4kids.cms.familyapp.domain.ChallengeType;
 import cz.hopik4kids.cms.familyapp.domain.GoalKind;
@@ -45,6 +44,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -58,8 +58,7 @@ class WorkoutTest extends ChallengeTestSupport {
     @Autowired WorkoutPhotoRepository photos;
     @Autowired WorkoutReactionRepository reactions;
     @Autowired ContentReportRepository reports;
-    @Autowired MediaRepository media;
-    @Value("${app.media.storage-dir}") String storageDir;
+    @Value("${app.family.photo-dir}") String photoDir;
 
     /** A household: token, its adult profile and (optionally) a child profile. */
     private record Household(String token, String adult, String child, String familyId) {
@@ -222,6 +221,52 @@ class WorkoutTest extends ChallengeTestSupport {
                 .andExpect(jsonPath("$.imported").value(1));
         assertThat(read(mvc.perform(get("/app/api/workouts").header("Authorization", bearer(h.token()))))
                 .at("/items/0/source").asText()).isEqualTo("health_connect");
+    }
+
+    @Test
+    void theSameWorkoutFromTwoSourcesIsKeptOnce() throws Exception {
+        Household h = household(true);
+        String recorded = read(record(h.token(), List.of(h.adult()), "run", at(7), 30, 5_000, line(5_000))
+                .andExpect(status().isCreated())).get("id").asText();
+
+        // The watch's copy of the run recorded in the app: skipped, the recording gains its heart rate.
+        Map<String, Object> watch = item("watch-" + UUID.randomUUID(), "walk", at(7).plusSeconds(60), 31, 4_900, null);
+        watch.put("calories", 410.0);
+        importItems(h.token(), h.adult(), List.of(watch)).andExpect(jsonPath("$.imported").value(0))
+                .andExpect(jsonPath("$.skipped").value(1));
+        JsonNode run = read(getWorkout(h.token(), recorded));
+        assertThat(run.get("source").asText()).isEqualTo("app");
+        assertThat(run.get("type").asText()).isEqualTo("run");
+        assertThat(run.get("route").asText()).isEqualTo(line(5_000));
+        assertThat(run.get("avgHeartRate").asInt()).isEqualTo(143);
+        assertThat(run.get("calories").asInt()).isEqualTo(410);
+        importItems(h.token(), h.adult(), List.of(watch)).andExpect(jsonPath("$.skipped").value(1));
+        assertThat(workouts.findById(recorded).orElseThrow().getExternalId()).isEqualTo(watch.get("externalId"));
+
+        // Two copies in one batch (watch + another app writing to Health): the one with the route wins.
+        Map<String, Object> plain = item("copy-" + UUID.randomUUID(), "ride", at(14), 60, 20_000, null);
+        Map<String, Object> rich = item("rich-" + UUID.randomUUID(), "ride", at(14).plusSeconds(30), 59, 20_100,
+                line(20_000));
+        importItems(h.token(), h.adult(), List.of(plain, rich)).andExpect(jsonPath("$.imported").value(1))
+                .andExpect(jsonPath("$.skipped").value(1));
+        // Back to back is not a copy (5 of 30 min overlap); a child's workout doesn't block the adult's import.
+        record(h.token(), List.of(h.child()), "walk", at(18), 30, null, null).andExpect(status().isCreated());
+        importItems(h.token(), h.adult(), List.of(
+                item("a-" + UUID.randomUUID(), "run", at(16), 30, null, null),
+                item("b-" + UUID.randomUUID(), "run", at(16).plusSeconds(25 * 60), 30, null, null),
+                item("c-" + UUID.randomUUID(), "walk", at(7).plusSeconds(600), 30, null, null), // the app's run
+                item("d-" + UUID.randomUUID(), "walk", at(18), 30, null, null)))
+                .andExpect(jsonPath("$.imported").value(3))
+                .andExpect(jsonPath("$.skipped").value(1));
+
+        List<String> rides = new ArrayList<>();
+        for (JsonNode w : read(mvc.perform(get("/app/api/workouts").header("Authorization", bearer(h.token()))))
+                .get("items")) {
+            if (w.get("type").asText().equals("ride")) {
+                rides.add(w.get("route").asText());
+            }
+        }
+        assertThat(rides).containsExactly(line(20_000));
     }
 
     // --- recorded in the app, XP -------------------------------------------------------
@@ -536,13 +581,27 @@ class WorkoutTest extends ChallengeTestSupport {
         JsonNode photo = read(upload(a.token(), run, original).andExpect(status().isCreated()));
         assertThat(photo.fieldNames()).toIterable().containsExactlyInAnyOrder("id", "url");
         String url = photo.get("url").asText();
-        byte[] stored = Files.readAllBytes(Path.of(storageDir).resolve(url.substring(url.lastIndexOf('/') + 1)));
+        Path file = Path.of(photoDir).resolve(photos.findById(photo.get("id").asText()).orElseThrow().getFileName());
+        byte[] stored = Files.readAllBytes(file);
         String text = new String(stored, StandardCharsets.ISO_8859_1);
         assertThat(text).doesNotContain("Exif").doesNotContain("GPS 49.7384N");
         BufferedImage out = ImageIO.read(new ByteArrayInputStream(stored));
         // Rotated upright (orientation 6) and scaled to 2048 px on the longer side.
         assertThat(out.getWidth()).isEqualTo(683);
         assertThat(out.getHeight()).isEqualTo(2048);
+
+        // Private: only the signed URL from the API loads it, without a session; anything else is 404.
+        assertThat(url).startsWith("http://localhost/app/photos/" + photo.get("id").asText() + ".jpg?e=");
+        assertThat(mvc.perform(get(path(url))).andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "image/jpeg"))
+                .andExpect(header().string("Cache-Control", "max-age=21600, private"))
+                .andReturn().getResponse().getContentAsByteArray()).isEqualTo(stored);
+        mvc.perform(get(path(url) + "x")).andExpect(status().isNotFound());
+        mvc.perform(get(path(url).replaceAll("e=(\\d+)", "e=99$1"))).andExpect(status().isNotFound());
+        mvc.perform(get(path(url) + "&a=1")).andExpect(status().isNotFound());
+        mvc.perform(get("/app/photos/" + photo.get("id").asText() + ".jpg")).andExpect(status().isNotFound());
+        mvc.perform(get("/media/" + file.getFileName())).andExpect(status().isNotFound());
+        assertThat(read(getWorkout(b.token(), run)).at("/photos/0/url").asText()).isEqualTo(url); // stable for caching
 
         for (int i = 0; i < 3; i++) {
             upload(a.token(), run, original).andExpect(status().isCreated());
@@ -555,8 +614,14 @@ class WorkoutTest extends ChallengeTestSupport {
                 .header("Authorization", bearer(b.token()))).andExpect(status().isNotFound());
         mvc.perform(delete("/app/api/workouts/" + run + "/photos/" + photo.get("id").asText())
                 .header("Authorization", bearer(a.token()))).andExpect(status().isNoContent());
-        assertThat(Files.exists(Path.of(storageDir).resolve(url.substring(url.lastIndexOf('/') + 1)))).isFalse();
+        assertThat(Files.exists(file)).isFalse();
+        mvc.perform(get(path(url))).andExpect(status().isNotFound());
         getWorkout(a.token(), run).andExpect(jsonPath("$.photos.length()").value(3));
+    }
+
+    /** The path and query of an absolute URL, for MockMvc. */
+    private static String path(String url) {
+        return url.substring(url.indexOf("/app/photos/"));
     }
 
     // --- reports and admin ------------------------------------------------------------------
@@ -568,7 +633,8 @@ class WorkoutTest extends ChallengeTestSupport {
         Household stranger = household(false);
         crew(a.token(), a.adult(), b.token(), b.adult());
         String run = recordId(a.token(), List.of(a.adult()), 30, line(2_000));
-        String photoId = read(upload(a.token(), run, jpegWithExif())).get("id").asText();
+        JsonNode uploaded = read(upload(a.token(), run, jpegWithExif()));
+        String photoId = uploaded.get("id").asText();
         String jwt = bearer(adminJwt());
 
         postJson("/app/api/reports", Map.of("workoutId", run, "reason", "inappropriate"))
@@ -590,6 +656,7 @@ class WorkoutTest extends ChallengeTestSupport {
         JsonNode queue = read(mvc.perform(get("/admin/api/family-app/reports").header("Authorization", jwt))
                 .andExpect(status().isOk()));
         String photoReport = null;
+        String adminPhotoUrl = null;
         String workoutReport = null;
         for (JsonNode r : queue.get("items")) {
             if (run.equals(r.get("workoutId").asText())) {
@@ -599,7 +666,8 @@ class WorkoutTest extends ChallengeTestSupport {
                     photoReport = r.get("id").asText();
                     assertThat(r.get("reason").asText()).isEqualTo("privacy");
                     assertThat(r.get("note").asText()).isEqualTo("Je vidět dům");
-                    assertThat(r.get("photoUrl").asText()).startsWith("http");
+                    adminPhotoUrl = r.get("photoUrl").asText();
+                    assertThat(adminPhotoUrl).contains("&a=1&s=");
                     assertThat(r.get("participants").toString()).contains("Táta");
                 }
             }
@@ -615,6 +683,8 @@ class WorkoutTest extends ChallengeTestSupport {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("removed"))
                 .andExpect(jsonPath("$.resolvedByName").value("Owner"));
         getWorkout(a.token(), run).andExpect(status().isOk()).andExpect(jsonPath("$.photos.length()").value(0));
+        mvc.perform(get(path(uploaded.get("url").asText()))).andExpect(status().isNotFound());
+        mvc.perform(get(path(adminPhotoUrl))).andExpect(status().isOk()); // the admin still sees what was removed
         mvc.perform(post("/admin/api/family-app/reports/" + photoReport + "/dismiss").header("Authorization", jwt))
                 .andExpect(status().isConflict());
 
@@ -660,7 +730,8 @@ class WorkoutTest extends ChallengeTestSupport {
         crew(a.token(), a.adult(), b.token(), b.adult());
         String run = recordId(a.token(), List.of(a.adult(), a.child()), 30, null);
         String photoId = read(upload(a.token(), run, jpegWithExif())).get("id").asText();
-        String mediaId = photos.findById(photoId).orElseThrow().getMediaId();
+        Path file = Path.of(photoDir).resolve(photos.findById(photoId).orElseThrow().getFileName());
+        assertThat(Files.exists(file)).isTrue();
         String bRun = recordId(b.token(), List.of(b.adult()), 30, null);
         mvc.perform(put("/app/api/workouts/" + bRun + "/reactions/fire").header("Authorization", bearer(a.token()))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"profileId\":\"" + a.adult() + "\"}"))
@@ -676,7 +747,7 @@ class WorkoutTest extends ChallengeTestSupport {
 
         assertThat(workouts.existsById(run)).isFalse();
         assertThat(photos.existsById(photoId)).isFalse();
-        assertThat(media.existsById(mediaId)).isFalse();
+        assertThat(Files.exists(file)).isFalse();
         assertThat(reports.findByWorkoutIdOrderByCreatedAtDesc(run)).isEmpty();
         assertThat(reports.findByWorkoutIdOrderByCreatedAtDesc(bRun)).isEmpty(); // filed by the deleted parent
         getWorkout(b.token(), bRun).andExpect(jsonPath("$.reactions.fire").value(0));
