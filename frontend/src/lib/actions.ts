@@ -138,6 +138,20 @@ export async function saveArticle(id: string | null, body: unknown): Promise<Act
   );
 }
 
+/** Like saveArticle, but returns the id so a new draft can switch the editor to its own address. */
+export async function saveArticleDraft(
+  id: string | null,
+  body: unknown,
+): Promise<ActionResult & { id?: string; published?: boolean }> {
+  let saved: { id: string; published: boolean } | undefined;
+  const res = await run(async () => {
+    saved = await (id
+      ? api<{ id: string; published: boolean }>(`/admin/api/articles/${id}`, { method: "PUT", body })
+      : api<{ id: string; published: boolean }>(`/admin/api/articles`, { method: "POST", body }));
+  }, "/admin/aktuality");
+  return { ...res, id: saved?.id ?? id ?? undefined, published: saved?.published };
+}
+
 export async function deleteArticle(id: string): Promise<ActionResult> {
   return run(() => api(`/admin/api/articles/${id}`, { method: "DELETE" }), "/admin/aktuality");
 }

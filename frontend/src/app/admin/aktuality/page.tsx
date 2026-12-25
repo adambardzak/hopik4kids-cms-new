@@ -10,7 +10,7 @@ export default async function AktualityPage() {
       <PageHeader title="Aktuality" description="Novinky pro web — koncepty i publikované články." />
       {articles.length === 0 ? (
         <div className="space-y-4">
-          <ArticlesManager articles={[]} openCreateOnly />
+          <ArticlesManager articles={[]} />
           <EmptyState message="Zatím žádné aktuality — napiš první článek." />
         </div>
       ) : (

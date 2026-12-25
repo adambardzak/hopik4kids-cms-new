@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useEditor, EditorContent, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Link from "@tiptap/extension-link";
 import Image from "@tiptap/extension-image";
+import Placeholder from "@tiptap/extension-placeholder";
+import CharacterCount from "@tiptap/extension-character-count";
 import {
   Bold,
   Italic,
@@ -16,41 +18,87 @@ import {
   Quote,
   Link as LinkIcon,
   Image as ImageIcon,
+  Minus,
   Undo,
   Redo,
+  Loader2,
 } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 /**
- * WYSIWYG rich-text editor (TipTap). Emits HTML into `onChange` so the public site can render it
- * as-is. Backend sanitizes the HTML before storage. Editors see the result as it will look on the web.
+ * Document-style editor (TipTap): the text sits on the page like the published article, the
+ * toolbar stays pinned while scrolling. Emits HTML (the backend sanitizes it before storage).
+ * Images: toolbar button, paste or drag & drop, all uploaded through `onUploadImage`.
  */
 export function RichTextEditor({
   value,
   onChange,
+  onUploadImage,
+  onWords,
+  stickyTop = 0,
 }: {
   value: string;
   onChange: (html: string) => void;
+  /** Uploads a picture and returns its URL (null = failed; the caller shows the error). */
+  onUploadImage?: (file: File) => Promise<string | null>;
+  onWords?: (words: number) => void;
+  /** Offset (px) of the pinned toolbar below the page's own sticky bar. */
+  stickyTop?: number;
 }) {
+  const [uploading, setUploading] = useState(false);
+  const uploadRef = useRef(onUploadImage);
+  uploadRef.current = onUploadImage;
+
+  async function insertFiles(editor: Editor, files: File[]) {
+    const upload = uploadRef.current;
+    if (!upload) return;
+    setUploading(true);
+    for (const f of files) {
+      const url = await upload(f);
+      if (url) editor.chain().focus().setImage({ src: url }).run();
+    }
+    setUploading(false);
+  }
+
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
-      StarterKit.configure({
-        heading: { levels: [2, 3] },
-      }),
+      StarterKit.configure({ heading: { levels: [2, 3] } }),
       Link.configure({ openOnClick: false, autolink: true }),
       Image,
+      Placeholder.configure({ placeholder: "Začni psát článek…" }),
+      CharacterCount,
     ],
     content: value || "",
     editorProps: {
-      attributes: {
-        class:
-          "prose prose-sm max-w-none min-h-[240px] px-4 py-3 focus:outline-none [&_h2]:font-bold [&_h2]:text-lg [&_h3]:font-semibold [&_h3]:text-base [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-[var(--primary)] [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-[var(--border)] [&_blockquote]:pl-3 [&_blockquote]:italic [&_img]:rounded-md [&_img]:max-h-64",
+      attributes: { class: "article-prose min-h-[420px] pb-24 outline-none" },
+      handlePaste(view, event) {
+        const files = Array.from(event.clipboardData?.files ?? []).filter((f) => f.type.startsWith("image/"));
+        if (!files.length || !uploadRef.current) return false;
+        event.preventDefault();
+        insertFiles(editorRef.current!, files);
+        return true;
+      },
+      handleDrop(view, event) {
+        const files = Array.from(event.dataTransfer?.files ?? []).filter((f) => f.type.startsWith("image/"));
+        if (!files.length || !uploadRef.current) return false;
+        event.preventDefault();
+        insertFiles(editorRef.current!, files);
+        return true;
       },
     },
-    onUpdate: ({ editor }) => onChange(editor.getHTML()),
+    onUpdate: ({ editor }) => {
+      onChange(editor.getHTML());
+      onWords?.(editor.storage.characterCount.words());
+    },
   });
+  const editorRef = useRef<Editor | null>(null);
+  editorRef.current = editor;
 
-  // Keep editor content in sync when the form is reset / a different article is opened.
+  // Keep editor content in sync when a different article is opened.
   useEffect(() => {
     if (editor && value !== editor.getHTML()) {
       editor.commands.setContent(value || "", { emitUpdate: false });
@@ -58,39 +106,42 @@ export function RichTextEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, editor]);
 
-  if (!editor) {
-    return (
-      <div className="min-h-[240px] rounded-md border border-[var(--border)] bg-[var(--muted)]/30" />
-    );
-  }
+  useEffect(() => {
+    if (editor) onWords?.(editor.storage.characterCount.words());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor]);
+
+  if (!editor) return <div className="min-h-[420px]" />;
 
   return (
-    <div className="rounded-md border border-[var(--border)]">
-      <Toolbar editor={editor} />
-      <EditorContent editor={editor} />
+    <div>
+      <Toolbar editor={editor} stickyTop={stickyTop} uploading={uploading} canUpload={!!onUploadImage} onFiles={(f) => insertFiles(editor, f)} />
+      <div className="mt-6">
+        <EditorContent editor={editor} />
+      </div>
     </div>
   );
 }
 
-function Toolbar({ editor }: { editor: Editor }) {
-  function addLink() {
-    const prev = editor.getAttributes("link").href as string | undefined;
-    const url = window.prompt("Odkaz (URL):", prev ?? "https://");
-    if (url === null) return;
-    if (url === "") {
-      editor.chain().focus().extendMarkRange("link").unsetLink().run();
-      return;
-    }
-    editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
-  }
-
-  function addImage() {
-    const url = window.prompt("URL obrázku:");
-    if (url) editor.chain().focus().setImage({ src: url }).run();
-  }
-
+function Toolbar({
+  editor,
+  stickyTop,
+  uploading,
+  canUpload,
+  onFiles,
+}: {
+  editor: Editor;
+  stickyTop: number;
+  uploading: boolean;
+  canUpload: boolean;
+  onFiles: (files: File[]) => void;
+}) {
+  const fileRef = useRef<HTMLInputElement>(null);
   return (
-    <div className="flex flex-wrap items-center gap-0.5 border-b border-[var(--border)] bg-[var(--muted)]/30 p-1.5">
+    <div
+      className="sticky z-20 -mx-1 flex flex-wrap items-center gap-0.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--background)]/95 p-1 shadow-[var(--shadow-card)] backdrop-blur"
+      style={{ top: stickyTop }}
+    >
       <Btn onClick={() => editor.chain().focus().toggleBold().run()} active={editor.isActive("bold")} title="Tučně">
         <Bold className="h-4 w-4" />
       </Btn>
@@ -101,18 +152,10 @@ function Toolbar({ editor }: { editor: Editor }) {
         <Strikethrough className="h-4 w-4" />
       </Btn>
       <Divider />
-      <Btn
-        onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-        active={editor.isActive("heading", { level: 2 })}
-        title="Nadpis"
-      >
+      <Btn onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} active={editor.isActive("heading", { level: 2 })} title="Nadpis">
         <Heading2 className="h-4 w-4" />
       </Btn>
-      <Btn
-        onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
-        active={editor.isActive("heading", { level: 3 })}
-        title="Podnadpis"
-      >
+      <Btn onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()} active={editor.isActive("heading", { level: 3 })} title="Podnadpis">
         <Heading3 className="h-4 w-4" />
       </Btn>
       <Divider />
@@ -125,44 +168,118 @@ function Toolbar({ editor }: { editor: Editor }) {
       <Btn onClick={() => editor.chain().focus().toggleBlockquote().run()} active={editor.isActive("blockquote")} title="Citace">
         <Quote className="h-4 w-4" />
       </Btn>
-      <Divider />
-      <Btn onClick={addLink} active={editor.isActive("link")} title="Odkaz">
-        <LinkIcon className="h-4 w-4" />
-      </Btn>
-      <Btn onClick={addImage} title="Obrázek (URL)">
-        <ImageIcon className="h-4 w-4" />
+      <Btn onClick={() => editor.chain().focus().setHorizontalRule().run()} title="Oddělovač">
+        <Minus className="h-4 w-4" />
       </Btn>
       <Divider />
-      <Btn onClick={() => editor.chain().focus().undo().run()} title="Zpět">
+      <LinkButton editor={editor} />
+      {canUpload && (
+        <>
+          <Btn onClick={() => fileRef.current?.click()} title="Vložit obrázek (nebo ho přetáhni do textu)" disabled={uploading}>
+            {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImageIcon className="h-4 w-4" />}
+          </Btn>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            multiple
+            hidden
+            onChange={(e) => {
+              const files = Array.from(e.target.files ?? []);
+              e.target.value = "";
+              if (files.length) onFiles(files);
+            }}
+          />
+        </>
+      )}
+      <Divider />
+      <Btn onClick={() => editor.chain().focus().undo().run()} title="Zpět" disabled={!editor.can().undo()}>
         <Undo className="h-4 w-4" />
       </Btn>
-      <Btn onClick={() => editor.chain().focus().redo().run()} title="Vpřed">
+      <Btn onClick={() => editor.chain().focus().redo().run()} title="Vpřed" disabled={!editor.can().redo()}>
         <Redo className="h-4 w-4" />
       </Btn>
     </div>
   );
 }
 
+function LinkButton({ editor }: { editor: Editor }) {
+  const [open, setOpen] = useState(false);
+  const [url, setUrl] = useState("");
+
+  function onOpenChange(next: boolean) {
+    if (next) setUrl((editor.getAttributes("link").href as string | undefined) ?? "https://");
+    setOpen(next);
+  }
+  function apply() {
+    const chain = editor.chain().focus().extendMarkRange("link");
+    if (!url.trim() || url.trim() === "https://") chain.unsetLink().run();
+    else chain.setLink({ href: url.trim() }).run();
+    setOpen(false);
+  }
+
+  return (
+    <Popover open={open} onOpenChange={onOpenChange}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          title="Odkaz"
+          className={cn(BTN, editor.isActive("link") && BTN_ACTIVE)}
+        >
+          <LinkIcon className="h-4 w-4" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="w-80">
+        <form
+          className="grid gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            apply();
+          }}
+        >
+          <Input autoFocus value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" />
+          <div className="flex justify-end gap-2">
+            {editor.isActive("link") && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setUrl("");
+                  editor.chain().focus().extendMarkRange("link").unsetLink().run();
+                  setOpen(false);
+                }}
+              >
+                Odebrat odkaz
+              </Button>
+            )}
+            <Button type="submit" size="sm">Použít</Button>
+          </div>
+        </form>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+const BTN =
+  "rounded-[8px] p-2 text-[var(--foreground)] transition-colors hover:bg-[var(--muted)] disabled:opacity-40 disabled:hover:bg-transparent";
+const BTN_ACTIVE = "bg-[var(--primary-soft)] text-[var(--primary)]";
+
 function Btn({
   onClick,
   active,
   title,
+  disabled,
   children,
 }: {
   onClick: () => void;
   active?: boolean;
   title: string;
+  disabled?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={title}
-      className={`rounded p-1.5 transition-colors hover:bg-[var(--muted)] ${
-        active ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "text-[var(--foreground)]"
-      }`}
-    >
+    <button type="button" onClick={onClick} title={title} aria-label={title} disabled={disabled} className={cn(BTN, active && BTN_ACTIVE)}>
       {children}
     </button>
   );
