@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { Search, ChevronDown, ChevronRight, Users, Eye, FileSpreadsheet, FileText, Printer, Camera } from "lucide-react";
+import { Search, ChevronDown, ChevronRight, Users, Eye, FileSpreadsheet, FileText, Printer, Camera, Layers, CircleDollarSign } from "lucide-react";
 import type { Program, Registration } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -28,6 +28,7 @@ import { EmptyState } from "@/components/page-header";
 import { useToast } from "@/components/ui/toast";
 import { useConfirm } from "@/components/ui/confirm";
 import { Segmented } from "@/components/ui/segmented";
+import { FilterBar, FilterChip, ExportMenu } from "@/components/filter-bar";
 import { isEnded, type SeasonScope } from "@/lib/season";
 
 const PAGE_SIZE = 25;
@@ -166,7 +167,7 @@ export function RegistrationsTable({
           </span>
         </div>
 
-        {/* Toolbar: season + search + filters + export on a single wrapping row */}
+        {/* Toolbar: season + search + filter chips; export on the right */}
         <div className="flex flex-wrap items-center gap-2">
           <Segmented
             aria-label="Sezóna"
@@ -178,63 +179,54 @@ export function RegistrationsTable({
               { value: "all", label: "Vše" },
             ]}
           />
-          <div className="relative min-w-[200px] flex-1 sm:max-w-xs">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted-foreground)]" />
-            <Input
-              className="w-full pl-9"
-              placeholder="Hledat dítě, rodiče, e-mail…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-          <div className="w-auto min-w-[160px] max-w-[220px]">
-            <Select
-              value={filters.program}
-              onChange={(e) => pushFilters({ program: e.target.value })}
-            >
-              <option value="">Všechny programy</option>
-              {programs
-                .filter((p) => p.id === filters.program || filters.scope === "all" || isEnded(p) === (filters.scope === "past"))
-                .map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-            </Select>
-          </div>
-          <div className="w-auto min-w-[150px] max-w-[180px]">
-            <Select
-              value={filters.paymentStatus}
-              onChange={(e) => pushFilters({ paymentStatus: e.target.value })}
-            >
-              <option value="">Všechny platby</option>
-              <option value="unpaid">Nezaplaceno</option>
-              <option value="invoice_sent">Faktura odeslána</option>
-              <option value="overdue">Po splatnosti</option>
-              <option value="paid">Zaplaceno</option>
-              <option value="cancelled">Storno</option>
-            </Select>
-          </div>
-          <div className="ml-auto flex gap-2">
-            {filters.program && (
-              <Button variant="outline" size="sm" asChild>
-                <a href={`/api/programs/${filters.program}/attendance`} target="_blank" rel="noreferrer">
-                  <Printer className="h-4 w-4" /> Docházka PDF
-                </a>
-              </Button>
-            )}
-            <Button size="sm" variant="success" asChild>
-              <a href={`/api/registrations/export?format=xlsx&${exportQuery}`}>
-                <FileSpreadsheet className="h-4 w-4" /> Excel
-              </a>
-            </Button>
-            <Button variant="outline" size="sm" asChild>
-              <a href={`/api/registrations/export?format=csv&${exportQuery}`}>
-                <FileText className="h-4 w-4" /> CSV
-              </a>
-            </Button>
-          </div>
         </div>
+        <FilterBar
+          search={{ value: search, onChange: setSearch, placeholder: "Hledat dítě, rodiče, e-mail…" }}
+          hasActive={!!(filters.program || filters.paymentStatus)}
+          onClear={() => pushFilters({ program: "", paymentStatus: "" })}
+          actions={
+            <>
+              {filters.program && (
+                <Button variant="outline" size="sm" asChild>
+                  <a href={`/api/programs/${filters.program}/attendance`} target="_blank" rel="noreferrer">
+                    <Printer className="h-4 w-4" /> Docházka PDF
+                  </a>
+                </Button>
+              )}
+              <ExportMenu
+                links={[
+                  { label: "Excel (.xlsx)", href: `/api/registrations/export?format=xlsx&${exportQuery}` },
+                  { label: "CSV", href: `/api/registrations/export?format=csv&${exportQuery}` },
+                ]}
+              />
+            </>
+          }
+        >
+          <FilterChip
+            label="Program"
+            icon={Layers}
+            value={filters.program}
+            onChange={(v) => pushFilters({ program: v })}
+            allLabel="Všechny programy"
+            options={programs
+              .filter((p) => p.id === filters.program || filters.scope === "all" || isEnded(p) === (filters.scope === "past"))
+              .map((p) => ({ value: p.id, label: p.name }))}
+          />
+          <FilterChip
+            label="Platba"
+            icon={CircleDollarSign}
+            value={filters.paymentStatus}
+            onChange={(v) => pushFilters({ paymentStatus: v })}
+            allLabel="Všechny platby"
+            options={[
+              { value: "unpaid", label: "Nezaplaceno" },
+              { value: "invoice_sent", label: "Faktura odeslána" },
+              { value: "overdue", label: "Po splatnosti" },
+              { value: "paid", label: "Zaplaceno" },
+              { value: "cancelled", label: "Storno" },
+            ]}
+          />
+        </FilterBar>
       </div>
 
       {/* List */}

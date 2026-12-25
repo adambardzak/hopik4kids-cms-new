@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { Download, Check, Ban, Settings, Search, Mail, FileText } from "lucide-react";
+import { Check, Ban, Settings, Mail, FileText, CircleDollarSign, Tag, Download, Search } from "lucide-react";
 import { SchoolBilling, SentCell } from "./school-billing";
 import type {
   CreditNote,
@@ -32,6 +32,8 @@ import { markInvoicePaid, cancelInvoice, saveSupplierSettings, lookupAres, sendI
 import { useToast } from "@/components/ui/toast";
 import { useConfirm } from "@/components/ui/confirm";
 import { czk } from "@/lib/format";
+import { TabsBar } from "@/components/ui/tabs-bar";
+import { FilterBar, FilterChip, DateRangeChip, ExportMenu } from "@/components/filter-bar";
 
 const STATUS: Record<string, { label: string; variant: "success" | "warning" | "danger" }> = {
   paid: { label: "Zaplaceno", variant: "success" },
@@ -64,20 +66,17 @@ export function BillingView({
 
   return (
     <div>
-      <div className="mb-4 inline-flex flex-wrap gap-1 rounded-lg border border-[var(--border)] bg-[var(--background)] p-1">
-        <TabButton active={tab === "invoices"} onClick={() => setTab("invoices")}>
-          Faktury děti
-        </TabButton>
-        <TabButton active={tab === "school"} onClick={() => setTab("school")}>
-          Faktury školky
-        </TabButton>
-        <TabButton active={tab === "credit-notes"} onClick={() => setTab("credit-notes")}>
-          Dobropisy
-        </TabButton>
-        <TabButton active={tab === "supplier"} onClick={() => setTab("supplier")}>
-          <Settings className="h-4 w-4" /> Nastavení dodavatele
-        </TabButton>
-      </div>
+      <TabsBar
+        className="mb-5"
+        value={tab}
+        onChange={setTab}
+        items={[
+          { value: "invoices", label: "Faktury děti" },
+          { value: "school", label: "Faktury školky" },
+          { value: "credit-notes", label: "Dobropisy" },
+          { value: "supplier", label: "Nastavení dodavatele", icon: Settings },
+        ]}
+      />
 
       {tab === "invoices" && <ConfirmationBackfill />}
       {tab === "invoices" ? (
@@ -101,30 +100,6 @@ export function BillingView({
         <SupplierForm supplier={supplier} />
       )}
     </div>
-  );
-}
-
-function TabButton({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={`flex items-center gap-1.5 rounded-md px-4 py-2 text-sm font-medium transition-colors ${
-        active
-          ? ""
-          : "text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)]"
-      }`}
-      style={active ? { background: "var(--accent)", color: "var(--accent-fg)" } : undefined}
-    >
-      {children}
-    </button>
   );
 }
 
@@ -216,23 +191,23 @@ function InvoicesTable({
       )
     : invoices;
 
-  function applyFilters() {
+  /** Filters apply as soon as they change; the URL is the source of truth so the list can be shared. */
+  function applyFilters(next: { from?: string; to?: string; status?: string; type?: string }) {
+    const merged = { from, to, status, type, ...next };
+    setFrom(merged.from);
+    setTo(merged.to);
+    setStatus(merged.status);
+    setType(merged.type);
     const q = new URLSearchParams();
-    if (from) q.set("from", from);
-    if (to) q.set("to", to);
-    if (status) q.set("status", status);
-    if (type) q.set("type", type);
+    if (merged.from) q.set("from", merged.from);
+    if (merged.to) q.set("to", merged.to);
+    if (merged.status) q.set("status", merged.status);
+    if (merged.type) q.set("type", merged.type);
     const qs = q.toString();
-    router.push(`/admin/fakturace${qs ? `?${qs}` : ""}`);
+    startTransition(() => router.push(`/admin/fakturace${qs ? `?${qs}` : ""}`));
   }
 
-  function resetFilters() {
-    setFrom("");
-    setTo("");
-    setStatus("");
-    setType("");
-    router.push("/admin/fakturace");
-  }
+  const hasFilters = !!(from || to || status || type);
 
   const exportQuery = (() => {
     const q = new URLSearchParams();
@@ -247,7 +222,7 @@ function InvoicesTable({
   const unpaidSum = invoices.filter((i) => i.status === "unpaid").reduce((s, i) => s + i.totalAmount, 0);
   const paidSum = invoices.filter((i) => i.status === "paid").reduce((s, i) => s + i.totalAmount, 0);
 
-  if (invoices.length === 0) {
+  if (invoices.length === 0 && !hasFilters) {
     return (
       <EmptyState
         icon={FileText}
@@ -274,65 +249,43 @@ function InvoicesTable({
         </span>
       </div>
 
-      {/* Filters + export on a single row */}
-      <div className="mb-4 flex flex-wrap items-end gap-2">
-        <div>
-          <Label className="text-xs">Od</Label>
-          <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-9" />
-        </div>
-        <div>
-          <Label className="text-xs">Do</Label>
-          <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-9" />
-        </div>
-        <div className="min-w-[180px] flex-1 max-w-[260px]">
-          <Label className="text-xs">Hledat</Label>
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted-foreground)]" />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Plátce nebo číslo faktury"
-              className="h-9 pl-8"
-            />
-          </div>
-        </div>
-        <div className="w-auto min-w-[140px] max-w-[170px]">
-          <Label className="text-xs">Stav</Label>
-          <Select value={status} onChange={(e) => setStatus(e.target.value)} className="h-9">
-            <option value="">Vše</option>
-            <option value="unpaid">Nezaplaceno</option>
-            <option value="paid">Zaplaceno</option>
-            <option value="cancelled">Storno</option>
-          </Select>
-        </div>
-        <div className="w-auto min-w-[130px] max-w-[160px]">
-          <Label className="text-xs">Typ</Label>
-          <Select value={type} onChange={(e) => setType(e.target.value)} className="h-9">
-            <option value="">Vše</option>
-            <option value="club">Kroužek</option>
-            <option value="school">Škola</option>
-            <option value="camp">Kemp</option>
-          </Select>
-        </div>
-        <Button size="sm" onClick={applyFilters} disabled={isPending}>
-          <Search className="h-4 w-4" /> Filtrovat
-        </Button>
-        <Button variant="ghost" size="sm" onClick={resetFilters} disabled={isPending}>
-          Zrušit
-        </Button>
-        <div className="ml-auto flex gap-2">
-          <Button variant="outline" size="sm" asChild>
-            <a href={`/api/billing/invoices/export?format=xlsx${exportQuery ? `&${exportQuery}` : ""}`}>
-              <Download className="h-4 w-4" /> Excel
-            </a>
-          </Button>
-          <Button variant="outline" size="sm" asChild>
-            <a href={`/api/billing/invoices/export?format=csv${exportQuery ? `&${exportQuery}` : ""}`}>
-              <Download className="h-4 w-4" /> CSV
-            </a>
-          </Button>
-        </div>
-      </div>
+      <FilterBar
+        search={{ value: search, onChange: setSearch, placeholder: "Plátce nebo číslo faktury" }}
+        hasActive={hasFilters}
+        onClear={() => applyFilters({ from: "", to: "", status: "", type: "" })}
+        actions={
+          <ExportMenu
+            links={[
+              { label: "Excel (.xlsx)", href: `/api/billing/invoices/export?format=xlsx${exportQuery ? `&${exportQuery}` : ""}` },
+              { label: "CSV", href: `/api/billing/invoices/export?format=csv${exportQuery ? `&${exportQuery}` : ""}` },
+            ]}
+          />
+        }
+      >
+        <DateRangeChip from={from} to={to} onChange={(f, t) => applyFilters({ from: f, to: t })} />
+        <FilterChip
+          label="Stav"
+          icon={CircleDollarSign}
+          value={status}
+          onChange={(v) => applyFilters({ status: v })}
+          options={[
+            { value: "unpaid", label: "Nezaplaceno" },
+            { value: "paid", label: "Zaplaceno" },
+            { value: "cancelled", label: "Storno" },
+          ]}
+        />
+        <FilterChip
+          label="Typ"
+          icon={Tag}
+          value={type}
+          onChange={(v) => applyFilters({ type: v })}
+          options={[
+            { value: "club", label: "Kroužek" },
+            { value: "school", label: "Škola" },
+            { value: "camp", label: "Kemp" },
+          ]}
+        />
+      </FilterBar>
 
       <div className="rounded-lg border border-[var(--border)] bg-[var(--background)]">
         <Table>
@@ -358,15 +311,15 @@ function InvoicesTable({
               const hasCreditNote = !!creditNote;
               return (
                 <TableRow key={inv.id}>
-                  <TableCell className="font-medium">{inv.invoiceNumber}</TableCell>
+                  <TableCell className="whitespace-nowrap font-medium">{inv.invoiceNumber}</TableCell>
                   <TableCell>{inv.payerName}</TableCell>
-                  <TableCell className="text-sm text-[var(--muted-foreground)]">
+                  <TableCell className="whitespace-nowrap text-sm text-[var(--muted-foreground)]">
                     {new Date(inv.issueDate).toLocaleDateString("cs-CZ")}
                   </TableCell>
-                  <TableCell className="text-sm text-[var(--muted-foreground)]">
+                  <TableCell className="whitespace-nowrap text-sm text-[var(--muted-foreground)]">
                     {new Date(inv.dueDate).toLocaleDateString("cs-CZ")}
                   </TableCell>
-                  <TableCell>{czk(inv.totalAmount)}</TableCell>
+                  <TableCell className="whitespace-nowrap">{czk(inv.totalAmount)}</TableCell>
                   <TableCell className="text-sm text-[var(--muted-foreground)]">{czk(inv.programAmount)}</TableCell>
                   <TableCell className="text-sm text-[var(--muted-foreground)]">
                     {inv.shirtAmount > 0 ? czk(inv.shirtAmount) : "—"}
