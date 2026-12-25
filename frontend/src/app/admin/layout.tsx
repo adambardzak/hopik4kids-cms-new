@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { navModulesForRole } from "@/lib/nav";
+import { enabledPacks } from "@/lib/admin-data";
 import { Sidebar } from "@/components/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ToastProvider } from "@/components/ui/toast";
@@ -11,7 +12,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const session = await getSession();
   if (!session) redirect("/login");
 
-  const modules = navModulesForRole(session.role);
+  const modules = navModulesForRole(session.role, await enabledPacks());
 
   return (
     <ToastProvider>

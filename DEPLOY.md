@@ -71,3 +71,20 @@ Nové funkce se vyvíjejí ve větvi `test` a na produkci (`main`) jdou až po s
 - Deploy testu: `cd ~/hopik-cms-test && git pull && docker compose -f docker-compose.test.yml up -d --build`.
 - DNS: `test-api.hopik4kids.cz. A 46.62.209.17`, pak nginx site z `deploy/nginx-test-api.hopik4kids.cz.conf` + `certbot --nginx -d test-api.hopik4kids.cz`.
 - Vercel: pro Preview větve `test` nastavit `BACKEND_URL = https://test-api.hopik4kids.cz`.
+
+
+## Balíčky (moduly) podle tarifu
+
+Jádro (programy, místa, tým, registrace, souhlasy, čekací listina, hromadné e-maily) běží vždy.
+Zbytek jde vypnout proměnnou `CMS_MODULES_DISABLED` v `.env` backendu (čárkou oddělené klíče):
+
+| Klíč | Balíček | Obsah |
+|---|---|---|
+| `schedule` | Provoz | rozvrh, docházka, záznamy z lekcí, směny, výkazy práce |
+| `billing` | Finance | fakturace, párování plateb, doklady |
+| `content` | Web a obsah | aktuality, dokumenty, marketing, PR plán |
+| `app` | Aplikace pro rodiče | výzvy, odměny, domácnosti, šatník… |
+
+Vypnutý balíček zmizí z menu a jeho API vrací 404 `MODULE_DISABLED`. Je to záměrně konfigurace
+a ne přepínač v UI: vlastník zákazníka si nesmí zapnout, co nemá v tarifu.
+Příklad: `CMS_MODULES_DISABLED=billing,app`, pak `docker compose up -d`.

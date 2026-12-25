@@ -109,11 +109,42 @@ export const NAV_MODULES: NavModule[] = [
   },
 ];
 
-/** Modules (with role-visible items) available to a role; empty modules are dropped. */
-export function navModulesForRole(role: Role): NavModule[] {
+/**
+ * Sellable package each page belongs to (see backend ProductModules). Pages not listed here are
+ * the always-on core: programs, places, team, registrations, consents, waitlist, e-mails.
+ */
+const PACK_BY_HREF: [string, string][] = [
+  ["/admin/rozvrh", "schedule"],
+  ["/admin/dochazka", "schedule"],
+  ["/admin/zaznamy", "schedule"],
+  ["/admin/smeny", "schedule"],
+  ["/admin/vykazy", "schedule"],
+  ["/admin/fakturace", "billing"],
+  ["/admin/parovani", "billing"],
+  ["/admin/doklady", "billing"],
+  ["/admin/aktuality", "content"],
+  ["/admin/dokumenty", "content"],
+  ["/admin/marketing", "content"],
+  ["/admin/pr-plan", "content"],
+  ["/admin/aplikace", "app"],
+];
+
+export function packOf(href: string): string | null {
+  return PACK_BY_HREF.find(([prefix]) => href === prefix || href.startsWith(prefix + "/"))?.[1] ?? null;
+}
+
+/**
+ * Modules (with role-visible items) available to a role; empty modules are dropped.
+ * `enabledPacks` = packages this deployment has (undefined = all, e.g. when the list is unknown).
+ */
+export function navModulesForRole(role: Role, enabledPacks?: string[]): NavModule[] {
   return NAV_MODULES.map((m) => ({
     ...m,
-    items: m.items.filter((item) => item.roles.includes(role)),
+    items: m.items.filter((item) => {
+      if (!item.roles.includes(role)) return false;
+      const pack = packOf(item.href);
+      return !pack || !enabledPacks || enabledPacks.includes(pack);
+    }),
   })).filter((m) => m.items.length > 0);
 }
 

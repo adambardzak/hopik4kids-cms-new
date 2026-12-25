@@ -30,6 +30,9 @@ spring:
       mail.smtp.starttls.enable: ${SMTP_STARTTLS:false}
 
 app:
+  # Sellable packages switched off for this deployment: schedule, billing, content, app (comma-separated).
+  modules:
+    disabled: ${CMS_MODULES_DISABLED:}
   # AES key (Base64, 32 bytes) for encrypting personalId at-rest. Override in prod via env.
   personal-id-encryption-key: ${PERSONAL_ID_KEY:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
   jwt:

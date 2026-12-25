@@ -72,6 +72,23 @@ export function getProgram(id: string) {
   return api<Program>(`/admin/api/programs/${id}`);
 }
 
+// --- sellable packages on for this deployment ---
+export interface ProductModule {
+  key: string;
+  label: string;
+  description: string;
+  enabled: boolean;
+}
+/** Enabled package keys; if the call fails everything stays visible (the API still enforces it). */
+export async function enabledPacks(): Promise<string[] | undefined> {
+  try {
+    const list = await api<ProductModule[]>("/admin/api/modules");
+    return list.filter((m) => m.enabled).map((m) => m.key);
+  } catch {
+    return undefined;
+  }
+}
+
 // --- locations ---
 export function listLocations() {
   return api<PageResponse<Location>>("/admin/api/locations");
