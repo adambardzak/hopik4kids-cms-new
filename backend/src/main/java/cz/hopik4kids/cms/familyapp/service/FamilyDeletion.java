@@ -91,6 +91,7 @@ public class FamilyDeletion {
         for (String id : workoutIds) {
             if (participants.countByWorkoutId(id) == 0) {
                 workouts.findById(id).filter(w -> w.getDeletedAt() == null).ifPresent(w -> {
+                    workoutService.forget(w);
                     w.setDeletedAt(now);
                     workouts.save(w);
                 });

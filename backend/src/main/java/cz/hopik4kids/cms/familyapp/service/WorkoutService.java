@@ -399,11 +399,32 @@ public class WorkoutService {
         return views.one(w, p.familyId(), null);
     }
 
-    /** Soft delete (§3.6): the XP goes, the daily cap is re-distributed, running challenges recalculated. */
+    /**
+     * Soft delete (§3.6): the XP goes, the daily cap is re-distributed, running challenges recalculated. The household
+     * deleting its own workout also loses its photos, route and title for good; the row only keeps the import dedup.
+     */
     @Transactional
     public void delete(FamilyPrincipal p, String id) {
         lockFamily(p);
-        softDelete(own(p, id), Instant.now());
+        Workout w = own(p, id);
+        forget(w);
+        softDelete(w, Instant.now());
+    }
+
+    /**
+     * Removes what is personal beyond the numbers: photos (rows and files), route and title. For a workout that is
+     * going away; an admin removal keeps them for the report review instead. Caller holds the household lock.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void forget(Workout w) {
+        List<WorkoutPhoto> pics = photos.findByWorkoutIdOrderByPositionAscIdAsc(w.getId());
+        photos.deleteAll(pics);
+        photos.flush();
+        pics.forEach(this::deleteFile);
+        w.setRoute(null);
+        w.setRouteBbox(null);
+        w.setTitle(null);
+        workouts.saveAndFlush(w);
     }
 
     /** Also the admin's "Smazat" and removal after a report. Caller holds the household lock. */

@@ -200,6 +200,7 @@ class WorkoutTest extends ChallengeTestSupport {
         mvc.perform(delete("/app/api/workouts/" + run.get("id").asText()).header("Authorization", bearer(h.token())))
                 .andExpect(status().isNoContent());
         importItems(h.token(), h.adult(), List.of(batch.get(0))).andExpect(jsonPath("$.imported").value(0));
+        assertThat(workouts.findById(run.get("id").asText()).orElseThrow().getRoute()).isNull(); // only dedup stays
 
         // Only my own adult profile; without one 409; too big batches 400.
         importItems(h.token(), h.child(), List.of(batch.get(7))).andExpect(status().isBadRequest())
@@ -752,6 +753,23 @@ class WorkoutTest extends ChallengeTestSupport {
         assertThat(reports.findByWorkoutIdOrderByCreatedAtDesc(bRun)).isEmpty(); // filed by the deleted parent
         getWorkout(b.token(), bRun).andExpect(jsonPath("$.reactions.fire").value(0));
         assertThat(workouts.findByFamilyId(a.familyId())).isEmpty();
+    }
+
+    @Test
+    void deletingAWorkoutErasesItsPhotosAndRoute() throws Exception {
+        Household a = household(false);
+        String run = recordId(a.token(), List.of(a.adult()), 30, line(2_000));
+        JsonNode photo = read(upload(a.token(), run, jpegWithExif()).andExpect(status().isCreated()));
+        Path file = Path.of(photoDir).resolve(photos.findById(photo.get("id").asText()).orElseThrow().getFileName());
+        mvc.perform(delete("/app/api/workouts/" + run).header("Authorization", bearer(a.token())))
+                .andExpect(status().isNoContent());
+        assertThat(Files.exists(file)).isFalse();
+        assertThat(photos.findByWorkoutIdIn(List.of(run))).isEmpty();
+        var gone = workouts.findById(run).orElseThrow();
+        assertThat(gone.getRoute()).isNull();
+        assertThat(gone.getRouteBbox()).isNull();
+        assertThat(gone.getTitle()).isNull();
+        mvc.perform(get(path(photo.get("url").asText()))).andExpect(status().isNotFound());
     }
 
     @Test
