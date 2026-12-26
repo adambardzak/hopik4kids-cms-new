@@ -11,6 +11,7 @@ import cz.hopik4kids.cms.familyapp.domain.WorkoutPhoto;
 import cz.hopik4kids.cms.familyapp.domain.WorkoutReaction;
 import cz.hopik4kids.cms.familyapp.domain.WorkoutSource;
 import cz.hopik4kids.cms.familyapp.domain.WorkoutType;
+import cz.hopik4kids.cms.familyapp.push.CrewAnnouncer;
 import cz.hopik4kids.cms.familyapp.repository.AppFamilyRepository;
 import cz.hopik4kids.cms.familyapp.repository.AppProfileRepository;
 import cz.hopik4kids.cms.familyapp.repository.WorkoutParticipantRepository;
@@ -93,13 +94,15 @@ public class WorkoutService {
     private final MediaService media;
     private final PhotoStore photoStore;
     private final PhotoUrls photoUrls;
+    private final CrewAnnouncer announcer;
     private final WorkoutViews views;
 
     public WorkoutService(WorkoutRepository workouts, WorkoutParticipantRepository participants,
                           WorkoutPhotoRepository photos, WorkoutReactionRepository reactions,
                           AppFamilyRepository families, AppProfileRepository profiles, Profiles profileLookup,
                           CrewService crews, XpService xp, ChallengeEvaluator evaluator, MediaService media,
-                          PhotoStore photoStore, PhotoUrls photoUrls, WorkoutViews views) {
+                          PhotoStore photoStore, PhotoUrls photoUrls, CrewAnnouncer announcer,
+                          WorkoutViews views) {
         this.workouts = workouts;
         this.participants = participants;
         this.photos = photos;
@@ -113,6 +116,7 @@ public class WorkoutService {
         this.media = media;
         this.photoStore = photoStore;
         this.photoUrls = photoUrls;
+        this.announcer = announcer;
         this.views = views;
     }
 
@@ -507,6 +511,7 @@ public class WorkoutService {
                 r.setProfileId(who.getId());
                 r.setKind(kind);
                 reactions.saveAndFlush(r);
+                announcer.reacted(w, who, kind, Instant.now());
             }
         } else {
             reactions.deleteOne(w.getId(), who.getId(), kind);

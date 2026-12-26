@@ -18,6 +18,7 @@ import cz.hopik4kids.cms.familyapp.push.PickupReminderJob;
 import cz.hopik4kids.cms.familyapp.repository.AppPushTokenRepository;
 import cz.hopik4kids.cms.familyapp.repository.RedemptionRepository;
 import cz.hopik4kids.cms.familyapp.repository.RewardRepository;
+import cz.hopik4kids.cms.familyapp.service.CrewNames;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,8 +36,10 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Expo push with the HTTP transport mocked (no network): batching, dead tokens, triggers, failures. */
@@ -182,5 +185,80 @@ class PushTest extends ChallengeTestSupport {
         assertThat(redemptions.findById(later.getId()).orElseThrow().getReminderSentAt()).isNull();
 
         assertThat(reminders.remind(Instant.now())).isZero();
+    }
+
+    // --- crews (docs/app-v2.md §3.10) ---
+
+    private List<ExpoPushMessage> sentTo(String parentId) {
+        return sent.stream().flatMap(List::stream).filter(m -> m.to().contains("-" + parentId)).toList();
+    }
+
+    private void register(String token, String parentId) throws Exception {
+        mvc.perform(post("/app/api/push-tokens").header("Authorization", bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"token\":\"ExponentPushToken[crew-" + parentId + "]\",\"platform\":\"android\"}"))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void crewsHearAboutNewMembersAndReactionsToTheirWorkouts() throws Exception {
+        String ann = signIn(uniqueEmail());
+        String annProfile = createProfile(ann, "adult", "Anna", "owl", null);
+        String annParent = parentId(ann);
+        register(ann, annParent);
+        String ben = signIn(uniqueEmail());
+        String benProfile = createProfile(ben, "adult", "Ben", "bear", null);
+        String benParent = parentId(ben);
+        register(ben, benParent);
+
+        String name = CrewNames.ALL.get(0);
+        var crew = read(mvc.perform(post("/app/api/crews").header("Authorization", bearer(ann))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("profileId", annProfile, "name", name))))
+                .andExpect(status().isCreated()));
+        mvc.perform(post("/app/api/crews/join").header("Authorization", bearer(ben))
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of(
+                        "profileId", benProfile, "code", crew.get("inviteCode").asText()))))
+                .andExpect(status().isOk());
+
+        // Anna hears that Ben joined; Ben doesn't hear about himself.
+        assertThat(sentTo(annParent)).singleElement().satisfies(m -> {
+            assertThat(m.title()).isEqualTo("Nový člen party " + name);
+            assertThat(m.body()).isEqualTo("Ben je teď s vámi v partě.");
+            assertThat(m.channelId()).isEqualTo("crew");
+            assertThat(m.data()).containsEntry("url", "/parta/" + crew.get("id").asText());
+        });
+        assertThat(sentTo(benParent)).isEmpty();
+
+        Instant start = Instant.now().minus(Duration.ofHours(2));
+        String run = read(mvc.perform(post("/app/api/workouts").header("Authorization", bearer(ann))
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of(
+                        "participantIds", List.of(annProfile), "type", "run", "startedAt", start.toString(),
+                        "endedAt", start.plus(Duration.ofMinutes(30)).toString()))))
+                .andExpect(status().isCreated())).get("id").asText();
+        sent.clear();
+
+        // Ben's reaction: one push to Anna. Toggling it or adding another kind the same day: nothing more.
+        for (String[] step : new String[][]{{"put", "fire"}, {"delete", "fire"}, {"put", "fire"}, {"put", "clap"}}) {
+            var req = step[0].equals("put")
+                    ? put(
+                            "/app/api/workouts/" + run + "/reactions/" + step[1])
+                    .contentType(MediaType.APPLICATION_JSON).content("{\"profileId\":\"" + benProfile + "\"}")
+                    : delete(
+                            "/app/api/workouts/" + run + "/reactions/" + step[1] + "?profileId=" + benProfile);
+            mvc.perform(req.header("Authorization", bearer(ben))).andExpect(status().isNoContent());
+        }
+        assertThat(sentTo(annParent)).singleElement().satisfies(m -> {
+            assertThat(m.title()).isEqualTo("Ben reaguje na váš trénink");
+            assertThat(m.body()).isEqualTo("🔥 Běh");
+            assertThat(m.data()).containsEntry("url", "/workout/" + run);
+        });
+        // Anna reacting to her own workout: no push.
+        mvc.perform(put(
+                        "/app/api/workouts/" + run + "/reactions/strong").header("Authorization", bearer(ann))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"profileId\":\"" + annProfile + "\"}"))
+                .andExpect(status().isNoContent());
+        assertThat(sentTo(annParent)).hasSize(1);
+        assertThat(sentTo(benParent)).isEmpty();
     }
 }

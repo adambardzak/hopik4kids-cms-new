@@ -3,6 +3,7 @@ package cz.hopik4kids.cms.familyapp.service;
 import cz.hopik4kids.cms.familyapp.domain.AppCrew;
 import cz.hopik4kids.cms.familyapp.domain.AppCrewMember;
 import cz.hopik4kids.cms.familyapp.domain.AppProfile;
+import cz.hopik4kids.cms.familyapp.push.CrewAnnouncer;
 import cz.hopik4kids.cms.familyapp.repository.AppCrewMemberRepository;
 import cz.hopik4kids.cms.familyapp.repository.AppCrewRepository;
 import cz.hopik4kids.cms.familyapp.repository.AppFamilyRepository;
@@ -49,11 +50,13 @@ public class CrewService {
     private final Profiles profileLookup;
     private final FamilyActivityQueries queries;
     private final CrewCodeLimiter limiter;
+    private final CrewAnnouncer announcer;
     private final int maxPerProfile;
 
     public CrewService(AppCrewRepository crews, AppCrewMemberRepository members, AppFamilyRepository families,
                        AppProfileRepository profiles, Profiles profileLookup, FamilyActivityQueries queries,
-                       CrewCodeLimiter limiter, @Value("${app.family.crew-max-per-family:5}") int maxPerProfile) {
+                       CrewCodeLimiter limiter, CrewAnnouncer announcer,
+                       @Value("${app.family.crew-max-per-family:5}") int maxPerProfile) {
         this.crews = crews;
         this.members = members;
         this.families = families;
@@ -61,6 +64,7 @@ public class CrewService {
         this.profileLookup = profileLookup;
         this.queries = queries;
         this.limiter = limiter;
+        this.announcer = announcer;
         this.maxPerProfile = Math.max(1, maxPerProfile);
     }
 
@@ -119,6 +123,7 @@ public class CrewService {
         }
         checkLimit(profile.getId());
         addMember(crew, profile.getId());
+        announcer.joined(crew, profile);
         return toDto(crew, p.familyId(), Instant.now());
     }
 

@@ -30,6 +30,7 @@ public class FamilyPushService {
     public static final String CHANNEL_CHALLENGES = "challenges";
     public static final String CHANNEL_REMINDERS = "reminders";
     public static final String CHANNEL_REWARDS = "rewards";
+    public static final String CHANNEL_CREW = "crew";
     static final int BATCH = 100;
 
     private static final Logger log = LoggerFactory.getLogger(FamilyPushService.class);
